@@ -20,22 +20,36 @@ const NAV_ADMIN = [
   { href: '/configuracion', label: 'Configuración', icon: Settings },
 ]
 
-export function Sidebar({ user: userProp }: { user?: any }) {
+export function Sidebar() {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
-  // El sidebar carga el perfil por sí solo — no depende de que la página padre lo pase
-  const [perfil, setPerfil] = useState<any>(userProp || null)
+  const [perfil, setPerfil] = useState<any>(null)
 
   useEffect(() => {
     const supabase = createClient()
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      if (!user) return
-      supabase.from('perfiles').select('*').eq('id', user.id).single()
-        .then(({ data }) => { if (data) setPerfil(data) })
-    })
+
+    // Escuchar el evento de sesión en lugar de llamar getUser() directo
+    // Esto evita el race condition donde la cookie aún no está disponible
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (event, session) => {
+        if (session?.user) {
+          const { data } = await supabase
+            .from('perfiles')
+            .select('id, nombre, rol, cedula')
+            .eq('id', session.user.id)
+            .single()
+          if (data) setPerfil(data)
+        } else {
+          setPerfil(null)
+        }
+      }
+    )
+
+    return () => subscription.unsubscribe()
   }, [])
 
   useEffect(() => { setOpen(false) }, [pathname])
+
   useEffect(() => {
     const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
     document.addEventListener('keydown', handler)
@@ -44,9 +58,9 @@ export function Sidebar({ user: userProp }: { user?: any }) {
 
   const isAdmin = perfil?.rol === 'admin'
   const allNav = isAdmin ? [...NAV, ...NAV_ADMIN] : NAV
-  const inicial = perfil?.nombre?.charAt(0)?.toUpperCase() || '?'
+  const inicial = perfil?.nombre?.charAt(0)?.toUpperCase() || '·'
 
-  const SidebarContent = () => (
+  const NavContent = () => (
     <>
       {/* Logo */}
       <div className="px-6 py-6 border-b border-white/10">
@@ -60,7 +74,7 @@ export function Sidebar({ user: userProp }: { user?: any }) {
         </div>
       </div>
 
-      {/* Nav */}
+      {/* Nav links */}
       <nav className="flex-1 py-4 px-3 space-y-0.5 overflow-y-auto">
         {allNav.map(({ href, label, icon: Icon }) => {
           const active = pathname === href
@@ -71,7 +85,10 @@ export function Sidebar({ user: userProp }: { user?: any }) {
               className={`
                 flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium
                 transition-all duration-150
-                ${active ? 'bg-white text-black' : 'text-white/60 hover:text-white hover:bg-white/10'}
+                ${active
+                  ? 'bg-white text-black'
+                  : 'text-white/60 hover:text-white hover:bg-white/10'
+                }
               `}
             >
               <Icon size={17} className="shrink-0" />
@@ -82,7 +99,7 @@ export function Sidebar({ user: userProp }: { user?: any }) {
         })}
       </nav>
 
-      {/* Usuario + logout */}
+      {/* Usuario */}
       <div className="px-3 py-4 border-t border-white/10">
         <div className="flex items-center gap-3 px-3 py-2 rounded-lg bg-white/5 mb-2">
           <div className="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center shrink-0">
@@ -90,9 +107,9 @@ export function Sidebar({ user: userProp }: { user?: any }) {
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-semibold text-white truncate">
-              {perfil?.nombre || '…'}
+              {perfil?.nombre ?? <span className="text-white/30 text-xs">Cargando…</span>}
             </p>
-            <p className="text-xs text-white/40 capitalize">{perfil?.rol || ''}</p>
+            <p className="text-xs text-white/40 capitalize">{perfil?.rol ?? ''}</p>
           </div>
         </div>
         <button
@@ -117,13 +134,21 @@ export function Sidebar({ user: userProp }: { user?: any }) {
           </div>
           <span className="font-bold text-white text-sm">ParqueaderoPro</span>
         </div>
-        <button onClick={() => setOpen(true)} className="p-2 text-white/70 hover:text-white transition-colors" aria-label="Abrir menú">
+        <button
+          onClick={() => setOpen(true)}
+          className="p-2 text-white/70 hover:text-white transition-colors"
+          aria-label="Abrir menú"
+        >
           <Menu size={22} />
         </button>
       </header>
 
       {/* Overlay móvil */}
-      <div className={`sidebar-overlay ${open ? 'open' : ''}`} onClick={() => setOpen(false)} aria-hidden="true" />
+      <div
+        className={`sidebar-overlay ${open ? 'open' : ''}`}
+        onClick={() => setOpen(false)}
+        aria-hidden="true"
+      />
 
       {/* Sidebar */}
       <aside className={`sidebar ${open ? 'open' : ''}`}>
@@ -134,7 +159,7 @@ export function Sidebar({ user: userProp }: { user?: any }) {
         >
           <X size={18} />
         </button>
-        <SidebarContent />
+        <NavContent />
       </aside>
     </>
   )
