@@ -105,7 +105,7 @@ export default function VisitantesPage() {
       `}</style>
 
       <div className="app-layout">
-        <Sidebar user={perfil} />
+        <Sidebar />
         <div className="main-content">
           <div className="topbar" />
 

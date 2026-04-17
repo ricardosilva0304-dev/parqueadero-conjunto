@@ -2,10 +2,18 @@
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 
-export async function guardarApartamento(payload: any) {
+async function verificarAdmin() {
     const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) throw new Error('No autenticado')
+    const { data: perfil } = await supabase.from('perfiles').select('rol').eq('id', user.id).single()
+    if (perfil?.rol !== 'admin') throw new Error('Solo el administrador puede modificar propietarios.')
+    return supabase
+}
 
-    // El UPSERT es mágico: Si el apto ya existe, lo actualiza. Si no, lo crea.
+export async function guardarApartamento(payload: any) {
+    const supabase = await verificarAdmin() // bloquea si no es admin
+
     const { error } = await supabase.from('apartamentos').upsert({
         torre: payload.torre,
         numero: payload.numero,
@@ -17,6 +25,5 @@ export async function guardarApartamento(payload: any) {
     }, { onConflict: 'torre,numero' })
 
     if (error) throw new Error(error.message)
-
     revalidatePath('/residentes')
 }

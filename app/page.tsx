@@ -18,7 +18,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="app-layout">
-      <Sidebar user={perfil} />
+      <Sidebar />
       <div className="main-content">
         <div className="topbar" />
         <main className="p-4 sm:p-6 lg:p-8 space-y-6 fade-in">

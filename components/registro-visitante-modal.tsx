@@ -1,18 +1,87 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { getNextReceiptNumber, registrarVisitante } from '@/app/visitantes/actions'
-import { Plus } from 'lucide-react'
+import { createClient } from '@/lib/supabase/client'
+import { Plus, Search, User, X } from 'lucide-react'
+
+const inputClass = `
+  w-full px-3 py-2.5 text-sm rounded-lg border border-gray-200
+  focus:outline-none focus:border-gray-400
+  bg-white placeholder:text-gray-300 text-gray-900 transition-colors
+`
+const labelClass = "block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5"
+
+// Parsea "5101" o "5-101" → { torre: "5", numero: "101" }
+function parsearApto(texto: string): { torre: string; numero: string } | null {
+  const limpio = texto.trim().replace(/\s/g, '')
+  // Formato con guion: 5-101, 6-203
+  const conGuion = limpio.match(/^(\d+)-(\d+)$/)
+  if (conGuion) return { torre: conGuion[1], numero: conGuion[2] }
+  // Formato directo: 5101, 6203 (primer dígito = torre, resto = número)
+  const directo = limpio.match(/^(\d)(\d{2,3})$/)
+  if (directo) return { torre: directo[1], numero: directo[2] }
+  return null
+}
 
 export default function RegistroVisitanteModal() {
   const [open, setOpen] = useState(false)
   const [recibo, setRecibo] = useState(0)
   const [loading, setLoading] = useState(false)
 
+  // Buscador de propietario
+  const [busqueda, setBusqueda] = useState('')
+  const [propietario, setPropietario] = useState<{ nombre: string; torre: string; numero: string } | null>(null)
+  const [buscando, setBuscando] = useState(false)
+  const [errorBusqueda, setErrorBusqueda] = useState('')
+  const busquedaRef = useRef<HTMLInputElement>(null)
+
+  const supabase = createClient()
+
   useEffect(() => {
-    if (open) getNextReceiptNumber().then(setRecibo)
+    if (open) {
+      getNextReceiptNumber().then(setRecibo)
+      setBusqueda('')
+      setPropietario(null)
+      setErrorBusqueda('')
+    }
   }, [open])
+
+  const buscarPropietario = async () => {
+    if (!busqueda.trim()) return
+    setBuscando(true)
+    setErrorBusqueda('')
+    setPropietario(null)
+
+    const parsed = parsearApto(busqueda)
+    if (!parsed) {
+      setErrorBusqueda('Formato inválido. Usa 5101 o 5-101')
+      setBuscando(false)
+      return
+    }
+
+    const { data, error } = await supabase
+      .from('apartamentos')
+      .select('titular_nombre, torre, numero')
+      .eq('torre', parsed.torre)
+      .eq('numero', parsed.numero)
+      .single()
+
+    if (error || !data || !data.titular_nombre) {
+      setErrorBusqueda(`No se encontró propietario en Torre ${parsed.torre}, Apto ${parsed.numero}`)
+    } else {
+      setPropietario({ nombre: data.titular_nombre, torre: data.torre, numero: data.numero })
+    }
+    setBuscando(false)
+  }
+
+  const limpiarPropietario = () => {
+    setPropietario(null)
+    setBusqueda('')
+    setErrorBusqueda('')
+    busquedaRef.current?.focus()
+  }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -26,14 +95,6 @@ export default function RegistroVisitanteModal() {
     finally { setLoading(false) }
   }
 
-  const inputClass = `
-    w-full px-3 py-2.5 text-sm rounded-lg border border-gray-200
-    focus:outline-none focus:border-gray-400 focus:ring-0
-    bg-white placeholder:text-gray-300 text-gray-900
-    transition-colors
-  `
-  const labelClass = "block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5"
-
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -46,10 +107,102 @@ export default function RegistroVisitanteModal() {
       <DialogContent className="sm:max-w-md rounded-2xl border-gray-100 p-0 overflow-hidden">
         <DialogHeader className="px-6 pt-6 pb-4 border-b border-gray-100">
           <DialogTitle className="text-base font-semibold text-gray-900">Registrar entrada</DialogTitle>
-          <p className="text-xs text-gray-400 mt-0.5">Recibo N° <span className="font-mono font-bold text-gray-700">#{recibo}</span></p>
+          <div className="flex items-center gap-1.5 mt-1">
+            <span className="text-xs text-gray-400">Recibo N°</span>
+            <span className="text-xs font-mono font-bold text-gray-500">#</span>
+            <input
+              type="number"
+              value={recibo}
+              onChange={e => setRecibo(Math.max(1, parseInt(e.target.value) || 1))}
+              min={1}
+              className="w-20 px-2 py-0.5 text-sm font-mono font-bold text-gray-700
+                         border border-gray-200 rounded-md bg-white
+                         focus:outline-none focus:border-gray-400 transition-colors
+                         [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none"
+            />
+          </div>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="px-6 py-5 space-y-4">
+
+          {/* BUSCADOR DE PROPIETARIO */}
+          <div>
+            <label className={labelClass}>Buscar propietario</label>
+            <div className="flex gap-2">
+              <div className="relative flex-1">
+                <input
+                  ref={busquedaRef}
+                  value={busqueda}
+                  onChange={e => { setBusqueda(e.target.value); setErrorBusqueda(''); setPropietario(null) }}
+                  onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), buscarPropietario())}
+                  placeholder="5101 ó 5-101"
+                  className={inputClass}
+                  disabled={!!propietario}
+                />
+              </div>
+              {propietario ? (
+                <button
+                  type="button"
+                  onClick={limpiarPropietario}
+                  className="px-3 py-2.5 rounded-lg border border-gray-200 text-gray-400 hover:text-gray-600 hover:bg-gray-50 transition-colors"
+                  title="Limpiar"
+                >
+                  <X size={15} />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={buscarPropietario}
+                  disabled={buscando || !busqueda.trim()}
+                  className="px-3 py-2.5 rounded-lg bg-gray-900 text-white hover:bg-gray-800 transition-colors disabled:opacity-40"
+                  title="Buscar"
+                >
+                  <Search size={15} />
+                </button>
+              )}
+            </div>
+
+            {/* Resultado de búsqueda */}
+            {propietario && (
+              <div className="mt-2 flex items-center gap-2.5 px-3 py-2.5 rounded-lg bg-emerald-50 border border-emerald-200">
+                <div className="w-7 h-7 rounded-full bg-emerald-100 flex items-center justify-center shrink-0">
+                  <User size={13} className="text-emerald-600" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-emerald-800 truncate">{propietario.nombre}</p>
+                  <p className="text-xs text-emerald-600">Torre {propietario.torre} · Apto {propietario.torre}{propietario.numero}</p>
+                </div>
+              </div>
+            )}
+
+            {errorBusqueda && (
+              <p className="mt-2 text-xs text-red-500">{errorBusqueda}</p>
+            )}
+
+            <p className="mt-1.5 text-xs text-gray-400">
+              Formato: torre + apartamento, ej: <span className="font-mono">5101</span> o <span className="font-mono">5-101</span>
+            </p>
+          </div>
+
+          {/* Campo oculto con el nombre del propietario para enviarlo al form */}
+          {propietario && (
+            <input type="hidden" name="visita_a" value={`T${propietario.torre} Apto ${propietario.torre}${propietario.numero} - ${propietario.nombre}`} />
+          )}
+
+          {/* Si no encontró propietario, campo manual de "visita a" */}
+          {!propietario && (
+            <div>
+              <label className={labelClass}>Visita a <span className="text-gray-300 font-normal normal-case tracking-normal">(o escribe manualmente)</span></label>
+              <input
+                name="visita_a"
+                placeholder="Apto / Nombre"
+                required
+                className={inputClass}
+              />
+            </div>
+          )}
+
+          {/* PLACA Y TIPO */}
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className={labelClass}>Placa</label>
@@ -69,13 +222,9 @@ export default function RegistroVisitanteModal() {
             </div>
           </div>
 
+          {/* CELULAR */}
           <div>
-            <label className={labelClass}>Visita a (apto / nombre)</label>
-            <input name="visita_a" placeholder="Apto 501 / Juan García" required className={inputClass} />
-          </div>
-
-          <div>
-            <label className={labelClass}>Celular (opcional)</label>
+            <label className={labelClass}>Celular <span className="text-gray-300 font-normal normal-case tracking-normal">(opcional)</span></label>
             <input name="celular" placeholder="300 000 0000" type="tel" className={inputClass} />
           </div>
 
@@ -84,7 +233,7 @@ export default function RegistroVisitanteModal() {
             disabled={loading}
             className="w-full py-3 rounded-xl bg-gray-900 text-white text-sm font-semibold
                        hover:bg-gray-800 active:scale-[0.98] transition-all
-                       disabled:opacity-50 disabled:cursor-not-allowed mt-2"
+                       disabled:opacity-50 disabled:cursor-not-allowed mt-1"
           >
             {loading ? 'Guardando...' : 'Guardar registro'}
           </button>
