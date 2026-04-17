@@ -1,67 +1,109 @@
 import { createClient } from '@/lib/supabase/server'
-import { Navbar } from '@/components/navbar'
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Car, Bike, CheckCircle2, XCircle } from 'lucide-react'
-import ParkingGrid from '@/components/parking-grid' // Vamos a mover la grilla aquí
+import { redirect } from 'next/navigation'
+import { login } from './actions'
+import { Car } from 'lucide-react'
 
-export default async function DashboardPage() {
+export default async function LoginPage() {
+  // Si ya tiene sesión, ir al dashboard
   const supabase = await createClient()
-
-  // 1. Obtener usuario y su perfil
   const { data: { user } } = await supabase.auth.getUser()
-  const { data: perfil } = await supabase
-    .from('perfiles')
-    .select('*')
-    .eq('id', user?.id)
-    .single()
-
-  // 2. Obtener estadísticas iniciales
-  const { data: parqueaderos } = await supabase.from('parqueaderos').select('*')
-
-  const total = parqueaderos?.length || 0
-  const ocupados = parqueaderos?.filter(p => p.estado === 'ocupado').length || 0
-  const libres = total - ocupados
+  if (user) redirect('/')
 
   return (
-    <div className="min-h-screen bg-slate-50/50">
-      <Navbar user={perfil} />
+    <div className="min-h-dvh bg-[#0a0a0a] flex items-center justify-center p-4">
+      {/* Fondo sutil */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-white/[0.02] rounded-full blur-3xl" />
+        <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-white/[0.015] rounded-full blur-3xl" />
+      </div>
 
-      <main className="max-w-7xl mx-auto p-6 space-y-8">
-        {/* Sección de Estadísticas */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <StatsCard title="Total Puestos" value={total} icon={<Car className="h-5 w-5" />} color="text-blue-600" />
-          <StatsCard title="Disponibles" value={libres} icon={<CheckCircle2 className="h-5 w-5" />} color="text-green-600" />
-          <StatsCard title="Ocupados" value={ocupados} icon={<XCircle className="h-5 w-5" />} color="text-red-600" />
-        </div>
-
-        {/* Grilla de Parqueaderos (Componente de Cliente para Real-time) */}
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-2xl font-bold tracking-tight">Estado del Parqueadero</h2>
-            <div className="flex gap-2">
-              <Badge variant="outline" className="bg-white">🚗 Carros</Badge>
-              <Badge variant="outline" className="bg-white">🏍️ Motos</Badge>
-            </div>
+      <div className="relative w-full max-w-sm">
+        {/* Logo */}
+        <div className="flex flex-col items-center mb-10">
+          <div className="w-14 h-14 bg-white rounded-2xl flex items-center justify-center mb-4 shadow-lg">
+            <Car size={28} className="text-black" />
           </div>
-
-          <ParkingGrid initialData={parqueaderos || []} />
+          <h1 className="text-2xl font-bold text-white tracking-tight">ParqueaderoPro</h1>
+          <p className="text-white/40 text-sm mt-1">Sistema de gestión de parqueadero</p>
         </div>
-      </main>
+
+        {/* Card de login */}
+        <div className="bg-white/[0.06] border border-white/[0.1] rounded-2xl p-8 backdrop-blur-sm">
+          <h2 className="text-lg font-semibold text-white mb-1">Iniciar sesión</h2>
+          <p className="text-white/40 text-sm mb-6">Ingresa tus credenciales de acceso</p>
+
+          <LoginForm />
+        </div>
+
+        <p className="text-center text-white/20 text-xs mt-6">
+          © {new Date().getFullYear()} ParqueaderoPro · Uso interno
+        </p>
+      </div>
     </div>
   )
 }
 
-function StatsCard({ title, value, icon, color }: any) {
+// Separar el form en un componente cliente
+function LoginForm() {
   return (
-    <Card shadow-sm>
-      <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
-        <div className={`${color}`}>{icon}</div>
-      </CardHeader>
-      <CardContent>
-        <div className="text-2xl font-bold">{value}</div>
-      </CardContent>
-    </Card>
+    <form
+      action={async (formData: FormData) => {
+        'use server'
+        const { login } = await import('./actions')
+        const result = await login(formData)
+        // Si hay error, se maneja en el cliente — por ahora redirect en actions
+      }}
+      className="space-y-4"
+    >
+      <div>
+        <label className="block text-xs font-medium text-white/50 uppercase tracking-widest mb-2">
+          Cédula
+        </label>
+        <input
+          name="cedula"
+          type="text"
+          placeholder="Número de cédula"
+          required
+          className="
+            w-full px-4 py-3 rounded-xl text-sm text-white
+            bg-white/[0.08] border border-white/[0.12]
+            placeholder:text-white/25
+            focus:outline-none focus:border-white/30 focus:bg-white/[0.10]
+            transition-all duration-150
+          "
+        />
+      </div>
+
+      <div>
+        <label className="block text-xs font-medium text-white/50 uppercase tracking-widest mb-2">
+          Contraseña
+        </label>
+        <input
+          name="password"
+          type="password"
+          placeholder="••••••••"
+          required
+          className="
+            w-full px-4 py-3 rounded-xl text-sm text-white
+            bg-white/[0.08] border border-white/[0.12]
+            placeholder:text-white/25
+            focus:outline-none focus:border-white/30 focus:bg-white/[0.10]
+            transition-all duration-150
+          "
+        />
+      </div>
+
+      <button
+        type="submit"
+        className="
+          w-full mt-2 py-3 px-4 rounded-xl text-sm font-semibold
+          bg-white text-black
+          hover:bg-white/90 active:scale-[0.98]
+          transition-all duration-150
+        "
+      >
+        Entrar
+      </button>
+    </form>
   )
 }

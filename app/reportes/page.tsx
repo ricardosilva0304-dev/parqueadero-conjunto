@@ -2,322 +2,211 @@
 
 import { useState, useTransition } from 'react'
 import { getReporteData, type FiltrosReporte } from './actions'
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Badge } from "@/components/ui/badge"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { ScrollArea } from "@/components/ui/scroll-area"
-import { BarChart3, Car, TrendingUp, Search, Download, Clock, CheckCircle2, AlertCircle } from 'lucide-react'
+import { Sidebar } from '@/components/sidebar'
+import { BarChart3, Car, TrendingUp, Search, Download, Clock, CheckCircle2 } from 'lucide-react'
 
 type Registro = {
-    id: string
-    placa: string
-    tipo_vehiculo: string
-    visita_a: string
-    fecha_entrada: string
-    fecha_salida: string | null
-    estado_registro: string
-    valor_cobrado: number
-    numero_recibo: number
-    perfiles: { nombre: string } | null
+    id: string; placa: string; tipo_vehiculo: string; visita_a: string
+    fecha_entrada: string; fecha_salida: string | null; estado_registro: string
+    valor_cobrado: number; numero_recibo: number; perfiles: { nombre: string } | null
 }
 
-type Resumen = {
-    totalRegistros: number
-    totalIngresos: number
-    carros: number
-    motos: number
-}
-
-// Fechas por defecto: mes actual
 function hoy() { return new Date().toISOString().split('T')[0] }
-function primerDiaMes() {
-    const d = new Date(); d.setDate(1)
-    return d.toISOString().split('T')[0]
+function primerDiaMes() { const d = new Date(); d.setDate(1); return d.toISOString().split('T')[0] }
+function formatPesos(n: number) { return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n) }
+function formatFecha(iso: string) { return new Date(iso).toLocaleString('es-CO', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) }
+function duracion(entrada: string, salida: string | null) {
+    const mins = Math.floor(((salida ? new Date(salida) : new Date()).getTime() - new Date(entrada).getTime()) / 60000)
+    if (mins < 60) return `${mins}m`
+    return `${Math.floor(mins / 60)}h${mins % 60 > 0 ? ` ${mins % 60}m` : ''}`
 }
 
-function formatearFecha(iso: string) {
-    return new Date(iso).toLocaleString('es-CO', {
-        day: '2-digit', month: '2-digit', year: 'numeric',
-        hour: '2-digit', minute: '2-digit'
-    })
-}
-
-function formatearPesos(n: number) {
-    return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n)
-}
-
-function calcularDuracion(entrada: string, salida: string | null) {
-    const fin = salida ? new Date(salida) : new Date()
-    const mins = Math.floor((fin.getTime() - new Date(entrada).getTime()) / 60000)
-    if (mins < 60) return `${mins} min`
-    const h = Math.floor(mins / 60); const m = mins % 60
-    return `${h}h ${m}m`
-}
+const inputClass = `w-full px-3 py-2.5 text-sm rounded-lg border border-gray-200
+  focus:outline-none focus:border-gray-400 bg-white text-gray-900 transition-colors`
+const selectClass = `w-full px-3 py-2.5 text-sm rounded-lg border border-gray-200
+  focus:outline-none focus:border-gray-400 bg-white text-gray-900 transition-colors appearance-none`
 
 export default function ReportesPage() {
     const [isPending, startTransition] = useTransition()
     const [registros, setRegistros] = useState<Registro[]>([])
-    const [resumen, setResumen] = useState<Resumen | null>(null)
+    const [resumen, setResumen] = useState<any>(null)
     const [buscado, setBuscado] = useState(false)
-
-    const [filtros, setFiltros] = useState<FiltrosReporte>({
-        desde: primerDiaMes(),
-        hasta: hoy(),
-        tipo_vehiculo: 'todos',
-        placa: '',
-        estado: 'todos',
-    })
+    const [perfil, setPerfil] = useState<any>(null)
+    const [filtros, setFiltros] = useState<FiltrosReporte>({ desde: primerDiaMes(), hasta: hoy(), tipo_vehiculo: 'todos', placa: '', estado: 'todos' })
 
     const handleBuscar = () => {
         startTransition(async () => {
-            const result = await getReporteData(filtros)
-            setRegistros(result.registros as Registro[])
-            setResumen(result.resumen)
+            const r = await getReporteData(filtros)
+            setRegistros(r.registros as Registro[])
+            setResumen(r.resumen)
             setBuscado(true)
         })
     }
 
-    const handleExportCSV = () => {
+    const handleCSV = () => {
         if (!registros.length) return
-        const headers = ['Recibo', 'Placa', 'Tipo', 'Visita a', 'Entrada', 'Salida', 'Duración', 'Estado', 'Cobrado', 'Registrado por']
+        const headers = ['Recibo', 'Placa', 'Tipo', 'Visita a', 'Entrada', 'Salida', 'Duración', 'Estado', 'Cobrado', 'Vigilante']
         const rows = registros.map(r => [
-            `#${r.numero_recibo}`,
-            r.placa.toUpperCase(),
-            r.tipo_vehiculo,
-            r.visita_a || '',
-            formatearFecha(r.fecha_entrada),
-            r.fecha_salida ? formatearFecha(r.fecha_salida) : 'En parqueadero',
-            calcularDuracion(r.fecha_entrada, r.fecha_salida),
-            r.estado_registro,
-            r.valor_cobrado || 0,
-            r.perfiles?.nombre || 'Desconocido'
+            `#${r.numero_recibo}`, r.placa.toUpperCase(), r.tipo_vehiculo, r.visita_a || '',
+            formatFecha(r.fecha_entrada), r.fecha_salida ? formatFecha(r.fecha_salida) : 'Adentro',
+            duracion(r.fecha_entrada, r.fecha_salida), r.estado_registro, r.valor_cobrado || 0, r.perfiles?.nombre || ''
         ])
         const csv = [headers, ...rows].map(row => row.join(',')).join('\n')
-        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' })
-        const url = URL.createObjectURL(blob)
         const a = document.createElement('a')
-        a.href = url
+        a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' }))
         a.download = `reporte_${filtros.desde}_${filtros.hasta}.csv`
         a.click()
-        URL.revokeObjectURL(url)
     }
 
     return (
-        <div className="p-6 max-w-7xl mx-auto space-y-6">
+        <div className="app-layout">
+            <Sidebar user={perfil} />
+            <div className="main-content">
+                <div className="topbar" />
+                <main className="p-4 sm:p-6 lg:p-8 space-y-6 fade-in">
 
-            {/* Encabezado */}
-            <div className="flex items-center gap-3">
-                <div className="p-3 bg-slate-800 rounded-lg text-white">
-                    <BarChart3 size={26} />
-                </div>
-                <div>
-                    <h1 className="text-3xl font-black text-slate-800">Reportes</h1>
-                    <p className="text-slate-500">Historial de registros con filtros y resumen de ingresos</p>
-                </div>
-            </div>
-
-            {/* Filtros */}
-            <Card>
-                <CardContent className="pt-5">
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 items-end">
-
-                        <div className="space-y-1.5">
-                            <Label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Desde</Label>
-                            <Input type="date" value={filtros.desde}
-                                onChange={e => setFiltros(f => ({ ...f, desde: e.target.value }))} />
-                        </div>
-
-                        <div className="space-y-1.5">
-                            <Label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Hasta</Label>
-                            <Input type="date" value={filtros.hasta}
-                                onChange={e => setFiltros(f => ({ ...f, hasta: e.target.value }))} />
-                        </div>
-
-                        <div className="space-y-1.5">
-                            <Label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Vehículo</Label>
-                            <Select value={filtros.tipo_vehiculo} onValueChange={v => setFiltros(f => ({ ...f, tipo_vehiculo: v }))}>
-                                <SelectTrigger><SelectValue /></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="todos">Todos</SelectItem>
-                                    <SelectItem value="carro">Carro</SelectItem>
-                                    <SelectItem value="moto">Moto</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </div>
-
-                        <div className="space-y-1.5">
-                            <Label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Estado</Label>
-                            <Select value={filtros.estado} onValueChange={v => setFiltros(f => ({ ...f, estado: v }))}>
-                                <SelectTrigger><SelectValue /></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="todos">Todos</SelectItem>
-                                    <SelectItem value="activo">En parqueadero</SelectItem>
-                                    <SelectItem value="finalizado">Finalizados</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </div>
-
-                        <div className="space-y-1.5">
-                            <Label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Placa</Label>
-                            <Input placeholder="Ej: ABC123" value={filtros.placa}
-                                onChange={e => setFiltros(f => ({ ...f, placa: e.target.value.toUpperCase() }))} />
-                        </div>
-
+                    <div>
+                        <h1 className="text-xl sm:text-2xl font-bold text-gray-900">Reportes</h1>
+                        <p className="text-sm text-gray-500 mt-0.5">Historial de registros con filtros y exportación</p>
                     </div>
 
-                    <div className="flex gap-3 mt-5">
-                        <Button onClick={handleBuscar} disabled={isPending} className="gap-2 flex-1 md:flex-none">
-                            <Search size={16} />
-                            {isPending ? 'Buscando...' : 'Buscar registros'}
-                        </Button>
-                        {registros.length > 0 && (
-                            <Button variant="outline" onClick={handleExportCSV} className="gap-2">
-                                <Download size={16} /> Exportar CSV
-                            </Button>
-                        )}
+                    {/* Filtros */}
+                    <div className="bg-white rounded-2xl border border-gray-100 p-4 sm:p-5">
+                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                            <div>
+                                <label className="block text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1.5">Desde</label>
+                                <input type="date" value={filtros.desde} onChange={e => setFiltros(f => ({ ...f, desde: e.target.value }))} className={inputClass} />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1.5">Hasta</label>
+                                <input type="date" value={filtros.hasta} onChange={e => setFiltros(f => ({ ...f, hasta: e.target.value }))} className={inputClass} />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1.5">Vehículo</label>
+                                <select value={filtros.tipo_vehiculo} onChange={e => setFiltros(f => ({ ...f, tipo_vehiculo: e.target.value }))} className={selectClass}>
+                                    <option value="todos">Todos</option>
+                                    <option value="carro">Carro</option>
+                                    <option value="moto">Moto</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label className="block text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1.5">Estado</label>
+                                <select value={filtros.estado} onChange={e => setFiltros(f => ({ ...f, estado: e.target.value }))} className={selectClass}>
+                                    <option value="todos">Todos</option>
+                                    <option value="activo">Adentro</option>
+                                    <option value="finalizado">Salieron</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label className="block text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1.5">Placa</label>
+                                <input placeholder="ABC123" value={filtros.placa} onChange={e => setFiltros(f => ({ ...f, placa: e.target.value.toUpperCase() }))} className={`${inputClass} uppercase`} />
+                            </div>
+                        </div>
+
+                        <div className="flex gap-2 mt-4">
+                            <button onClick={handleBuscar} disabled={isPending}
+                                className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 active:scale-[0.98] transition-all disabled:opacity-50">
+                                <Search size={15} />
+                                {isPending ? 'Buscando...' : 'Buscar'}
+                            </button>
+                            {registros.length > 0 && (
+                                <button onClick={handleCSV}
+                                    className="flex items-center gap-2 px-4 py-2.5 rounded-lg border border-gray-200 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+                                    <Download size={15} /> CSV
+                                </button>
+                            )}
+                        </div>
                     </div>
-                </CardContent>
-            </Card>
 
-            {/* Tarjetas de resumen */}
-            {resumen && (
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <ResumenCard
-                        icon={<BarChart3 size={20} />}
-                        label="Total registros"
-                        value={resumen.totalRegistros.toString()}
-                        color="text-blue-600"
-                    />
-                    <ResumenCard
-                        icon={<TrendingUp size={20} />}
-                        label="Ingresos periodo"
-                        value={formatearPesos(resumen.totalIngresos)}
-                        color="text-green-600"
-                    />
-                    <ResumenCard
-                        icon={<Car size={20} />}
-                        label="Carros"
-                        value={resumen.carros.toString()}
-                        color="text-slate-600"
-                    />
-                    <ResumenCard
-                        icon={<Car size={20} className="scale-75" />}
-                        label="Motos"
-                        value={resumen.motos.toString()}
-                        color="text-slate-600"
-                    />
-                </div>
-            )}
-
-            {/* Tabla de resultados */}
-            {buscado && (
-                <Card>
-                    <CardHeader className="pb-3 flex-row items-center justify-between">
-                        <CardTitle className="text-base font-bold text-slate-700">
-                            {registros.length === 0
-                                ? 'Sin resultados para los filtros seleccionados'
-                                : `${registros.length} registro${registros.length !== 1 ? 's' : ''} encontrado${registros.length !== 1 ? 's' : ''}`}
-                        </CardTitle>
-                    </CardHeader>
-
-                    {registros.length > 0 && (
-                        <CardContent className="p-0">
-                            <ScrollArea className="h-[520px] w-full">
-                                <Table>
-                                    <TableHeader className="sticky top-0 bg-slate-50 z-10">
-                                        <TableRow>
-                                            <TableHead className="font-bold text-xs uppercase text-slate-500">Recibo</TableHead>
-                                            <TableHead className="font-bold text-xs uppercase text-slate-500">Placa</TableHead>
-                                            <TableHead className="font-bold text-xs uppercase text-slate-500">Tipo</TableHead>
-                                            <TableHead className="font-bold text-xs uppercase text-slate-500">Visita a</TableHead>
-                                            <TableHead className="font-bold text-xs uppercase text-slate-500">Entrada</TableHead>
-                                            <TableHead className="font-bold text-xs uppercase text-slate-500">Duración</TableHead>
-                                            <TableHead className="font-bold text-xs uppercase text-slate-500">Estado</TableHead>
-                                            <TableHead className="font-bold text-xs uppercase text-slate-500 text-right">Cobrado</TableHead>
-                                            <TableHead className="font-bold text-xs uppercase text-slate-500">Vigilante</TableHead>
-                                        </TableRow>
-                                    </TableHeader>
-
-                                    <TableBody>
-                                        {registros.map((r) => (
-                                            <TableRow key={r.id} className="hover:bg-slate-50/50">
-                                                <TableCell>
-                                                    <span className="font-mono font-bold text-blue-600">#{r.numero_recibo}</span>
-                                                </TableCell>
-                                                <TableCell>
-                                                    <span className="font-black text-slate-800 tracking-wider">{r.placa.toUpperCase()}</span>
-                                                </TableCell>
-                                                <TableCell>
-                                                    <Badge variant="outline" className="capitalize text-xs">
-                                                        {r.tipo_vehiculo}
-                                                    </Badge>
-                                                </TableCell>
-                                                <TableCell className="text-slate-600 text-sm">{r.visita_a || '—'}</TableCell>
-                                                <TableCell className="text-slate-600 text-sm whitespace-nowrap">
-                                                    {formatearFecha(r.fecha_entrada)}
-                                                </TableCell>
-                                                <TableCell>
-                                                    <span className="flex items-center gap-1 text-sm text-slate-600">
-                                                        <Clock size={13} className="text-slate-400" />
-                                                        {calcularDuracion(r.fecha_entrada, r.fecha_salida)}
-                                                    </span>
-                                                </TableCell>
-                                                <TableCell>
-                                                    {r.estado_registro === 'activo' ? (
-                                                        <Badge className="bg-green-100 text-green-700 border-green-200 gap-1">
-                                                            <AlertCircle size={11} /> Adentro
-                                                        </Badge>
-                                                    ) : (
-                                                        <Badge className="bg-slate-100 text-slate-600 border-slate-200 gap-1">
-                                                            <CheckCircle2 size={11} /> Salió
-                                                        </Badge>
-                                                    )}
-                                                </TableCell>
-                                                <TableCell className="text-right">
-                                                    <span className={`font-bold ${(r.valor_cobrado || 0) > 0 ? 'text-green-700' : 'text-slate-400'}`}>
-                                                        {(r.valor_cobrado || 0) > 0 ? formatearPesos(r.valor_cobrado) : 'Gratis'}
-                                                    </span>
-                                                </TableCell>
-                                                <TableCell className="text-slate-500 text-sm">
-                                                    {r.perfiles?.nombre || '—'}
-                                                </TableCell>
-                                            </TableRow>
-                                        ))}
-                                    </TableBody>
-                                </Table>
-                            </ScrollArea>
-                        </CardContent>
+                    {/* Resumen */}
+                    {resumen && (
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            {[
+                                { label: 'Registros', value: resumen.totalRegistros, icon: <BarChart3 size={16} />, color: 'text-blue-500' },
+                                { label: 'Ingresos', value: formatPesos(resumen.totalIngresos), icon: <TrendingUp size={16} />, color: 'text-emerald-500' },
+                                { label: 'Carros', value: resumen.carros, icon: <Car size={16} />, color: 'text-gray-500' },
+                                { label: 'Motos', value: resumen.motos, icon: <Car size={14} />, color: 'text-gray-500' },
+                            ].map(({ label, value, icon, color }) => (
+                                <div key={label} className="bg-white rounded-xl border border-gray-100 p-4">
+                                    <div className="flex items-center justify-between mb-2">
+                                        <p className="text-xs text-gray-400 font-medium">{label}</p>
+                                        <div className={color}>{icon}</div>
+                                    </div>
+                                    <p className="text-xl font-bold text-gray-900">{value}</p>
+                                </div>
+                            ))}
+                        </div>
                     )}
-                </Card>
-            )}
 
-            {/* Estado inicial */}
-            {!buscado && (
-                <div className="text-center py-16 text-slate-400">
-                    <Search size={48} className="mx-auto mb-4 text-slate-200" strokeWidth={1} />
-                    <p className="font-medium">Selecciona un rango de fechas y presiona Buscar</p>
-                </div>
-            )}
+                    {/* Tabla */}
+                    {buscado && (
+                        <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden">
+                            <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+                                <p className="text-sm font-semibold text-gray-700">
+                                    {registros.length === 0 ? 'Sin resultados' : `${registros.length} registro${registros.length !== 1 ? 's' : ''}`}
+                                </p>
+                            </div>
+
+                            {registros.length > 0 && (
+                                <div className="overflow-x-auto">
+                                    <table className="w-full text-sm">
+                                        <thead>
+                                            <tr className="bg-gray-50 border-b border-gray-100">
+                                                {['Recibo', 'Placa', 'Tipo', 'Visita a', 'Entrada', 'Duración', 'Estado', 'Cobrado', 'Vigilante'].map(h => (
+                                                    <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider whitespace-nowrap">{h}</th>
+                                                ))}
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-gray-50">
+                                            {registros.map(r => (
+                                                <tr key={r.id} className="hover:bg-gray-50/50 transition-colors">
+                                                    <td className="px-4 py-3 font-mono font-bold text-gray-500 text-xs">#{r.numero_recibo}</td>
+                                                    <td className="px-4 py-3 font-black text-gray-900 tracking-wider">{r.placa.toUpperCase()}</td>
+                                                    <td className="px-4 py-3">
+                                                        <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-gray-100 text-gray-600 capitalize">{r.tipo_vehiculo}</span>
+                                                    </td>
+                                                    <td className="px-4 py-3 text-gray-500 text-xs max-w-[120px] truncate">{r.visita_a || '—'}</td>
+                                                    <td className="px-4 py-3 text-gray-500 text-xs whitespace-nowrap">{formatFecha(r.fecha_entrada)}</td>
+                                                    <td className="px-4 py-3">
+                                                        <span className="flex items-center gap-1 text-xs text-gray-500">
+                                                            <Clock size={11} className="text-gray-300" />
+                                                            {duracion(r.fecha_entrada, r.fecha_salida)}
+                                                        </span>
+                                                    </td>
+                                                    <td className="px-4 py-3">
+                                                        {r.estado_registro === 'activo' ? (
+                                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700">
+                                                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" /> Adentro
+                                                            </span>
+                                                        ) : (
+                                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-gray-100 text-gray-500">
+                                                                <CheckCircle2 size={10} /> Salió
+                                                            </span>
+                                                        )}
+                                                    </td>
+                                                    <td className="px-4 py-3 text-right">
+                                                        <span className={`text-xs font-bold ${(r.valor_cobrado || 0) > 0 ? 'text-emerald-600' : 'text-gray-300'}`}>
+                                                            {(r.valor_cobrado || 0) > 0 ? formatPesos(r.valor_cobrado) : 'Gratis'}
+                                                        </span>
+                                                    </td>
+                                                    <td className="px-4 py-3 text-xs text-gray-400">{r.perfiles?.nombre || '—'}</td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+                        </div>
+                    )}
+
+                    {!buscado && (
+                        <div className="bg-white rounded-2xl border border-gray-100 py-16 text-center">
+                            <Search size={36} className="mx-auto mb-3 text-gray-200" strokeWidth={1} />
+                            <p className="text-sm text-gray-400">Selecciona fechas y presiona Buscar</p>
+                        </div>
+                    )}
+                </main>
+            </div>
         </div>
-    )
-}
-
-function ResumenCard({ icon, label, value, color }: {
-    icon: React.ReactNode; label: string; value: string; color: string
-}) {
-    return (
-        <Card className="shadow-sm">
-            <CardHeader className="flex flex-row items-center justify-between pb-1 pt-4 px-4">
-                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">{label}</p>
-                <div className={color}>{icon}</div>
-            </CardHeader>
-            <CardContent className="pb-4 px-4">
-                <p className="text-2xl font-black text-slate-800 leading-tight">{value}</p>
-            </CardContent>
-        </Card>
     )
 }
