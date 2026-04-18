@@ -64,7 +64,7 @@ export function Sidebar() {
             <Car size={16} className="text-black" />
           </div>
           <span className="font-bold text-white text-base tracking-tight">
-            Parqueadero<span className="text-white/50">Pro</span>
+            Parqueadero
           </span>
         </div>
       </div>

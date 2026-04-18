@@ -59,19 +59,14 @@
   --input: oklch(0.88 0 0);
   --ring: oklch(0.60 0 0);
   --radius: 0.5rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.13 0 0);
-  --sidebar-border: oklch(0.88 0 0);
-  --sidebar-ring: oklch(0.60 0 0);
-  --sidebar-primary: oklch(0.13 0 0);
-  --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.94 0 0);
-  --sidebar-accent-foreground: oklch(0.13 0 0);
+  --sidebar-w: 240px;
+  --topbar-h: 56px;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
+    box-sizing: border-box;
   }
 
   body {
@@ -81,17 +76,29 @@
   html {
     @apply font-sans;
   }
+
+  /* Prevenir zoom en inputs en iOS */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
 }
 
-/* Layout principal con sidebar */
+/* =============================================
+   LAYOUT PRINCIPAL
+   ============================================= */
 .app-layout {
   display: flex;
   min-height: 100dvh;
+  background: #f5f5f5;
 }
 
-/* Sidebar negro */
+/* =============================================
+   SIDEBAR — negro fijo en desktop
+   ============================================= */
 .sidebar {
-  width: 240px;
+  width: var(--sidebar-w);
   background: #0a0a0a;
   display: flex;
   flex-direction: column;
@@ -100,47 +107,63 @@
   left: 0;
   height: 100dvh;
   z-index: 50;
-  transition: transform 0.25s ease;
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: transform;
 }
 
+/* =============================================
+   OVERLAY — solo en móvil/tablet
+   ============================================= */
 .sidebar-overlay {
   display: none;
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(0, 0, 0, 0.55);
   z-index: 40;
   backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
 }
 
-/* Contenido desplazado a la derecha del sidebar */
+/* =============================================
+   CONTENIDO PRINCIPAL
+   ============================================= */
 .main-content {
-  margin-left: 240px;
+  margin-left: var(--sidebar-w);
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
+  overflow-x: hidden;
 }
 
-/* Topbar para móvil */
+/* =============================================
+   TOPBAR — oculta en desktop, visible en móvil
+   ============================================= */
 .topbar {
   display: none;
-  height: 56px;
+  height: var(--topbar-h);
+  min-height: var(--topbar-h);
   background: #0a0a0a;
   align-items: center;
   padding: 0 1rem;
   position: sticky;
   top: 0;
   z-index: 30;
+  flex-shrink: 0;
 }
 
-/* Responsive: tablet y móvil */
-@media (max-width: 768px) {
+/* =============================================
+   TABLET: sidebar oculto por defecto
+   ============================================= */
+@media (max-width: 1024px) {
   .sidebar {
     transform: translateX(-100%);
+    box-shadow: none;
   }
 
   .sidebar.open {
     transform: translateX(0);
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.3);
   }
 
   .sidebar-overlay.open {
@@ -156,11 +179,13 @@
   }
 }
 
-/* Animaciones suaves */
+/* =============================================
+   ANIMACIONES
+   ============================================= */
 @keyframes fadeIn {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px);
   }
 
   to {
@@ -171,4 +196,39 @@
 
 .fade-in {
   animation: fadeIn 0.2s ease forwards;
+}
+
+/* =============================================
+   TABLAS — scroll horizontal en móvil
+   ============================================= */
+.table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* =============================================
+   TOUCH — mejor experiencia táctil
+   ============================================= */
+@media (hover: none) and (pointer: coarse) {
+
+  button,
+  a,
+  [role="button"] {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* =============================================
+   SAFE AREA — notch de iPhone
+   ============================================= */
+@supports (padding: max(0px)) {
+  .topbar {
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
+
+  .sidebar {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
 }

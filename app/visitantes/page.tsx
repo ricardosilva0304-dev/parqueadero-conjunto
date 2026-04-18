@@ -7,7 +7,7 @@ import { finalizarSalida } from './actions'
 import { Sidebar } from '@/components/sidebar'
 import { ReciboPrint } from '@/components/recibo-print'
 import RegistroVisitanteModal from '@/components/registro-visitante-modal'
-import { Car, User, Clock, Printer, LogOut, Hash } from 'lucide-react'
+import { Car, Clock, Printer, LogOut, ChevronLeft } from 'lucide-react'
 
 function formatHora(iso: string) {
   return new Date(iso).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })
@@ -21,32 +21,25 @@ function formatPesos(n: number) {
 
 export default function VisitantesPage() {
   const [visitantes, setVisitantes] = useState<any[]>([])
-  const [perfil, setPerfil] = useState<any>(null)
   const [seleccionado, setSeleccionado] = useState<any>(null)
   const [config, setConfig] = useState<any>(null)
   const [cargando, setCargando] = useState(false)
+  const [vistaMovil, setVistaMovil] = useState<'lista' | 'detalle'>('lista')
   const [tick, setTick] = useState(0)
   const componentRef = useRef<HTMLDivElement>(null)
   const supabase = createClient()
 
-  // Tick cada minuto para actualizar el tiempo/cobro en vivo
   useEffect(() => {
     const t = setInterval(() => setTick(n => n + 1), 30000)
     return () => clearInterval(t)
   }, [])
 
   useEffect(() => {
-    // Una sola llamada limpia — getSession primero, luego consultar perfiles
     const init = async () => {
       const { data: { session } } = await supabase.auth.getSession()
-      if (session?.user) {
-        const { data: perfilData } = await supabase
-          .from('perfiles').select('*').eq('id', session.user.id).single()
-        if (perfilData) setPerfil(perfilData)
-      }
-
-      const { data: configData } = await supabase.from('configuracion').select('*').single()
-      if (configData) setConfig(configData)
+      if (!session) return
+      const { data: cfg } = await supabase.from('configuracion').select('*').single()
+      if (cfg) setConfig(cfg)
     }
     init()
 
@@ -60,19 +53,19 @@ export default function VisitantesPage() {
     }
     fetchV()
 
-    const ch = supabase.channel('visitantes_realtime')
+    const ch = supabase.channel('visitantes_rt')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'registros' }, fetchV)
       .subscribe()
     return () => { supabase.removeChannel(ch) }
   }, [])
 
-  const calcularCobro = (entrada: string, tipoVehiculo: string) => {
+  const calcularCobro = (entrada: string, tipo: string) => {
     const mins = Math.floor((Date.now() - new Date(entrada).getTime()) / 60000)
     const horas = mins / 60
     let total = 0
     if (config && horas > 2) {
       const bloques = Math.ceil(horas / 12)
-      const tarifa = tipoVehiculo?.toLowerCase() === 'moto' ? config.tarifa_moto : config.tarifa_carro
+      const tarifa = tipo?.toLowerCase() === 'moto' ? config.tarifa_moto : config.tarifa_carro
       total = bloques * tarifa
     }
     return { total, mins }
@@ -85,21 +78,32 @@ export default function VisitantesPage() {
 
   const handleFinalizar = async () => {
     if (!seleccionado || cargando) return
-    if (!window.confirm(`¿Dar salida al vehículo ${seleccionado.placa.toUpperCase()}?`)) return
+    if (!window.confirm(`¿Dar salida a ${seleccionado.placa.toUpperCase()}?`)) return
     setCargando(true)
     try {
       const { total } = calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo)
       await finalizarSalida(seleccionado.id, total)
       handlePrint()
       setSeleccionado(null)
+      setVistaMovil('lista')
     } catch { alert('Error al procesar la salida.') }
     finally { setCargando(false) }
+  }
+
+  const seleccionar = (v: any) => {
+    setSeleccionado(v)
+    setVistaMovil('detalle')
+  }
+
+  const volver = () => {
+    setSeleccionado(null)
+    setVistaMovil('lista')
   }
 
   return (
     <>
       <style>{`
-        @media screen { .print-only { display: none; } }
+        @media screen { .print-only { display: none !important; } }
         @media print {
           body * { visibility: hidden; }
           .print-only, .print-only * { visibility: visible; }
@@ -112,24 +116,32 @@ export default function VisitantesPage() {
         <div className="main-content">
           <div className="topbar" />
 
-          {/* Layout de dos columnas en desktop, stacked en móvil */}
-          <div className="flex flex-col lg:flex-row h-[calc(100dvh-0px)] lg:h-[calc(100dvh)]">
+          {/* En desktop: dos columnas fijas. En móvil/tablet: una vista a la vez */}
+          <div className="flex h-[calc(100dvh-var(--topbar-h))] lg:h-screen overflow-hidden">
 
-            {/* LISTA — lado izquierdo */}
-            <div className="w-full lg:w-80 xl:w-96 border-b lg:border-b-0 lg:border-r border-gray-100 flex flex-col bg-white lg:max-h-screen">
-              <div className="flex items-center justify-between px-4 sm:px-5 py-4 border-b border-gray-100">
+            {/* ── LISTA ── */}
+            <div className={`
+              w-full lg:w-80 xl:w-96 shrink-0
+              border-r border-gray-100 flex flex-col bg-white
+              ${vistaMovil === 'detalle' ? 'hidden lg:flex' : 'flex'}
+            `}>
+              {/* Header lista */}
+              <div className="flex items-center justify-between px-4 py-3 sm:py-4 border-b border-gray-100 shrink-0">
                 <div>
-                  <h1 className="font-semibold text-gray-900 text-base">Vehículos adentro</h1>
-                  <p className="text-xs text-gray-400 mt-0.5">{visitantes.length} activo{visitantes.length !== 1 ? 's' : ''}</p>
+                  <h1 className="font-semibold text-gray-900 text-sm sm:text-base">Vehículos adentro</h1>
+                  <p className="text-xs text-gray-400 mt-0.5">
+                    {visitantes.length} activo{visitantes.length !== 1 ? 's' : ''}
+                  </p>
                 </div>
                 <RegistroVisitanteModal />
               </div>
 
-              <div className="flex-1 overflow-y-auto">
+              {/* Lista de vehículos */}
+              <div className="flex-1 overflow-y-auto overscroll-contain">
                 {visitantes.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center h-40 text-gray-300">
-                    <Car size={36} strokeWidth={1} className="mb-2" />
-                    <p className="text-sm">Sin vehículos en este momento</p>
+                  <div className="flex flex-col items-center justify-center h-40 text-gray-300 px-4">
+                    <Car size={32} strokeWidth={1} className="mb-2" />
+                    <p className="text-sm text-center">Sin vehículos en este momento</p>
                   </div>
                 ) : (
                   visitantes.map((v) => {
@@ -138,15 +150,23 @@ export default function VisitantesPage() {
                     return (
                       <button
                         key={v.id}
-                        onClick={() => setSeleccionado(v)}
-                        className={`w-full text-left px-4 sm:px-5 py-3.5 border-b border-gray-50 transition-colors
-                          ${activo ? 'bg-gray-50 border-l-2 border-l-gray-900' : 'hover:bg-gray-50/60 border-l-2 border-l-transparent'}`}
+                        onClick={() => seleccionar(v)}
+                        className={`
+                          w-full text-left px-4 py-3 border-b border-gray-50 transition-colors
+                          border-l-2 active:bg-gray-50
+                          ${activo
+                            ? 'bg-gray-50 border-l-gray-900'
+                            : 'border-l-transparent hover:bg-gray-50/60'
+                          }
+                        `}
                       >
-                        <div className="flex items-center justify-between">
-                          <span className="font-black text-gray-900 text-base tracking-wider">{v.placa.toUpperCase()}</span>
-                          <span className="text-xs font-mono text-gray-400">#{v.numero_recibo}</span>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-black text-gray-900 text-base sm:text-lg tracking-wider">
+                            {v.placa.toUpperCase()}
+                          </span>
+                          <span className="text-xs font-mono text-gray-400 shrink-0">#{v.numero_recibo}</span>
                         </div>
-                        <div className="flex items-center gap-3 mt-1">
+                        <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                           <span className="text-xs text-gray-400 capitalize">{v.tipo_vehiculo}</span>
                           <span className="text-xs text-gray-300">·</span>
                           <span className="text-xs text-gray-400">{formatHora(v.fecha_entrada)}</span>
@@ -164,65 +184,79 @@ export default function VisitantesPage() {
               </div>
             </div>
 
-            {/* DETALLE — lado derecho */}
-            <div className="flex-1 overflow-y-auto bg-[#f5f5f5] p-4 sm:p-6 lg:p-8">
+            {/* ── DETALLE ── */}
+            <div className={`
+              flex-1 min-w-0 overflow-y-auto overscroll-contain bg-[#f5f5f5]
+              ${vistaMovil === 'lista' && !seleccionado ? 'hidden lg:flex lg:flex-col' : 'flex flex-col'}
+            `}>
               {seleccionado ? (
-                <div className="max-w-lg mx-auto space-y-4 fade-in" key={seleccionado.id}>
+                <div className="p-3 sm:p-5 lg:p-8 max-w-xl mx-auto w-full space-y-3 sm:space-y-4 fade-in" key={seleccionado.id}>
+
+                  {/* Botón volver en móvil */}
+                  <button
+                    onClick={volver}
+                    className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-900 transition-colors lg:hidden mb-1"
+                  >
+                    <ChevronLeft size={16} /> Volver a la lista
+                  </button>
+
                   {/* Cabecera placa */}
-                  <div className="bg-white rounded-2xl border border-gray-100 p-5 sm:p-6">
-                    <div className="flex items-start justify-between">
-                      <div>
+                  <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-100 p-4 sm:p-6">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
                         <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1">Placa</p>
-                        <h2 className="text-4xl sm:text-5xl font-black text-gray-900 tracking-wider">
+                        <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-gray-900 tracking-wider truncate">
                           {seleccionado.placa.toUpperCase()}
                         </h2>
-                        <p className="text-sm text-gray-400 mt-2 capitalize">{seleccionado.tipo_vehiculo}</p>
+                        <p className="text-xs sm:text-sm text-gray-400 mt-1.5 capitalize">{seleccionado.tipo_vehiculo}</p>
                       </div>
-                      <div className="text-right">
+                      <div className="text-right shrink-0">
                         <p className="text-xs text-gray-400 uppercase tracking-widest mb-1">Recibo</p>
-                        <p className="text-2xl font-mono font-black text-gray-900">#{seleccionado.numero_recibo}</p>
+                        <p className="text-xl sm:text-2xl font-mono font-black text-gray-900">
+                          #{seleccionado.numero_recibo}
+                        </p>
                       </div>
                     </div>
                   </div>
 
-                  {/* Info cards */}
-                  <div className="grid grid-cols-2 gap-3">
-                    <InfoCard icon={<User size={15} />} label="Visita a" value={seleccionado.visita_a} />
-                    <InfoCard icon={<Clock size={15} />} label="Entrada" value={`${formatFecha(seleccionado.fecha_entrada)} ${formatHora(seleccionado.fecha_entrada)}`} />
+                  {/* Info: visita a + hora */}
+                  <div className="grid grid-cols-2 gap-2 sm:gap-3">
+                    <InfoCard label="Visita a" value={seleccionado.visita_a || '—'} />
+                    <InfoCard label="Entrada" value={`${formatFecha(seleccionado.fecha_entrada)} ${formatHora(seleccionado.fecha_entrada)}`} />
                   </div>
 
                   {/* Cobro */}
-                  <div className="bg-gray-900 rounded-2xl p-5 sm:p-6 text-white">
-                    <div className="flex justify-between items-center">
+                  <div className="bg-gray-900 rounded-xl sm:rounded-2xl p-4 sm:p-6 text-white">
+                    <div className="flex justify-between items-center gap-4">
                       <div>
                         <p className="text-xs text-gray-400 uppercase tracking-widest mb-1">Tiempo</p>
-                        <p className="text-2xl font-bold">
+                        <p className="text-xl sm:text-2xl font-bold">
                           {(() => {
                             const { mins } = calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo)
-                            if (mins < 60) return `${mins} min`
+                            if (mins < 60) return `${mins}m`
                             return `${Math.floor(mins / 60)}h ${mins % 60}m`
                           })()}
                         </p>
                       </div>
                       <div className="text-right">
                         <p className="text-xs text-gray-400 uppercase tracking-widest mb-1">Total</p>
-                        <p className="text-3xl sm:text-4xl font-black">
+                        <p className="text-2xl sm:text-3xl lg:text-4xl font-black">
                           {formatPesos(calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo).total)}
                         </p>
                       </div>
                     </div>
                     {calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo).total === 0 && (
-                      <p className="text-xs text-gray-500 mt-3">Las primeras 2 horas son gratuitas</p>
+                      <p className="text-xs text-gray-500 mt-2">Las primeras 2 horas son gratuitas</p>
                     )}
                   </div>
 
                   {/* Botones */}
-                  <div className="flex gap-3">
+                  <div className="flex gap-2 sm:gap-3 pb-4">
                     <button
                       onClick={handleFinalizar}
                       disabled={cargando}
-                      className="flex-1 flex items-center justify-center gap-2 py-4 rounded-xl
-                                 bg-gray-900 text-white font-semibold text-sm
+                      className="flex-1 flex items-center justify-center gap-2 py-3.5 sm:py-4 rounded-xl
+                                 bg-gray-900 text-white font-semibold text-sm sm:text-base
                                  hover:bg-gray-800 active:scale-[0.98] transition-all
                                  disabled:opacity-50 disabled:cursor-not-allowed"
                     >
@@ -231,28 +265,32 @@ export default function VisitantesPage() {
                     </button>
                     <button
                       onClick={() => handlePrint()}
-                      className="px-5 py-4 rounded-xl border border-gray-200 bg-white
-                                 text-gray-600 hover:bg-gray-50 active:scale-[0.98] transition-all"
+                      className="px-4 sm:px-5 py-3.5 sm:py-4 rounded-xl border border-gray-200 bg-white
+                                 text-gray-600 hover:bg-gray-50 active:scale-[0.98] transition-all shrink-0"
                       title="Reimprimir"
                     >
                       <Printer size={17} />
                     </button>
                   </div>
 
-                  {/* Recibo oculto para impresión */}
+                  {/* Recibo oculto */}
                   <div className="hidden">
                     <div ref={componentRef}>
-                      <ReciboPrint data={seleccionado} total={calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo).total} />
+                      <ReciboPrint
+                        data={seleccionado}
+                        total={calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo).total}
+                      />
                     </div>
                   </div>
                 </div>
               ) : (
-                <div className="h-full flex flex-col items-center justify-center text-gray-300 py-16">
-                  <Car size={52} strokeWidth={1} className="mb-3" />
-                  <p className="text-sm font-medium text-gray-400">Selecciona un vehículo de la lista</p>
+                <div className="flex-1 flex flex-col items-center justify-center text-gray-300 p-8">
+                  <Car size={48} strokeWidth={1} className="mb-3" />
+                  <p className="text-sm text-gray-400 text-center">Selecciona un vehículo de la lista</p>
                 </div>
               )}
             </div>
+
           </div>
         </div>
       </div>
@@ -260,14 +298,11 @@ export default function VisitantesPage() {
   )
 }
 
-function InfoCard({ icon, label, value }: { icon: React.ReactNode, label: string, value: string }) {
+function InfoCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="bg-white rounded-xl border border-gray-100 p-4">
-      <div className="flex items-center gap-2 text-gray-400 mb-1.5">
-        {icon}
-        <span className="text-xs font-medium uppercase tracking-wider">{label}</span>
-      </div>
-      <p className="font-semibold text-gray-900 text-sm leading-snug">{value}</p>
+    <div className="bg-white rounded-xl border border-gray-100 p-3 sm:p-4">
+      <p className="text-xs font-medium uppercase tracking-wider text-gray-400 mb-1">{label}</p>
+      <p className="font-semibold text-gray-900 text-sm leading-snug truncate">{value}</p>
     </div>
   )
 }
