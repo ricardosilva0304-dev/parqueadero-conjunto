@@ -27,7 +27,7 @@ export default function ResidentesPage() {
     const [torreSelec, setTorreSelec] = useState('')
     const [aptoSelec, setAptoSelec] = useState('')
     const [titular, setTitular] = useState({ nombre: '', telefono: '', tipo: 'propietario' })
-    const [miembros, setMiembros] = useState<{ nombre: string, telefono: string }[]>([])
+    const [miembros, setMiembros] = useState<{ nombre: string, telefono: string, tipo: string }[]>([])
     const [guardando, setGuardando] = useState(false)
     const supabase = createClient()
 
@@ -86,9 +86,9 @@ export default function ResidentesPage() {
         } finally { setGuardando(false) }
     }
 
-    const addFamiliar = () => setMiembros([...miembros, { nombre: '', telefono: '' }])
+    const addFamiliar = () => setMiembros([...miembros, { nombre: '', telefono: '', tipo: 'propietario' }])
     const removeFamiliar = (i: number) => setMiembros(miembros.filter((_, idx) => idx !== i))
-    const updateFamiliar = (i: number, campo: 'nombre' | 'telefono', v: string) => {
+    const updateFamiliar = (i: number, campo: 'nombre' | 'telefono' | 'tipo', v: string) => {
         const n = [...miembros]; n[i][campo] = v; setMiembros(n)
     }
 
@@ -279,28 +279,42 @@ export default function ResidentesPage() {
                             {miembros.length === 0 ? (
                                 <p className="text-xs text-gray-300 py-2">Sin familiares registrados</p>
                             ) : (
-                                <div className="space-y-2">
+                                <div className="space-y-3">
                                     {miembros.map((m, i) => (
-                                        <div key={i} className="flex gap-2 items-center">
+                                        <div key={i} className="rounded-xl border border-gray-100 p-3 space-y-2">
                                             {isAdmin ? (
                                                 <>
-                                                    <input value={m.nombre} onChange={e => updateFamiliar(i, 'nombre', e.target.value)}
-                                                        placeholder="Nombre" className={`${inputClass} flex-1`} />
-                                                    <input value={m.telefono} onChange={e => updateFamiliar(i, 'telefono', e.target.value)}
-                                                        placeholder="Tel." className={`${inputClass} w-28`} />
-                                                    <button type="button" onClick={() => removeFamiliar(i)}
-                                                        className="p-2 text-gray-300 hover:text-red-400 transition-colors shrink-0">
-                                                        <Trash2 size={14} />
-                                                    </button>
+                                                    {/* Fila 1: nombre + botón eliminar */}
+                                                    <div className="flex gap-2 items-center min-w-0">
+                                                        <input value={m.nombre} onChange={e => updateFamiliar(i, 'nombre', e.target.value)}
+                                                            placeholder="Nombre completo" className={`${inputClass} flex-1 min-w-0`} />
+                                                        <button type="button" onClick={() => removeFamiliar(i)}
+                                                            className="p-2 text-gray-300 hover:text-red-400 transition-colors shrink-0">
+                                                            <Trash2 size={14} />
+                                                        </button>
+                                                    </div>
+                                                    {/* Fila 2: teléfono (opcional) + tipo */}
+                                                    <div className="grid grid-cols-2 gap-2">
+                                                        <input value={m.telefono} onChange={e => updateFamiliar(i, 'telefono', e.target.value)}
+                                                            placeholder="Tel. (opcional)" type="tel" className={inputClass} />
+                                                        <select value={m.tipo || 'propietario'} onChange={e => updateFamiliar(i, 'tipo', e.target.value)}
+                                                            className={`${inputClass} bg-white`}>
+                                                            <option value="propietario">Propietario</option>
+                                                            <option value="arrendatario">Arrendatario</option>
+                                                        </select>
+                                                    </div>
                                                 </>
                                             ) : (
-                                                <div className="flex gap-2 w-full">
-                                                    <div className={`${inputReadClass} flex-1`}>{m.nombre || '—'}</div>
-                                                    <div className={`${inputReadClass} w-28`}>
-                                                        {m.telefono
-                                                            ? <a href={`tel:${m.telefono}`} className="text-blue-500 hover:underline">{m.telefono}</a>
-                                                            : '—'}
+                                                <div className="space-y-1.5">
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <span className="text-sm font-semibold text-gray-800 truncate">{m.nombre || '—'}</span>
+                                                        <span className="text-xs px-2 py-0.5 rounded-md bg-gray-100 text-gray-500 capitalize shrink-0">
+                                                            {m.tipo || 'propietario'}
+                                                        </span>
                                                     </div>
+                                                    {m.telefono
+                                                        ? <a href={`tel:${m.telefono}`} className="text-xs text-blue-500 hover:underline">{m.telefono}</a>
+                                                        : <span className="text-xs text-gray-300">Sin teléfono</span>}
                                                 </div>
                                             )}
                                         </div>
