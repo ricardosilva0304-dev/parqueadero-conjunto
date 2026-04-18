@@ -36,28 +36,31 @@ export default function VisitantesPage() {
   }, [])
 
   useEffect(() => {
-    supabase.from('perfiles').select('*').eq('id', (async () => {
-      const { data: { user } } = await supabase.auth.getUser()
-      return user?.id
-    })()).single().then(({ data }) => setPerfil(data))
+    // Una sola llamada limpia — getSession primero, luego consultar perfiles
+    const init = async () => {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (session?.user) {
+        const { data: perfilData } = await supabase
+          .from('perfiles').select('*').eq('id', session.user.id).single()
+        if (perfilData) setPerfil(perfilData)
+      }
 
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      if (user) supabase.from('perfiles').select('*').eq('id', user.id).single().then(({ data }) => setPerfil(data))
-    })
-
-    supabase.from('configuracion').select('*').single().then(({ data }) => { if (data) setConfig(data) })
+      const { data: configData } = await supabase.from('configuracion').select('*').single()
+      if (configData) setConfig(configData)
+    }
+    init()
 
     const fetchV = async () => {
       const { data } = await supabase
         .from('registros')
-        .select('*, perfiles(nombre)')
+        .select('*')
         .eq('estado_registro', 'activo')
         .order('fecha_entrada', { ascending: false })
       if (data) setVisitantes(data)
     }
     fetchV()
 
-    const ch = supabase.channel('visitantes_v2')
+    const ch = supabase.channel('visitantes_realtime')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'registros' }, fetchV)
       .subscribe()
     return () => { supabase.removeChannel(ch) }
