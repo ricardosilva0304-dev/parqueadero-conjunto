@@ -20,7 +20,8 @@ const labelClass = "block text-xs font-semibold text-gray-500 uppercase tracking
 
 export default function ResidentesPage() {
     const [apartamentosBD, setApartamentosBD] = useState<any[]>([])
-    const [perfil, setPerfil] = useState<any>(null)
+    const [isAdmin, setIsAdmin] = useState(false)
+    const [perfilCargado, setPerfilCargado] = useState(false)
     const [modalAbierto, setModalAbierto] = useState(false)
     const [torreActiva, setTorreActiva] = useState('5')
     const [torreSelec, setTorreSelec] = useState('')
@@ -30,21 +31,31 @@ export default function ResidentesPage() {
     const [guardando, setGuardando] = useState(false)
     const supabase = createClient()
 
-    const isAdmin = perfil?.rol === 'admin'
-
     useEffect(() => {
-        supabase.auth.getUser().then(({ data: { user } }) => {
-            if (user) supabase.from('perfiles').select('*').eq('id', user.id).single()
-                .then(({ data }) => setPerfil(data))
+        // Cargar perfil primero con getSession (no async race)
+        supabase.auth.getSession().then(({ data: { session } }) => {
+            if (session?.user) {
+                supabase.from('perfiles').select('rol').eq('id', session.user.id).single()
+                    .then(({ data }) => {
+                        setIsAdmin(data?.rol === 'admin')
+                        setPerfilCargado(true)
+                    })
+            } else {
+                setPerfilCargado(true)
+            }
         })
+
+        // Cargar y suscribir apartamentos en tiempo real
         const fetchAptos = async () => {
             const { data } = await supabase.from('apartamentos').select('*')
             if (data) setApartamentosBD(data)
         }
         fetchAptos()
-        const ch = supabase.channel('aptos_v2')
+
+        const ch = supabase.channel('aptos_realtime')
             .on('postgres_changes', { event: '*', schema: 'public', table: 'apartamentos' }, fetchAptos)
             .subscribe()
+
         return () => { supabase.removeChannel(ch) }
     }, [])
 
@@ -56,8 +67,7 @@ export default function ResidentesPage() {
             setTitular({ nombre: data.titular_nombre || '', telefono: data.titular_telefono || '', tipo: data.titular_tipo || 'propietario' })
             setMiembros(data.miembros || [])
         } else {
-            // Vigilante no puede crear — solo abrir si hay datos
-            if (!isAdmin) return
+            if (!isAdmin) return // vigilante no puede abrir vacíos
             setTitular({ nombre: '', telefono: '', tipo: 'propietario' })
             setMiembros([])
         }
@@ -99,16 +109,15 @@ export default function ResidentesPage() {
                                 {isAdmin ? 'Gestiona apartamentos y sus propietarios' : 'Consulta la información de propietarios'}
                             </p>
                         </div>
-                        {/* Badge de modo solo lectura para vigilante */}
-                        {!isAdmin && (
+                        {perfilCargado && !isAdmin && (
                             <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-100 text-xs font-medium text-gray-500 shrink-0">
                                 <Eye size={12} /> Solo lectura
                             </span>
                         )}
                     </div>
 
-                    {/* Tabs torres */}
                     <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden">
+                        {/* Tabs torres */}
                         <div className="flex border-b border-gray-100 overflow-x-auto">
                             {TORRES.map(t => (
                                 <button
@@ -137,7 +146,6 @@ export default function ResidentesPage() {
                                                 const numero = `${piso}${suf}`
                                                 const apto = aptoData(torreActiva, numero)
                                                 const ocupado = !!apto?.titular_nombre
-                                                // Vigilante: solo clickeable si tiene datos
                                                 const clickeable = isAdmin || ocupado
 
                                                 return (
@@ -147,7 +155,7 @@ export default function ResidentesPage() {
                                                         disabled={!clickeable}
                                                         className={`
                               rounded-xl border-2 p-3 text-left transition-all
-                              ${clickeable ? 'hover:scale-[1.02] active:scale-[0.98] cursor-pointer' : 'cursor-default opacity-60'}
+                              ${clickeable ? 'hover:scale-[1.02] active:scale-[0.98] cursor-pointer' : 'cursor-default opacity-50'}
                               ${ocupado
                                                                 ? 'border-blue-200 bg-blue-50'
                                                                 : isAdmin
@@ -158,13 +166,9 @@ export default function ResidentesPage() {
                                                     >
                                                         <p className="text-xs font-bold text-gray-400 mb-1">{torreActiva}{numero}</p>
                                                         {ocupado ? (
-                                                            <p className="text-xs font-semibold text-gray-700 leading-tight truncate">
-                                                                {apto.titular_nombre}
-                                                            </p>
+                                                            <p className="text-xs font-semibold text-gray-700 leading-tight truncate">{apto.titular_nombre}</p>
                                                         ) : (
-                                                            <p className="text-xs text-gray-300">
-                                                                {isAdmin ? 'Vacío' : '—'}
-                                                            </p>
+                                                            <p className="text-xs text-gray-300">{isAdmin ? 'Vacío' : '—'}</p>
                                                         )}
                                                     </button>
                                                 )
@@ -174,7 +178,6 @@ export default function ResidentesPage() {
                                 ))}
                             </div>
 
-                            {/* Leyenda */}
                             <div className="flex items-center gap-4 mt-5 pt-4 border-t border-gray-100">
                                 <span className="flex items-center gap-1.5 text-xs text-gray-400">
                                     <span className="w-3 h-3 rounded border-2 border-blue-200 bg-blue-50 inline-block" /> Ocupado
@@ -182,7 +185,7 @@ export default function ResidentesPage() {
                                 <span className="flex items-center gap-1.5 text-xs text-gray-400">
                                     <span className="w-3 h-3 rounded border-2 border-gray-100 bg-white inline-block" /> Vacío
                                 </span>
-                                {!isAdmin && (
+                                {perfilCargado && !isAdmin && (
                                     <span className="flex items-center gap-1.5 text-xs text-gray-400 ml-auto">
                                         <Lock size={11} /> Los apartamentos vacíos no son editables
                                     </span>
@@ -194,7 +197,7 @@ export default function ResidentesPage() {
                 </main>
             </div>
 
-            {/* Modal — comportamiento diferente según rol */}
+            {/* Modal */}
             <Dialog open={modalAbierto} onOpenChange={setModalAbierto}>
                 <DialogContent className="sm:max-w-lg rounded-2xl border-gray-100 p-0 overflow-hidden max-h-[90dvh] overflow-y-auto">
                     <DialogHeader className="px-6 pt-6 pb-4 border-b border-gray-100">
@@ -209,7 +212,6 @@ export default function ResidentesPage() {
                     </DialogHeader>
 
                     <div className="px-6 py-5 space-y-5">
-
                         {/* TITULAR */}
                         <div>
                             <p className="text-xs font-bold text-gray-900 uppercase tracking-wider mb-3 flex items-center gap-2">
@@ -234,7 +236,11 @@ export default function ResidentesPage() {
                                                 onChange={e => setTitular({ ...titular, telefono: e.target.value })}
                                                 placeholder="300..." type="tel" className={inputClass} />
                                         ) : (
-                                            <div className={inputReadClass}>{titular.telefono || <span className="text-gray-300">—</span>}</div>
+                                            <div className={inputReadClass}>
+                                                {titular.telefono
+                                                    ? <a href={`tel:${titular.telefono}`} className="text-blue-500 hover:underline">{titular.telefono}</a>
+                                                    : <span className="text-gray-300">—</span>}
+                                            </div>
                                         )}
                                     </div>
                                     <div>
@@ -291,11 +297,9 @@ export default function ResidentesPage() {
                                                 <div className="flex gap-2 w-full">
                                                     <div className={`${inputReadClass} flex-1`}>{m.nombre || '—'}</div>
                                                     <div className={`${inputReadClass} w-28`}>
-                                                        {m.telefono ? (
-                                                            <a href={`tel:${m.telefono}`} className="text-blue-500 hover:underline">
-                                                                {m.telefono}
-                                                            </a>
-                                                        ) : '—'}
+                                                        {m.telefono
+                                                            ? <a href={`tel:${m.telefono}`} className="text-blue-500 hover:underline">{m.telefono}</a>
+                                                            : '—'}
                                                     </div>
                                                 </div>
                                             )}

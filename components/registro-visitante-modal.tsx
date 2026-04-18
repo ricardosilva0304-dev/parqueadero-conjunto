@@ -6,20 +6,14 @@ import { getNextReceiptNumber, registrarVisitante } from '@/app/visitantes/actio
 import { createClient } from '@/lib/supabase/client'
 import { Plus, Search, User, X } from 'lucide-react'
 
-const inputClass = `
-  w-full px-3 py-2.5 text-sm rounded-lg border border-gray-200
-  focus:outline-none focus:border-gray-400
-  bg-white placeholder:text-gray-300 text-gray-900 transition-colors
-`
+const inputClass = `w-full px-3 py-2.5 text-sm rounded-lg border border-gray-200
+  focus:outline-none focus:border-gray-400 bg-white placeholder:text-gray-300 text-gray-900 transition-colors`
 const labelClass = "block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5"
 
-// Parsea "5101" o "5-101" → { torre: "5", numero: "101" }
 function parsearApto(texto: string): { torre: string; numero: string } | null {
   const limpio = texto.trim().replace(/\s/g, '')
-  // Formato con guion: 5-101, 6-203
   const conGuion = limpio.match(/^(\d+)-(\d+)$/)
   if (conGuion) return { torre: conGuion[1], numero: conGuion[2] }
-  // Formato directo: 5101, 6203 (primer dígito = torre, resto = número)
   const directo = limpio.match(/^(\d)(\d{2,3})$/)
   if (directo) return { torre: directo[1], numero: directo[2] }
   return null
@@ -29,14 +23,11 @@ export default function RegistroVisitanteModal() {
   const [open, setOpen] = useState(false)
   const [recibo, setRecibo] = useState(0)
   const [loading, setLoading] = useState(false)
-
-  // Buscador de propietario
   const [busqueda, setBusqueda] = useState('')
   const [propietario, setPropietario] = useState<{ nombre: string; torre: string; numero: string } | null>(null)
   const [buscando, setBuscando] = useState(false)
   const [errorBusqueda, setErrorBusqueda] = useState('')
   const busquedaRef = useRef<HTMLInputElement>(null)
-
   const supabase = createClient()
 
   useEffect(() => {
@@ -45,6 +36,7 @@ export default function RegistroVisitanteModal() {
       setBusqueda('')
       setPropietario(null)
       setErrorBusqueda('')
+      setTimeout(() => busquedaRef.current?.focus(), 100)
     }
   }, [open])
 
@@ -61,15 +53,15 @@ export default function RegistroVisitanteModal() {
       return
     }
 
-    const { data, error } = await supabase
+    const { data } = await supabase
       .from('apartamentos')
       .select('titular_nombre, torre, numero')
       .eq('torre', parsed.torre)
       .eq('numero', parsed.numero)
       .single()
 
-    if (error || !data || !data.titular_nombre) {
-      setErrorBusqueda(`No se encontró propietario en Torre ${parsed.torre}, Apto ${parsed.numero}`)
+    if (!data?.titular_nombre) {
+      setErrorBusqueda(`No se encontró propietario en T${parsed.torre} Apto ${parsed.numero}`)
     } else {
       setPropietario({ nombre: data.titular_nombre, torre: data.torre, numero: data.numero })
     }
@@ -80,11 +72,15 @@ export default function RegistroVisitanteModal() {
     setPropietario(null)
     setBusqueda('')
     setErrorBusqueda('')
-    busquedaRef.current?.focus()
+    setTimeout(() => busquedaRef.current?.focus(), 50)
   }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    if (!propietario) {
+      setErrorBusqueda('Busca el propietario antes de registrar')
+      return
+    }
     setLoading(true)
     try {
       const formData = new FormData(e.currentTarget)
@@ -125,44 +121,37 @@ export default function RegistroVisitanteModal() {
 
         <form onSubmit={handleSubmit} className="px-6 py-5 space-y-4">
 
-          {/* BUSCADOR DE PROPIETARIO */}
+          {/* BUSCADOR DE PROPIETARIO — campo obligatorio */}
           <div>
-            <label className={labelClass}>Buscar propietario</label>
+            <label className={labelClass}>
+              Apartamento <span className="text-red-400">*</span>
+            </label>
             <div className="flex gap-2">
-              <div className="relative flex-1">
-                <input
-                  ref={busquedaRef}
-                  value={busqueda}
-                  onChange={e => { setBusqueda(e.target.value); setErrorBusqueda(''); setPropietario(null) }}
-                  onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), buscarPropietario())}
-                  placeholder="5101 ó 5-101"
-                  className={inputClass}
-                  disabled={!!propietario}
-                />
-              </div>
+              <input
+                ref={busquedaRef}
+                value={busqueda}
+                onChange={e => { setBusqueda(e.target.value); setErrorBusqueda(''); setPropietario(null) }}
+                onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), buscarPropietario())}
+                placeholder="5101 ó 5-101"
+                className={inputClass}
+                disabled={!!propietario}
+              />
               {propietario ? (
-                <button
-                  type="button"
-                  onClick={limpiarPropietario}
-                  className="px-3 py-2.5 rounded-lg border border-gray-200 text-gray-400 hover:text-gray-600 hover:bg-gray-50 transition-colors"
-                  title="Limpiar"
-                >
+                <button type="button" onClick={limpiarPropietario}
+                  className="px-3 py-2.5 rounded-lg border border-gray-200 text-gray-400 hover:text-gray-700 hover:bg-gray-50 transition-colors"
+                  title="Cambiar">
                   <X size={15} />
                 </button>
               ) : (
-                <button
-                  type="button"
-                  onClick={buscarPropietario}
+                <button type="button" onClick={buscarPropietario}
                   disabled={buscando || !busqueda.trim()}
                   className="px-3 py-2.5 rounded-lg bg-gray-900 text-white hover:bg-gray-800 transition-colors disabled:opacity-40"
-                  title="Buscar"
-                >
+                  title="Buscar">
                   <Search size={15} />
                 </button>
               )}
             </div>
 
-            {/* Resultado de búsqueda */}
             {propietario && (
               <div className="mt-2 flex items-center gap-2.5 px-3 py-2.5 rounded-lg bg-emerald-50 border border-emerald-200">
                 <div className="w-7 h-7 rounded-full bg-emerald-100 flex items-center justify-center shrink-0">
@@ -175,37 +164,22 @@ export default function RegistroVisitanteModal() {
               </div>
             )}
 
-            {errorBusqueda && (
-              <p className="mt-2 text-xs text-red-500">{errorBusqueda}</p>
-            )}
-
+            {errorBusqueda && <p className="mt-1.5 text-xs text-red-500">{errorBusqueda}</p>}
             <p className="mt-1.5 text-xs text-gray-400">
-              Formato: torre + apartamento, ej: <span className="font-mono">5101</span> o <span className="font-mono">5-101</span>
+              Torre + apartamento: <span className="font-mono">5101</span> o <span className="font-mono">5-101</span>
             </p>
+
+            {/* Campo oculto con el valor para guardar en BD */}
+            {propietario && (
+              <input type="hidden" name="visita_a"
+                value={`T${propietario.torre} Apto ${propietario.torre}${propietario.numero} - ${propietario.nombre}`} />
+            )}
           </div>
-
-          {/* Campo oculto con el nombre del propietario para enviarlo al form */}
-          {propietario && (
-            <input type="hidden" name="visita_a" value={`T${propietario.torre} Apto ${propietario.torre}${propietario.numero} - ${propietario.nombre}`} />
-          )}
-
-          {/* Si no encontró propietario, campo manual de "visita a" */}
-          {!propietario && (
-            <div>
-              <label className={labelClass}>Visita a <span className="text-gray-300 font-normal normal-case tracking-normal">(o escribe manualmente)</span></label>
-              <input
-                name="visita_a"
-                placeholder="Apto / Nombre"
-                required
-                className={inputClass}
-              />
-            </div>
-          )}
 
           {/* PLACA Y TIPO */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className={labelClass}>Placa</label>
+              <label className={labelClass}>Placa <span className="text-red-400">*</span></label>
               <input name="placa" placeholder="ABC-123" required className={`${inputClass} uppercase`} />
             </div>
             <div>
@@ -230,10 +204,10 @@ export default function RegistroVisitanteModal() {
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || !propietario}
             className="w-full py-3 rounded-xl bg-gray-900 text-white text-sm font-semibold
-                       hover:bg-gray-800 active:scale-[0.98] transition-all
-                       disabled:opacity-50 disabled:cursor-not-allowed mt-1"
+                       hover:bg-gray-800 active:scale-[0.98] transition-all mt-1
+                       disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {loading ? 'Guardando...' : 'Guardar registro'}
           </button>
