@@ -7,13 +7,14 @@ import { logout } from '@/app/login/actions'
 import { createClient } from '@/lib/supabase/client'
 import {
   LayoutDashboard, Car, Users, BarChart3, Settings,
-  LogOut, Menu, X, ChevronRight
+  LogOut, Menu, X, ChevronRight, ParkingSquare
 } from 'lucide-react'
 
 const NAV = [
   { href: '/', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/visitantes', label: 'Visitantes', icon: Car },
   { href: '/residentes', label: 'Propietarios', icon: Users },
+  { href: '/vehiculos', label: 'Vehículos', icon: ParkingSquare },
   { href: '/reportes', label: 'Reportes', icon: BarChart3 },
 ]
 const NAV_ADMIN = [
@@ -64,7 +65,7 @@ export function Sidebar() {
             <Car size={16} className="text-black" />
           </div>
           <span className="font-bold text-white text-base tracking-tight">
-            Parqueadero
+            Parqueadero<span className="text-white/50">Pro</span>
           </span>
         </div>
       </div>
