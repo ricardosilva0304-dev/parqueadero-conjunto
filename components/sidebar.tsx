@@ -7,7 +7,7 @@ import { logout } from '@/app/login/actions'
 import { createClient } from '@/lib/supabase/client'
 import {
   LayoutDashboard, Car, Users, BarChart3, Settings,
-  LogOut, Menu, X, ChevronRight, ParkingSquare
+  LogOut, Menu, X, ChevronRight, ParkingSquare, AlertCircle
 } from 'lucide-react'
 
 const NAV = [
@@ -18,6 +18,7 @@ const NAV = [
   { href: '/reportes', label: 'Reportes', icon: BarChart3 },
 ]
 const NAV_ADMIN = [
+  { href: '/pagos-pendientes', label: 'Pagos pendientes', icon: AlertCircle },
   { href: '/configuracion', label: 'Configuración', icon: Settings },
 ]
 
