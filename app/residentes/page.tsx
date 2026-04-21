@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Users, Trash2, PlusCircle, UserCheck, Eye, Lock } from 'lucide-react'
 
 const TORRES = ['5', '6', '7', '8']
-const PISOS = ['6', '5', '4', '3', '2', '1']
+const PISOS = ['1', '2', '3', '4', '5', '6']
 const APTOS_POR_PISO = ['01', '02', '03', '04']
 
 const inputClass = `w-full px-3 py-3 text-sm rounded-lg border border-gray-200
