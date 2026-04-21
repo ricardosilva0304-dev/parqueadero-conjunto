@@ -13,6 +13,21 @@ function fmtPesos(n: number) {
   }).format(n)
 }
 
+// Componente de logo — solo renderiza si la imagen existe
+function LogoRecibo({ src }: { src: string }) {
+  const [visible, setVisible] = React.useState(true)
+  if (!visible) return null
+  return (
+    <div className="recibo-logo-area">
+      <img
+        src={src}
+        alt="Logo"
+        onError={() => setVisible(false)}
+      />
+    </div>
+  )
+}
+
 export const ReciboPrint = React.forwardRef(({ data, total }: any, ref: any) => {
   if (!data) return null
   const ahora = new Date().toISOString()
@@ -135,14 +150,8 @@ export const ReciboPrint = React.forwardRef(({ data, total }: any, ref: any) => 
       {/* ── Cuerpo del recibo ── */}
       <div ref={ref} className="print-only recibo-wrap">
 
-        {/* LOGO — reemplaza /logo-parque.png con tu imagen real en /public */}
-        <div className="recibo-logo-area">
-          <img
-            src="/logo-parque.png"
-            alt="Logo"
-            onError={e => { (e.target as HTMLImageElement).style.display = 'none' }}
-          />
-        </div>
+        {/* LOGO — coloca tu imagen en public/logo-parque.png para que aparezca aquí */}
+        <LogoRecibo src="/logo-parque.png" />
 
         {/* ENCABEZADO */}
         <div className="recibo-center">
