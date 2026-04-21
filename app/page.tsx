@@ -43,7 +43,7 @@ export default function DashboardPage() {
       <Sidebar />
 
       {/* min-w-0 evita que flex-child desborde */}
-      <div className="main-content min-w-0">
+      <div className="main-content">
         <div className="topbar" />
 
         <main className="w-full p-4 sm:p-6 lg:p-8 space-y-5 sm:space-y-6 fade-in">

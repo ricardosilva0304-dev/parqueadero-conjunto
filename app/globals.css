@@ -133,7 +133,9 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  /* CRÍTICO: sin overflow-x aquí en desktop */
+  overflow-x: hidden;
+  /* Asegura que ocupe el ancho restante correctamente */
+  width: calc(100% - var(--sidebar-w));
 }
 
 /* =============================================
@@ -156,8 +158,6 @@
    TABLET / MÓVIL ≤ 1024px
    ============================================= */
 @media (max-width: 1024px) {
-
-  /* Sidebar: oculto por defecto, slide-in al abrir */
   .sidebar {
     transform: translateX(-100%);
     box-shadow: none;
@@ -172,90 +172,13 @@
     display: block;
   }
 
-  /* Contenido ocupa todo el ancho */
+  /* CRÍTICO: resetear margin y width en móvil */
   .main-content {
-    margin-left: 0;
-    width: 100%;
+    margin-left: 0 !important;
+    width: 100% !important;
   }
 
-  /* Topbar visible */
   .topbar {
     display: flex;
   }
-}
-
-/* =============================================
-   ANIMACIONES
-   ============================================= */
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.fade-in {
-  animation: fadeIn 0.2s ease forwards;
-}
-
-/* =============================================
-   TABLAS — scroll horizontal en móvil
-   ============================================= */
-.table-scroll {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-}
-
-/* =============================================
-   TOUCH — mejor experiencia táctil
-   ============================================= */
-@media (hover: none) and (pointer: coarse) {
-
-  button,
-  a,
-  [role="button"] {
-    min-height: 44px;
-    min-width: 44px;
-  }
-}
-
-/* =============================================
-   SAFE AREA — notch de iPhone
-   ============================================= */
-@supports (padding: max(0px)) {
-  .topbar {
-    padding-left: max(1rem, env(safe-area-inset-left));
-    padding-right: max(1rem, env(safe-area-inset-right));
-  }
-
-  .sidebar {
-    padding-bottom: env(safe-area-inset-bottom);
-  }
-}
-
-/* =============================================
-   MOBILE — ajustes de grids y textos
-   ============================================= */
-@media (max-width: 640px) {
-
-  /* Stats de 4 columnas → 2x2 en pantallas pequeñas */
-  .stats-4col {
-    grid-template-columns: repeat(2, 1fr) !important;
-  }
-}
-
-/* main siempre llena el espacio disponible */
-.main-content>main {
-  width: 100%;
-  flex: 1;
-}
-
-/* Eliminar max-width en dashboard para que use todo el espacio */
-.main-content {
-  overflow-x: hidden;
 }
