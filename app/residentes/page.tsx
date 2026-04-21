@@ -142,8 +142,14 @@ export default function ResidentesPage() {
                                                             {torreActiva}{numero}
                                                         </p>
                                                         {ocupado
-                                                            ? <p className="text-[10px] sm:text-xs font-semibold text-gray-700 leading-tight truncate">{apto.titular_nombre}</p>
-                                                            : <p className="text-[10px] sm:text-xs text-gray-300">{isAdmin ? 'Vacío' : '—'}</p>}
+                                                            ? <>
+                                                                <p className="text-[10px] sm:text-xs font-semibold text-gray-700 leading-tight truncate">{apto.titular_nombre}</p>
+                                                                {apto.titular_telefono && (
+                                                                    <p className="text-[10px] sm:text-xs text-gray-400 leading-tight truncate mt-0.5">{apto.titular_telefono}</p>
+                                                                )}
+                                                            </>
+                                                            : <p className="text-[10px] sm:text-xs text-gray-300">{isAdmin ? 'Vacío' : '—'}</p>
+                                                        }
                                                     </button>
                                                 )
                                             })}
