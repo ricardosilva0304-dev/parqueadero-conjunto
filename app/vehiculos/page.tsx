@@ -207,7 +207,7 @@ export default function VehiculosPage() {
                     </div>
 
                     {/* Stats */}
-                    <div className="grid grid-cols-4 gap-2 sm:gap-3">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
                         {[
                             { label: 'Total', value: resumen.total, color: 'text-gray-500' },
                             { label: 'Carros', value: resumen.carros, color: 'text-blue-500' },

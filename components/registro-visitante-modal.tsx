@@ -100,7 +100,7 @@ export default function RegistroVisitanteModal() {
         </button>
       </DialogTrigger>
 
-      <DialogContent className="sm:max-w-md rounded-2xl border-gray-100 p-0 overflow-hidden">
+      <DialogContent className="sm:max-w-md rounded-2xl border-gray-100 p-0 overflow-hidden w-[calc(100vw-2rem)] sm:w-full max-h-[92dvh] overflow-y-auto">
         <DialogHeader className="px-6 pt-6 pb-4 border-b border-gray-100">
           <DialogTitle className="text-base font-semibold text-gray-900">Registrar entrada</DialogTitle>
           <div className="flex items-center gap-1.5 mt-1">

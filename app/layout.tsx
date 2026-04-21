@@ -1,4 +1,4 @@
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import { Geist, Geist_Mono } from "next/font/google"
 import "./globals.css"
 
@@ -10,10 +10,17 @@ export const metadata: Metadata = {
   description: "Sistema de gestión de parqueadero residencial",
 }
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+}
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="es" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="min-h-full bg-[#f5f5f5]">{children}</body>
+      <body className="min-h-full bg-[#f5f5f5] overflow-x-hidden">{children}</body>
     </html>
   )
 }

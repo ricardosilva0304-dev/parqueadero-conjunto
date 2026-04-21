@@ -239,7 +239,7 @@ export default function VisitantesPage() {
         <div className="main-content">
           <div className="topbar" />
 
-          <div className="flex h-[calc(100dvh-var(--topbar-h))] lg:h-screen overflow-hidden">
+          <div className="flex h-[calc(100dvh-var(--topbar-h))] overflow-hidden">
 
             {/* ── LISTA ── */}
             <div className={`w-full lg:w-80 xl:w-96 shrink-0 border-r border-gray-100 flex flex-col bg-white
