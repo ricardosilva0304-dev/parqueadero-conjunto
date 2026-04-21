@@ -92,8 +92,6 @@
   display: flex;
   min-height: 100dvh;
   background: #f5f5f5;
-  overflow-x: hidden;
-  width: 100%;
 }
 
 /* =============================================
@@ -111,7 +109,6 @@
   z-index: 50;
   transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   will-change: transform;
-  flex-shrink: 0;
 }
 
 /* =============================================
@@ -134,11 +131,9 @@
   margin-left: var(--sidebar-w);
   flex: 1;
   min-width: 0;
-  max-width: 100%;
-  width: calc(100% - var(--sidebar-w));
   display: flex;
   flex-direction: column;
-  overflow-x: hidden;
+  /* CRÍTICO: sin overflow-x aquí en desktop */
 }
 
 /* =============================================
@@ -155,13 +150,14 @@
   top: 0;
   z-index: 30;
   flex-shrink: 0;
-  width: 100%;
 }
 
 /* =============================================
-   TABLET/MÓVIL: sidebar oculto por defecto
+   TABLET / MÓVIL ≤ 1024px
    ============================================= */
 @media (max-width: 1024px) {
+
+  /* Sidebar: oculto por defecto, slide-in al abrir */
   .sidebar {
     transform: translateX(-100%);
     box-shadow: none;
@@ -176,22 +172,15 @@
     display: block;
   }
 
+  /* Contenido ocupa todo el ancho */
   .main-content {
     margin-left: 0;
     width: 100%;
-    max-width: 100vw;
   }
 
+  /* Topbar visible */
   .topbar {
     display: flex;
-  }
-
-  /* Garantizar que nada se desborde horizontalmente */
-  .app-layout,
-  .main-content,
-  main {
-    max-width: 100vw;
-    overflow-x: hidden;
   }
 }
 
@@ -236,41 +225,6 @@
 }
 
 /* =============================================
-   FIX OVERFLOW GLOBAL
-   ============================================= */
-html,
-body {
-  overflow-x: hidden;
-  max-width: 100vw;
-}
-
-/* =============================================
-   MOBILE — correcciones generales
-   ============================================= */
-@media (max-width: 640px) {
-
-  /* Encabezados de página nunca se cortan */
-  h1 {
-    overflow-wrap: break-word;
-    word-break: break-word;
-    font-size: clamp(1.1rem, 5vw, 1.5rem) !important;
-  }
-
-  /* Grids de 4 columnas → 2 en móvil pequeño */
-  .grid-cols-4 {
-    grid-template-columns: repeat(2, 1fr) !important;
-  }
-
-  /* Textos de stats nunca overflow */
-  .text-2xl,
-  .text-3xl {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-}
-
-/* =============================================
    SAFE AREA — notch de iPhone
    ============================================= */
 @supports (padding: max(0px)) {
@@ -281,5 +235,16 @@ body {
 
   .sidebar {
     padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+/* =============================================
+   MOBILE — ajustes de grids y textos
+   ============================================= */
+@media (max-width: 640px) {
+
+  /* Stats de 4 columnas → 2x2 en pantallas pequeñas */
+  .stats-4col {
+    grid-template-columns: repeat(2, 1fr) !important;
   }
 }
