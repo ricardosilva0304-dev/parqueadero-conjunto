@@ -248,3 +248,14 @@
     grid-template-columns: repeat(2, 1fr) !important;
   }
 }
+
+/* main siempre llena el espacio disponible */
+.main-content>main {
+  width: 100%;
+  flex: 1;
+}
+
+/* Eliminar max-width en dashboard para que use todo el espacio */
+.main-content {
+  overflow-x: hidden;
+}
