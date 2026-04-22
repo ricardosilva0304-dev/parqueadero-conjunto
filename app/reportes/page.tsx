@@ -6,10 +6,18 @@ import { Sidebar } from '@/components/sidebar'
 import { BarChart3, TrendingUp, Search, Download, Clock, CheckCircle2, Car, SlidersHorizontal, X } from 'lucide-react'
 
 type Registro = {
-    id: string; placa: string; tipo_vehiculo: string; visita_a: string
-    fecha_entrada: string; fecha_salida: string | null; estado_registro: string
-    valor_cobrado: number; numero_recibo: number
+    id: string
+    placa: string
+    tipo_vehiculo: string
+    visita_a: string
+    fecha_entrada: string
+    fecha_salida: string | null
+    estado_registro: string
+    valor_cobrado: number
+    numero_recibo: number
     perfiles: { nombre: string } | null
+    vigilante_entrada_nombre?: string | null
+    vigilante_salida_nombre?: string | null
 }
 
 function hoy() { return new Date().toISOString().split('T')[0] }
@@ -17,7 +25,10 @@ function formatPesos(n: number) {
     return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n)
 }
 function formatFecha(iso: string) {
-    return new Date(iso).toLocaleString('es-CO', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })
+    return new Date(iso).toLocaleString('es-CO', {
+        day: '2-digit', month: '2-digit', year: '2-digit',
+        hour: '2-digit', minute: '2-digit'
+    })
 }
 function duracion(entrada: string, salida: string | null) {
     const mins = Math.floor(((salida ? new Date(salida) : new Date()).getTime() - new Date(entrada).getTime()) / 60000)
@@ -44,7 +55,10 @@ export default function ReportesPage() {
     useEffect(() => {
         getVigilantes().then(d => setVigilantes(d))
         startTransition(async () => {
-            const r = await getReporteData({ desde: hoy(), hasta: hoy(), tipo_vehiculo: 'todos', placa: '', estado: 'todos', vigilante_id: 'todos' })
+            const r = await getReporteData({
+                desde: hoy(), hasta: hoy(),
+                tipo_vehiculo: 'todos', placa: '', estado: 'todos', vigilante_id: 'todos'
+            })
             setRegistros(r.registros as Registro[])
             setResumen(r.resumen)
             setBuscado(true)
@@ -62,11 +76,22 @@ export default function ReportesPage() {
 
     const handleCSV = () => {
         if (!registros.length) return
-        const headers = ['Recibo', 'Placa', 'Tipo', 'Visita a', 'Entrada', 'Salida', 'Duración', 'Estado', 'Cobrado', 'Registrado por']
+        const headers = [
+            'Recibo', 'Placa', 'Tipo', 'Visita a', 'Entrada', 'Salida',
+            'Duración', 'Estado', 'Cobrado', 'Vig. Entrada', 'Vig. Salida'
+        ]
         const rows = registros.map(r => [
-            `#${r.numero_recibo}`, r.placa.toUpperCase(), r.tipo_vehiculo, r.visita_a || '',
-            formatFecha(r.fecha_entrada), r.fecha_salida ? formatFecha(r.fecha_salida) : 'Adentro',
-            duracion(r.fecha_entrada, r.fecha_salida), r.estado_registro, r.valor_cobrado || 0, r.perfiles?.nombre || ''
+            `#${r.numero_recibo}`,
+            r.placa.toUpperCase(),
+            r.tipo_vehiculo,
+            r.visita_a || '',
+            formatFecha(r.fecha_entrada),
+            r.fecha_salida ? formatFecha(r.fecha_salida) : 'Adentro',
+            duracion(r.fecha_entrada, r.fecha_salida),
+            r.estado_registro,
+            r.valor_cobrado || 0,
+            r.vigilante_entrada_nombre || '',
+            r.vigilante_salida_nombre || '',
         ])
         const csv = [headers, ...rows].map(row => row.join(',')).join('\n')
         const a = document.createElement('a')
@@ -82,12 +107,12 @@ export default function ReportesPage() {
                 <div className="topbar" />
                 <main className="p-3 sm:p-5 lg:p-8 space-y-4 sm:space-y-5 fade-in">
 
+                    {/* Header */}
                     <div className="flex items-center justify-between gap-3">
                         <div>
                             <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">Reportes</h1>
                             <p className="text-xs sm:text-sm text-gray-500 mt-0.5">Historial con filtros y exportación</p>
                         </div>
-                        {/* Botón filtros en móvil */}
                         <button
                             onClick={() => setFiltrosVisibles(v => !v)}
                             className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 transition-colors sm:hidden"
@@ -97,22 +122,26 @@ export default function ReportesPage() {
                         </button>
                     </div>
 
-                    {/* Filtros — siempre visibles en sm+, toggle en móvil */}
+                    {/* Filtros */}
                     <div className={`bg-white rounded-xl sm:rounded-2xl border border-gray-100 p-4 sm:p-5 ${filtrosVisibles ? 'block' : 'hidden sm:block'}`}>
                         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
                             <div>
                                 <label className="block text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1.5">Desde</label>
                                 <input type="date" value={filtros.desde}
-                                    onChange={e => setFiltros(f => ({ ...f, desde: e.target.value }))} className={inputClass} />
+                                    onChange={e => setFiltros(f => ({ ...f, desde: e.target.value }))}
+                                    className={inputClass} />
                             </div>
                             <div>
                                 <label className="block text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1.5">Hasta</label>
                                 <input type="date" value={filtros.hasta}
-                                    onChange={e => setFiltros(f => ({ ...f, hasta: e.target.value }))} className={inputClass} />
+                                    onChange={e => setFiltros(f => ({ ...f, hasta: e.target.value }))}
+                                    className={inputClass} />
                             </div>
                             <div>
                                 <label className="block text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1.5">Vehículo</label>
-                                <select value={filtros.tipo_vehiculo} onChange={e => setFiltros(f => ({ ...f, tipo_vehiculo: e.target.value }))} className={inputClass}>
+                                <select value={filtros.tipo_vehiculo}
+                                    onChange={e => setFiltros(f => ({ ...f, tipo_vehiculo: e.target.value }))}
+                                    className={inputClass}>
                                     <option value="todos">Todos</option>
                                     <option value="carro">Carro</option>
                                     <option value="moto">Moto</option>
@@ -120,7 +149,9 @@ export default function ReportesPage() {
                             </div>
                             <div>
                                 <label className="block text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1.5">Estado</label>
-                                <select value={filtros.estado} onChange={e => setFiltros(f => ({ ...f, estado: e.target.value }))} className={inputClass}>
+                                <select value={filtros.estado}
+                                    onChange={e => setFiltros(f => ({ ...f, estado: e.target.value }))}
+                                    className={inputClass}>
                                     <option value="todos">Todos</option>
                                     <option value="activo">Adentro</option>
                                     <option value="finalizado">Salieron</option>
@@ -128,9 +159,13 @@ export default function ReportesPage() {
                             </div>
                             <div>
                                 <label className="block text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1.5">Vigilante</label>
-                                <select value={filtros.vigilante_id} onChange={e => setFiltros(f => ({ ...f, vigilante_id: e.target.value }))} className={inputClass}>
+                                <select value={filtros.vigilante_id}
+                                    onChange={e => setFiltros(f => ({ ...f, vigilante_id: e.target.value }))}
+                                    className={inputClass}>
                                     <option value="todos">Todos</option>
-                                    {vigilantes.map(v => <option key={v.id} value={v.id}>{v.nombre}</option>)}
+                                    {vigilantes.map(v => (
+                                        <option key={v.id} value={v.id}>{v.nombre}</option>
+                                    ))}
                                 </select>
                             </div>
                             <div>
@@ -144,24 +179,25 @@ export default function ReportesPage() {
                         <div className="flex gap-2 mt-3 sm:mt-4">
                             <button onClick={handleBuscar} disabled={isPending}
                                 className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-gray-900 text-white text-sm font-medium
-                           hover:bg-gray-800 active:scale-[0.98] transition-all disabled:opacity-50">
+                                           hover:bg-gray-800 active:scale-[0.98] transition-all disabled:opacity-50">
                                 <Search size={15} />
                                 {isPending ? 'Buscando...' : 'Buscar'}
                             </button>
                             {registros.length > 0 && (
                                 <button onClick={handleCSV}
                                     className="flex items-center gap-2 px-4 py-2.5 rounded-lg border border-gray-200
-                             text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+                                               text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">
                                     <Download size={15} /> CSV
                                 </button>
                             )}
-                            <button onClick={() => setFiltrosVisibles(false)} className="sm:hidden ml-auto px-3 py-2.5 text-gray-400 hover:text-gray-600">
+                            <button onClick={() => setFiltrosVisibles(false)}
+                                className="sm:hidden ml-auto px-3 py-2.5 text-gray-400 hover:text-gray-600">
                                 <X size={16} />
                             </button>
                         </div>
                     </div>
 
-                    {/* Resumen — 2 cols en móvil, 4 en desktop */}
+                    {/* Resumen */}
                     {resumen && (
                         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
                             {[
@@ -181,36 +217,50 @@ export default function ReportesPage() {
                         </div>
                     )}
 
-                    {/* Tabla — scroll horizontal en móvil */}
+                    {/* Tabla */}
                     {buscado && (
                         <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-100 overflow-hidden">
                             <div className="px-4 sm:px-5 py-3 sm:py-4 border-b border-gray-100 flex items-center justify-between">
                                 <p className="text-sm font-semibold text-gray-700">
-                                    {registros.length === 0 ? 'Sin resultados' : `${registros.length} registro${registros.length !== 1 ? 's' : ''}`}
+                                    {registros.length === 0
+                                        ? 'Sin resultados'
+                                        : `${registros.length} registro${registros.length !== 1 ? 's' : ''}`}
                                 </p>
                                 {isPending && <span className="text-xs text-gray-400 animate-pulse">Actualizando…</span>}
                             </div>
 
                             {registros.length > 0 && (
-                                <div className="overflow-x-auto -webkit-overflow-scrolling-touch">
-                                    <table className="w-full text-sm min-w-[640px]">
+                                <div className="overflow-x-auto">
+                                    <table className="w-full text-sm min-w-[780px]">
                                         <thead>
                                             <tr className="bg-gray-50 border-b border-gray-100">
-                                                {['Recibo', 'Placa', 'Tipo', 'Visita a', 'Entrada', 'Duración', 'Estado', 'Cobrado', 'Vigilante'].map(h => (
-                                                    <th key={h} className="px-3 sm:px-4 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider whitespace-nowrap">{h}</th>
+                                                {['Recibo', 'Placa', 'Tipo', 'Visita a', 'Entrada', 'Duración', 'Estado', 'Cobrado', 'Vig. Entrada', 'Vig. Salida'].map(h => (
+                                                    <th key={h} className="px-3 sm:px-4 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider whitespace-nowrap">
+                                                        {h}
+                                                    </th>
                                                 ))}
                                             </tr>
                                         </thead>
                                         <tbody className="divide-y divide-gray-50">
                                             {registros.map(r => (
                                                 <tr key={r.id} className="hover:bg-gray-50/50 transition-colors">
-                                                    <td className="px-3 sm:px-4 py-3 font-mono font-bold text-gray-500 text-xs">#{r.numero_recibo}</td>
-                                                    <td className="px-3 sm:px-4 py-3 font-black text-gray-900 tracking-wider whitespace-nowrap">{r.placa.toUpperCase()}</td>
-                                                    <td className="px-3 sm:px-4 py-3">
-                                                        <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-gray-100 text-gray-600 capitalize">{r.tipo_vehiculo}</span>
+                                                    <td className="px-3 sm:px-4 py-3 font-mono font-bold text-gray-500 text-xs">
+                                                        #{r.numero_recibo}
                                                     </td>
-                                                    <td className="px-3 sm:px-4 py-3 text-gray-500 text-xs max-w-[100px] sm:max-w-[140px] truncate">{r.visita_a || '—'}</td>
-                                                    <td className="px-3 sm:px-4 py-3 text-gray-500 text-xs whitespace-nowrap">{formatFecha(r.fecha_entrada)}</td>
+                                                    <td className="px-3 sm:px-4 py-3 font-black text-gray-900 tracking-wider whitespace-nowrap">
+                                                        {r.placa.toUpperCase()}
+                                                    </td>
+                                                    <td className="px-3 sm:px-4 py-3">
+                                                        <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-gray-100 text-gray-600 capitalize">
+                                                            {r.tipo_vehiculo}
+                                                        </span>
+                                                    </td>
+                                                    <td className="px-3 sm:px-4 py-3 text-gray-500 text-xs max-w-[100px] sm:max-w-[140px] truncate">
+                                                        {r.visita_a || '—'}
+                                                    </td>
+                                                    <td className="px-3 sm:px-4 py-3 text-gray-500 text-xs whitespace-nowrap">
+                                                        {formatFecha(r.fecha_entrada)}
+                                                    </td>
                                                     <td className="px-3 sm:px-4 py-3">
                                                         <span className="flex items-center gap-1 text-xs text-gray-500 whitespace-nowrap">
                                                             <Clock size={11} className="text-gray-300" />
@@ -231,7 +281,12 @@ export default function ReportesPage() {
                                                             {(r.valor_cobrado || 0) > 0 ? formatPesos(r.valor_cobrado) : 'Gratis'}
                                                         </span>
                                                     </td>
-                                                    <td className="px-3 sm:px-4 py-3 text-xs text-gray-400 whitespace-nowrap">{r.perfiles?.nombre || '—'}</td>
+                                                    <td className="px-3 sm:px-4 py-3 text-xs text-gray-400 whitespace-nowrap">
+                                                        {r.vigilante_entrada_nombre || '—'}
+                                                    </td>
+                                                    <td className="px-3 sm:px-4 py-3 text-xs text-gray-400 whitespace-nowrap">
+                                                        {r.vigilante_salida_nombre || '—'}
+                                                    </td>
                                                 </tr>
                                             ))}
                                         </tbody>

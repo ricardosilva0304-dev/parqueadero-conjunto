@@ -116,3 +116,38 @@ export async function eliminarVigilante(vigilanteId: string) {
 
     revalidatePath('/configuracion')
 }
+
+export async function editarVigilante(vigilanteId: string, formData: FormData) {
+    const { supabase, user } = await verificarAdmin()
+
+    const nombre = (formData.get('nombre') as string)?.trim()
+    const cedula = (formData.get('cedula') as string)?.trim()
+    const password = formData.get('password') as string
+
+    if (!nombre || nombre.length < 3) throw new Error('Nombre inválido')
+    if (!cedula || !/^\d{5,12}$/.test(cedula)) throw new Error('Cédula inválida')
+
+    const { error: dbError } = await supabaseAdmin
+        .from('perfiles')
+        .update({ nombre, cedula })
+        .eq('id', vigilanteId)
+    if (dbError) throw new Error(dbError.message)
+
+    // Cambiar contraseña solo si se ingresó una nueva
+    if (password && password.length >= 8) {
+        const { error: authError } = await supabaseAdmin.auth.admin.updateUserById(
+            vigilanteId, { password }
+        )
+        if (authError) throw new Error(authError.message)
+    }
+
+    await supabase.from('audit_log').insert({
+        usuario_id: user.id,
+        accion: 'editar_vigilante',
+        tabla: 'perfiles',
+        registro_id: vigilanteId,
+        detalle: { nombre, cedula }
+    })
+
+    revalidatePath('/configuracion')
+}

@@ -3,11 +3,11 @@
 import { useState, useEffect, useRef } from 'react'
 import { useReactToPrint } from 'react-to-print'
 import { createClient } from '@/lib/supabase/client'
-import { finalizarSalida } from './actions'
+import { finalizarSalida, getVigilantes } from './actions'
 import { Sidebar } from '@/components/sidebar'
 import { ReciboPrint } from '@/components/recibo-print'
 import RegistroVisitanteModal from '@/components/registro-visitante-modal'
-import { Car, Clock, Printer, LogOut, ChevronLeft, CheckCircle2, AlertCircle, X } from 'lucide-react'
+import { Car, Printer, LogOut, ChevronLeft, CheckCircle2, AlertCircle, X } from 'lucide-react'
 
 function formatHora(iso: string) {
   return new Date(iso).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })
@@ -19,35 +19,36 @@ function formatPesos(n: number) {
   return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n)
 }
 
+const selectClass = `w-full px-3 py-3 text-sm rounded-lg border border-gray-200
+  focus:outline-none focus:border-gray-400 bg-white text-gray-900 transition-colors`
+
 // ── Modal de salida ──────────────────────────────────────────
 function ModalSalida({
-  placa, total, onConfirm, onClose
+  placa, total, vigilantes, onConfirm, onClose
 }: {
   placa: string
   total: number
-  onConfirm: (estado: 'pagado' | 'pendiente', motivo?: string) => void
+  vigilantes: { id: string; nombre: string }[]
+  onConfirm: (estado: 'pagado' | 'pendiente', vigilanteId?: string, motivo?: string) => void
   onClose: () => void
 }) {
   const [opcion, setOpcion] = useState<'pagado' | 'pendiente' | null>(null)
   const [motivo, setMotivo] = useState('')
+  const [vigilanteId, setVigilanteId] = useState('')
   const [loading, setLoading] = useState(false)
 
   const handleConfirm = async () => {
     if (!opcion) return
     if (opcion === 'pendiente' && !motivo.trim()) return
     setLoading(true)
-    await onConfirm(opcion, motivo.trim() || undefined)
+    await onConfirm(opcion, vigilanteId || undefined, motivo.trim() || undefined)
     setLoading(false)
   }
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
-      {/* Overlay */}
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
-
-      {/* Sheet / Modal */}
       <div className="relative w-full sm:max-w-md bg-white sm:rounded-2xl rounded-t-2xl overflow-hidden shadow-2xl">
-        {/* Header */}
         <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-gray-100">
           <div>
             <h2 className="font-semibold text-gray-900 text-base">Registrar salida</h2>
@@ -62,86 +63,69 @@ function ModalSalida({
         </div>
 
         <div className="px-5 py-5 space-y-3">
-          <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest">¿Cómo quedó el pago?</p>
+          {/* Vigilante de salida */}
+          <div>
+            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">
+              Vigilante que registra salida
+            </label>
+            <select value={vigilanteId} onChange={e => setVigilanteId(e.target.value)} className={selectClass}>
+              <option value="">Sin asignar</option>
+              {vigilantes.map(v => (
+                <option key={v.id} value={v.id}>{v.nombre}</option>
+              ))}
+            </select>
+          </div>
 
-          {/* Opción: Pagado */}
-          <button
-            onClick={() => setOpcion('pagado')}
+          <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest pt-1">¿Cómo quedó el pago?</p>
+
+          <button onClick={() => setOpcion('pagado')}
             className={`w-full flex items-center gap-4 p-4 rounded-xl border-2 transition-all text-left
-              ${opcion === 'pagado'
-                ? 'border-emerald-400 bg-emerald-50'
-                : 'border-gray-100 bg-white hover:border-gray-200'
-              }`}
-          >
+              ${opcion === 'pagado' ? 'border-emerald-400 bg-emerald-50' : 'border-gray-100 bg-white hover:border-gray-200'}`}>
             <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0
               ${opcion === 'pagado' ? 'bg-emerald-100' : 'bg-gray-100'}`}>
               <CheckCircle2 size={20} className={opcion === 'pagado' ? 'text-emerald-600' : 'text-gray-400'} />
             </div>
             <div>
-              <p className={`font-semibold text-sm ${opcion === 'pagado' ? 'text-emerald-800' : 'text-gray-800'}`}>
-                Pagó de inmediato
-              </p>
+              <p className={`font-semibold text-sm ${opcion === 'pagado' ? 'text-emerald-800' : 'text-gray-800'}`}>Pagó de inmediato</p>
               <p className="text-xs text-gray-400 mt-0.5">El visitante canceló el valor al salir</p>
             </div>
-            {opcion === 'pagado' && (
-              <div className="ml-auto w-4 h-4 rounded-full bg-emerald-500 shrink-0" />
-            )}
+            {opcion === 'pagado' && <div className="ml-auto w-4 h-4 rounded-full bg-emerald-500 shrink-0" />}
           </button>
 
-          {/* Opción: Pendiente */}
-          <button
-            onClick={() => setOpcion('pendiente')}
+          <button onClick={() => setOpcion('pendiente')}
             className={`w-full flex items-center gap-4 p-4 rounded-xl border-2 transition-all text-left
-              ${opcion === 'pendiente'
-                ? 'border-amber-400 bg-amber-50'
-                : 'border-gray-100 bg-white hover:border-gray-200'
-              }`}
-          >
+              ${opcion === 'pendiente' ? 'border-amber-400 bg-amber-50' : 'border-gray-100 bg-white hover:border-gray-200'}`}>
             <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0
               ${opcion === 'pendiente' ? 'bg-amber-100' : 'bg-gray-100'}`}>
               <AlertCircle size={20} className={opcion === 'pendiente' ? 'text-amber-600' : 'text-gray-400'} />
             </div>
             <div>
-              <p className={`font-semibold text-sm ${opcion === 'pendiente' ? 'text-amber-800' : 'text-gray-800'}`}>
-                Quedó pendiente
-              </p>
+              <p className={`font-semibold text-sm ${opcion === 'pendiente' ? 'text-amber-800' : 'text-gray-800'}`}>Quedó pendiente</p>
               <p className="text-xs text-gray-400 mt-0.5">El pago se realizará después</p>
             </div>
-            {opcion === 'pendiente' && (
-              <div className="ml-auto w-4 h-4 rounded-full bg-amber-500 shrink-0" />
-            )}
+            {opcion === 'pendiente' && <div className="ml-auto w-4 h-4 rounded-full bg-amber-500 shrink-0" />}
           </button>
 
-          {/* Motivo si es pendiente */}
           {opcion === 'pendiente' && (
             <div className="animate-in fade-in slide-in-from-top-2 duration-200">
               <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">
                 Motivo del pendiente <span className="text-red-400">*</span>
               </label>
-              <textarea
-                value={motivo}
-                onChange={e => setMotivo(e.target.value)}
+              <textarea value={motivo} onChange={e => setMotivo(e.target.value)}
                 placeholder="Ej: Residente avaló la deuda, se cobra el viernes..."
-                rows={3}
-                autoFocus
+                rows={3} autoFocus
                 className="w-full px-3 py-2.5 text-sm rounded-lg border border-gray-200
                            focus:outline-none focus:border-amber-400 bg-white text-gray-900
-                           placeholder:text-gray-300 resize-none transition-colors"
-              />
-              {!motivo.trim() && (
-                <p className="text-xs text-amber-600 mt-1">Escribe el motivo para continuar</p>
-              )}
+                           placeholder:text-gray-300 resize-none transition-colors" />
+              {!motivo.trim() && <p className="text-xs text-amber-600 mt-1">Escribe el motivo para continuar</p>}
             </div>
           )}
 
-          {/* Botón confirmar */}
-          <button
-            onClick={handleConfirm}
+          <button onClick={handleConfirm}
             disabled={!opcion || loading || (opcion === 'pendiente' && !motivo.trim())}
             className="w-full py-3.5 rounded-xl text-sm font-semibold transition-all active:scale-[0.98]
                        disabled:opacity-40 disabled:cursor-not-allowed mt-1
-                       bg-gray-900 text-white hover:bg-gray-800"
-          >
+                       bg-gray-900 text-white hover:bg-gray-800">
             {loading ? 'Procesando...' : 'Confirmar salida'}
           </button>
         </div>
@@ -157,6 +141,7 @@ export default function VisitantesPage() {
   const [config, setConfig] = useState<any>(null)
   const [modalSalida, setModalSalida] = useState(false)
   const [vistaMovil, setVistaMovil] = useState<'lista' | 'detalle'>('lista')
+  const [vigilantes, setVigilantes] = useState<{ id: string; nombre: string }[]>([])
   const [tick, setTick] = useState(0)
   const componentRef = useRef<HTMLDivElement>(null)
   const supabase = createClient()
@@ -169,8 +154,12 @@ export default function VisitantesPage() {
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (!session) return
-      const { data: cfg } = await supabase.from('configuracion').select('*').single()
+      const [{ data: cfg }, vigs] = await Promise.all([
+        supabase.from('configuracion').select('*').single(),
+        getVigilantes()
+      ])
       if (cfg) setConfig(cfg)
+      setVigilantes(vigs)
     })
 
     const fetchV = async () => {
@@ -207,12 +196,13 @@ export default function VisitantesPage() {
 
   const handleConfirmarSalida = async (
     estadoPago: 'pagado' | 'pendiente',
+    vigilanteId?: string,
     motivoPendiente?: string
   ) => {
     if (!seleccionado) return
     try {
       const { total } = calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo)
-      await finalizarSalida(seleccionado.id, total, estadoPago, motivoPendiente)
+      await finalizarSalida(seleccionado.id, total, estadoPago, motivoPendiente, vigilanteId)
       setModalSalida(false)
       handlePrint()
       setSeleccionado(null)
@@ -260,7 +250,7 @@ export default function VisitantesPage() {
                   </div>
                 ) : (
                   visitantes.map((v) => {
-                    const { total, mins } = calcularCobro(v.fecha_entrada, v.tipo_vehiculo)
+                    const { total } = calcularCobro(v.fecha_entrada, v.tipo_vehiculo)
                     const activo = seleccionado?.id === v.id
                     return (
                       <button key={v.id} onClick={() => seleccionar(v)}
@@ -295,7 +285,6 @@ export default function VisitantesPage() {
                     <ChevronLeft size={16} /> Volver
                   </button>
 
-                  {/* Cabecera */}
                   <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-100 p-4 sm:p-6">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
@@ -312,13 +301,11 @@ export default function VisitantesPage() {
                     </div>
                   </div>
 
-                  {/* Info */}
                   <div className="grid grid-cols-2 gap-2 sm:gap-3">
                     <InfoCard label="Visita a" value={seleccionado.visita_a || '—'} />
                     <InfoCard label="Entrada" value={`${formatFecha(seleccionado.fecha_entrada)} ${formatHora(seleccionado.fecha_entrada)}`} />
                   </div>
 
-                  {/* Cobro */}
                   <div className="bg-gray-900 rounded-xl sm:rounded-2xl p-4 sm:p-6 text-white">
                     <div className="flex justify-between items-center gap-4">
                       <div>
@@ -343,21 +330,17 @@ export default function VisitantesPage() {
                     )}
                   </div>
 
-                  {/* Botones */}
                   <div className="flex gap-2 sm:gap-3 pb-4">
-                    <button
-                      onClick={() => setModalSalida(true)}
+                    <button onClick={() => setModalSalida(true)}
                       className="flex-1 flex items-center justify-center gap-2 py-3.5 sm:py-4 rounded-xl
                                  bg-gray-900 text-white font-semibold text-sm sm:text-base
-                                 hover:bg-gray-800 active:scale-[0.98] transition-all"
-                    >
+                                 hover:bg-gray-800 active:scale-[0.98] transition-all">
                       <LogOut size={17} />
                       Registrar salida
                     </button>
                     <button onClick={() => handlePrint()}
                       className="px-4 sm:px-5 py-3.5 sm:py-4 rounded-xl border border-gray-200 bg-white
-                                 text-gray-600 hover:bg-gray-50 active:scale-[0.98] transition-all shrink-0"
-                      title="Reimprimir">
+                                 text-gray-600 hover:bg-gray-50 active:scale-[0.98] transition-all shrink-0">
                       <Printer size={17} />
                     </button>
                   </div>
@@ -382,11 +365,11 @@ export default function VisitantesPage() {
         </div>
       </div>
 
-      {/* Modal de salida */}
       {modalSalida && seleccionado && (
         <ModalSalida
           placa={seleccionado.placa.toUpperCase()}
           total={calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo).total}
+          vigilantes={vigilantes}
           onConfirm={handleConfirmarSalida}
           onClose={() => setModalSalida(false)}
         />

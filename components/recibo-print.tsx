@@ -13,35 +13,33 @@ function fmtPesos(n: number) {
   }).format(n)
 }
 
-// Componente de logo — solo renderiza si la imagen existe
 function LogoRecibo({ src }: { src: string }) {
   const [visible, setVisible] = React.useState(true)
   if (!visible) return null
   return (
     <div className="recibo-logo-area">
-      <img
-        src={src}
-        alt="Logo"
-        onError={() => setVisible(false)}
-      />
+      <img src={src} alt="Logo" onError={() => setVisible(false)} />
     </div>
   )
 }
 
-export const ReciboPrint = React.forwardRef(({ data, total }: any, ref: any) => {
+export const ReciboPrint = React.forwardRef(({
+  data, total, vigilanteEntrada, vigilanteSalida
+}: {
+  data: any
+  total: number
+  vigilanteEntrada?: string | null
+  vigilanteSalida?: string | null
+}, ref: any) => {
   if (!data) return null
   const ahora = new Date().toISOString()
   const esPendiente = data.estado_pago === 'pendiente'
 
   return (
     <>
-      {/* ── Estilos exclusivos de impresión ── */}
       <style>{`
         @media print {
-          @page {
-            size: 80mm auto;
-            margin: 0;
-          }
+          @page { size: 80mm auto; margin: 0; }
           body { margin: 0; }
           .recibo-wrap {
             width: 80mm !important;
@@ -53,7 +51,6 @@ export const ReciboPrint = React.forwardRef(({ data, total }: any, ref: any) => 
             background: #fff !important;
           }
         }
-        /* Vista en pantalla — simula el rollo */
         .recibo-wrap {
           width: 302px;
           margin: 0 auto;
@@ -64,16 +61,8 @@ export const ReciboPrint = React.forwardRef(({ data, total }: any, ref: any) => 
           background: #fff;
           line-height: 1.45;
         }
-        .recibo-hr-dashed {
-          border: none;
-          border-top: 1px dashed #000;
-          margin: 8px 0;
-        }
-        .recibo-hr-solid {
-          border: none;
-          border-top: 1px solid #000;
-          margin: 8px 0;
-        }
+        .recibo-hr-dashed { border: none; border-top: 1px dashed #000; margin: 8px 0; }
+        .recibo-hr-solid  { border: none; border-top: 1px solid  #000; margin: 8px 0; }
         .recibo-center { text-align: center; }
         .recibo-bold   { font-weight: 700; }
         .recibo-row {
@@ -85,13 +74,14 @@ export const ReciboPrint = React.forwardRef(({ data, total }: any, ref: any) => 
         .recibo-row span:last-child {
           text-align: right;
           flex-shrink: 0;
-          max-width: 55%;
+          max-width: 58%;
+          word-break: break-word;
         }
         .recibo-placa-box {
           background: #000;
           color: #fff;
           text-align: center;
-          padding: 6px 4px 4px;
+          padding: 8px 4px 6px;
           margin: 8px 0;
           border-radius: 2px;
         }
@@ -132,9 +122,9 @@ export const ReciboPrint = React.forwardRef(({ data, total }: any, ref: any) => 
           text-align: center;
         }
         .recibo-logo-area {
-          width: 60px;
-          height: 60px;
-          margin: 0 auto 6px;
+          width: 90px;
+          height: 90px;
+          margin: 0 auto 10px;
           display: flex;
           align-items: center;
           justify-content: center;
@@ -145,12 +135,17 @@ export const ReciboPrint = React.forwardRef(({ data, total }: any, ref: any) => 
           max-height: 100%;
           object-fit: contain;
         }
+        .recibo-vigilante-box {
+          background: #f5f5f5;
+          border: 1px dashed #ccc;
+          padding: 5px 6px;
+          margin: 6px 0;
+          font-size: 8px;
+        }
       `}</style>
 
-      {/* ── Cuerpo del recibo ── */}
       <div ref={ref} className="print-only recibo-wrap">
 
-        {/* LOGO — coloca tu imagen en public/logo-parque.png para que aparezca aquí */}
         <LogoRecibo src="/logo-parque.png" />
 
         {/* ENCABEZADO */}
@@ -168,7 +163,6 @@ export const ReciboPrint = React.forwardRef(({ data, total }: any, ref: any) => 
 
         <hr className="recibo-hr-dashed" />
 
-        {/* TÍTULO DOCUMENTO */}
         <div className="recibo-center recibo-bold" style={{ fontSize: '9px', letterSpacing: '1.5px', textTransform: 'uppercase' }}>
           Recibo de Parqueadero
         </div>
@@ -178,7 +172,7 @@ export const ReciboPrint = React.forwardRef(({ data, total }: any, ref: any) => 
 
         <hr className="recibo-hr-dashed" />
 
-        {/* NÚMERO DE RECIBO */}
+        {/* NÚMERO RECIBO */}
         <div className="recibo-row recibo-bold" style={{ fontSize: '10px', marginBottom: '2px' }}>
           <span>No. RECIBO</span>
           <span>#{data.numero_recibo}</span>
@@ -212,6 +206,24 @@ export const ReciboPrint = React.forwardRef(({ data, total }: any, ref: any) => 
           </div>
         </div>
 
+        {/* VIGILANTES */}
+        {(vigilanteEntrada || vigilanteSalida) && (
+          <div className="recibo-vigilante-box">
+            {vigilanteEntrada && (
+              <div className="recibo-row">
+                <span className="recibo-bold">Vig. entrada:</span>
+                <span>{vigilanteEntrada}</span>
+              </div>
+            )}
+            {vigilanteSalida && (
+              <div className="recibo-row">
+                <span className="recibo-bold">Vig. salida:</span>
+                <span>{vigilanteSalida}</span>
+              </div>
+            )}
+          </div>
+        )}
+
         <hr className="recibo-hr-solid" />
 
         {/* TOTAL */}
@@ -223,16 +235,14 @@ export const ReciboPrint = React.forwardRef(({ data, total }: any, ref: any) => 
         ) : (
           <>
             <div className="recibo-total-label">Total a pagar</div>
-            <div className="recibo-total-value" style={{ fontSize: '20px', letterSpacing: '0' }}>
-              Sin costo
-            </div>
+            <div className="recibo-total-value" style={{ fontSize: '20px', letterSpacing: '0' }}>Sin costo</div>
             <div style={{ fontSize: '7.5px', textAlign: 'center', color: '#555', marginTop: '2px' }}>
               Primeras 2 horas gratuitas
             </div>
           </>
         )}
 
-        {/* PAGO PENDIENTE */}
+        {/* PENDIENTE */}
         {esPendiente && (
           <div className="recibo-pendiente-box" style={{ marginTop: '8px' }}>
             <div className="recibo-bold" style={{ fontSize: '8px', letterSpacing: '1px', textTransform: 'uppercase' }}>
@@ -252,12 +262,9 @@ export const ReciboPrint = React.forwardRef(({ data, total }: any, ref: any) => 
         <div className="recibo-center" style={{ fontSize: '7.5px', color: '#444', lineHeight: '1.6' }}>
           <div>¡Gracias por su visita!</div>
           <div>Conserve este recibo para cualquier reclamo.</div>
-          <div style={{ marginTop: '4px', color: '#000', fontWeight: 700 }}>
-            {fmt(ahora)}
-          </div>
+          <div style={{ marginTop: '4px', color: '#000', fontWeight: 700 }}>{fmt(ahora)}</div>
         </div>
 
-        {/* Espaciado final para que la validadora corte bien */}
         <div style={{ height: '16px' }} />
       </div>
     </>

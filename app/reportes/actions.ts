@@ -19,7 +19,8 @@ export async function getVigilantes() {
 
     const { data } = await supabase
         .from('perfiles')
-        .select('id, nombre, rol')
+        .select('id, nombre')
+        .eq('rol', 'vigilante')
         .order('nombre')
 
     return data || []
@@ -30,7 +31,6 @@ export async function getReporteData(filtros: FiltrosReporte) {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) redirect('/login')
 
-    // Consulta base sin el join problemático de foreign key
     let query = supabase
         .from('registros')
         .select('*')
@@ -38,45 +38,41 @@ export async function getReporteData(filtros: FiltrosReporte) {
         .lte('fecha_entrada', `${filtros.hasta}T23:59:59`)
         .order('fecha_entrada', { ascending: false })
 
-    if (filtros.tipo_vehiculo && filtros.tipo_vehiculo !== 'todos') {
+    if (filtros.tipo_vehiculo && filtros.tipo_vehiculo !== 'todos')
         query = query.eq('tipo_vehiculo', filtros.tipo_vehiculo)
-    }
-    if (filtros.placa?.trim()) {
+    if (filtros.placa?.trim())
         query = query.ilike('placa', `%${filtros.placa.trim()}%`)
-    }
-    if (filtros.estado && filtros.estado !== 'todos') {
+    if (filtros.estado && filtros.estado !== 'todos')
         query = query.eq('estado_registro', filtros.estado)
-    }
-    if (filtros.vigilante_id && filtros.vigilante_id !== 'todos') {
-        query = query.eq('registrado_por', filtros.vigilante_id)
-    }
+    if (filtros.vigilante_id && filtros.vigilante_id !== 'todos')
+        query = query.eq('vigilante_entrada_id', filtros.vigilante_id)
 
     const { data: registros, error } = await query
     if (error) throw new Error(error.message)
 
-    if (!registros || registros.length === 0) {
+    if (!registros || registros.length === 0)
         return { registros: [], resumen: { totalRegistros: 0, totalIngresos: 0, carros: 0, motos: 0 } }
-    }
 
-    // Obtener nombres de vigilantes por separado y hacer el join en JS
-    const vigilanteIds = [...new Set(registros.map(r => r.registrado_por).filter(Boolean))]
+    // Resolver todos los IDs de vigilantes en una sola consulta
+    const vigilanteIds = [...new Set([
+        ...registros.map(r => r.registrado_por),
+        ...registros.map(r => r.vigilante_entrada_id),
+        ...registros.map(r => r.vigilante_salida_id),
+    ].filter(Boolean))]
+
     let vigilantesMap: Record<string, string> = {}
-
     if (vigilanteIds.length > 0) {
         const { data: perfilesData } = await supabase
-            .from('perfiles')
-            .select('id, nombre')
-            .in('id', vigilanteIds)
-
-        if (perfilesData) {
+            .from('perfiles').select('id, nombre').in('id', vigilanteIds)
+        if (perfilesData)
             vigilantesMap = Object.fromEntries(perfilesData.map(p => [p.id, p.nombre]))
-        }
     }
 
-    // Unir nombre del vigilante a cada registro
     const registrosConNombre = registros.map(r => ({
         ...r,
-        perfiles: r.registrado_por ? { nombre: vigilantesMap[r.registrado_por] || '—' } : null
+        perfiles: r.registrado_por ? { nombre: vigilantesMap[r.registrado_por] || '—' } : null,
+        vigilante_entrada_nombre: r.vigilante_entrada_id ? (vigilantesMap[r.vigilante_entrada_id] || '—') : null,
+        vigilante_salida_nombre: r.vigilante_salida_id ? (vigilantesMap[r.vigilante_salida_id] || '—') : null,
     }))
 
     const totalRegistros = registrosConNombre.length
@@ -84,8 +80,5 @@ export async function getReporteData(filtros: FiltrosReporte) {
     const carros = registrosConNombre.filter(r => r.tipo_vehiculo?.toLowerCase() === 'carro').length
     const motos = registrosConNombre.filter(r => r.tipo_vehiculo?.toLowerCase() === 'moto').length
 
-    return {
-        registros: registrosConNombre,
-        resumen: { totalRegistros, totalIngresos, carros, motos }
-    }
+    return { registros: registrosConNombre, resumen: { totalRegistros, totalIngresos, carros, motos } }
 }

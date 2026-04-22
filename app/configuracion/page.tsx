@@ -1,21 +1,65 @@
-import { createClient } from '@/lib/supabase/server'
-import { redirect } from 'next/navigation'
-import { guardarTarifas, crearVigilante } from './actions'
+'use client'
+
+import { useEffect, useState } from 'react'
+import { createClient } from '@/lib/supabase/client'
+import { guardarTarifas, crearVigilante, editarVigilante, eliminarVigilante } from './actions'
 import { Sidebar } from '@/components/sidebar'
-import { Clock, ShieldCheck, UserPlus, Car } from 'lucide-react'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Clock, ShieldCheck, UserPlus, Car, Pencil, Trash2, AlertTriangle } from 'lucide-react'
 
 const inputClass = `w-full px-3 py-3 text-sm rounded-lg border border-gray-200
   focus:outline-none focus:border-gray-400 bg-white text-gray-900 transition-colors`
 const labelClass = "block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5"
 
-export default async function ConfiguracionPage() {
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    const { data: perfil } = await supabase.from('perfiles').select('*').eq('id', user?.id).single()
-    if (perfil?.rol !== 'admin') redirect('/')
+type Vigilante = { id: string; nombre: string; cedula: string; created_at: string }
+type Config = { tarifa_carro: number; tarifa_moto: number }
 
-    const { data: config } = await supabase.from('configuracion').select('*').single()
-    const { data: vigilantes } = await supabase.from('perfiles').select('*').eq('rol', 'vigilante').order('created_at', { ascending: false })
+export default function ConfiguracionPage() {
+    const [config, setConfig] = useState<Config | null>(null)
+    const [vigilantes, setVigilantes] = useState<Vigilante[]>([])
+    const [editando, setEditando] = useState<Vigilante | null>(null)
+    const [eliminando, setEliminando] = useState<Vigilante | null>(null)
+    const [loadingEdit, setLoadingEdit] = useState(false)
+    const [loadingDel, setLoadingDel] = useState(false)
+    const [error, setError] = useState('')
+    const supabase = createClient()
+
+    const cargarDatos = async () => {
+        const [{ data: cfg }, { data: vigs }] = await Promise.all([
+            supabase.from('configuracion').select('*').single(),
+            supabase.from('perfiles').select('*').eq('rol', 'vigilante').order('created_at', { ascending: false })
+        ])
+        if (cfg) setConfig(cfg)
+        if (vigs) setVigilantes(vigs)
+    }
+
+    useEffect(() => { cargarDatos() }, [])
+
+    // Editar vigilante
+    const handleEditar = async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault()
+        if (!editando) return
+        setLoadingEdit(true); setError('')
+        try {
+            const fd = new FormData(e.currentTarget)
+            await editarVigilante(editando.id, fd)
+            setEditando(null)
+            await cargarDatos()
+        } catch (err: any) { setError(err.message) }
+        finally { setLoadingEdit(false) }
+    }
+
+    // Eliminar vigilante
+    const handleEliminar = async () => {
+        if (!eliminando) return
+        setLoadingDel(true); setError('')
+        try {
+            await eliminarVigilante(eliminando.id)
+            setEliminando(null)
+            await cargarDatos()
+        } catch (err: any) { setError(err.message) }
+        finally { setLoadingDel(false) }
+    }
 
     return (
         <div className="app-layout">
@@ -29,7 +73,6 @@ export default async function ConfiguracionPage() {
                         <p className="text-xs sm:text-sm text-gray-500 mt-0.5">Tarifas y gestión de vigilantes</p>
                     </div>
 
-                    {/* Tarifas y crear vigilante — stack en móvil, grid en desktop */}
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
 
                         {/* TARIFAS */}
@@ -38,14 +81,12 @@ export default async function ConfiguracionPage() {
                                 <Car size={16} className="text-gray-500" />
                                 <h2 className="font-semibold text-gray-900 text-sm sm:text-base">Tarifas de visitantes</h2>
                             </div>
-
                             <div className="flex items-start gap-3 p-3 rounded-xl bg-gray-50 border border-gray-100 mb-4">
                                 <Clock size={15} className="text-gray-400 mt-0.5 shrink-0" />
                                 <p className="text-xs text-gray-500 leading-relaxed">
                                     Las primeras <strong>2 horas son gratuitas</strong>. Luego se cobra 1 tarifa por cada <strong>12 horas</strong> o fracción.
                                 </p>
                             </div>
-
                             <form action={guardarTarifas} className="space-y-3">
                                 <div className="grid grid-cols-2 gap-3">
                                     <div>
@@ -60,8 +101,7 @@ export default async function ConfiguracionPage() {
                                     </div>
                                 </div>
                                 <button type="submit"
-                                    className="w-full py-3 rounded-xl bg-gray-900 text-white text-sm font-semibold
-                             hover:bg-gray-800 active:scale-[0.98] transition-all">
+                                    className="w-full py-3 rounded-xl bg-gray-900 text-white text-sm font-semibold hover:bg-gray-800 active:scale-[0.98] transition-all">
                                     Guardar tarifas
                                 </button>
                             </form>
@@ -73,7 +113,6 @@ export default async function ConfiguracionPage() {
                                 <UserPlus size={16} className="text-gray-500" />
                                 <h2 className="font-semibold text-gray-900 text-sm sm:text-base">Crear vigilante</h2>
                             </div>
-
                             <form action={crearVigilante} className="space-y-3">
                                 <div>
                                     <label className={labelClass}>Cédula</label>
@@ -88,13 +127,11 @@ export default async function ConfiguracionPage() {
                                     <input name="password" type="password" placeholder="Mínimo 8 caracteres" required className={inputClass} />
                                 </div>
                                 <button type="submit"
-                                    className="w-full py-3 rounded-xl bg-gray-900 text-white text-sm font-semibold
-                             hover:bg-gray-800 active:scale-[0.98] transition-all">
+                                    className="w-full py-3 rounded-xl bg-gray-900 text-white text-sm font-semibold hover:bg-gray-800 active:scale-[0.98] transition-all">
                                     Crear vigilante
                                 </button>
                             </form>
                         </div>
-
                     </div>
 
                     {/* LISTA VIGILANTES */}
@@ -102,14 +139,16 @@ export default async function ConfiguracionPage() {
                         <div className="flex items-center gap-2 px-4 sm:px-6 py-4 border-b border-gray-100">
                             <ShieldCheck size={16} className="text-gray-500" />
                             <h2 className="font-semibold text-gray-900 text-sm sm:text-base">Personal activo</h2>
-                            <span className="ml-auto text-xs text-gray-400">{vigilantes?.length || 0} vigilante{vigilantes?.length !== 1 ? 's' : ''}</span>
+                            <span className="ml-auto text-xs text-gray-400">
+                                {vigilantes.length} vigilante{vigilantes.length !== 1 ? 's' : ''}
+                            </span>
                         </div>
 
-                        {(!vigilantes || vigilantes.length === 0) ? (
+                        {vigilantes.length === 0 ? (
                             <p className="text-sm text-gray-400 text-center py-10">Sin vigilantes registrados</p>
                         ) : (
                             <div className="divide-y divide-gray-50">
-                                {vigilantes.map((v: any) => (
+                                {vigilantes.map(v => (
                                     <div key={v.id} className="flex items-center gap-3 px-4 sm:px-6 py-3.5">
                                         <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gray-100 flex items-center justify-center shrink-0">
                                             <span className="text-xs font-bold text-gray-500">{v.nombre?.charAt(0)?.toUpperCase()}</span>
@@ -121,6 +160,19 @@ export default async function ConfiguracionPage() {
                                         <p className="text-xs text-gray-300 hidden sm:block shrink-0">
                                             {new Date(v.created_at).toLocaleDateString('es-CO')}
                                         </p>
+                                        {/* Acciones */}
+                                        <div className="flex items-center gap-1 shrink-0">
+                                            <button onClick={() => { setEditando(v); setError('') }}
+                                                className="p-2 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-50 transition-colors"
+                                                title="Editar">
+                                                <Pencil size={15} />
+                                            </button>
+                                            <button onClick={() => { setEliminando(v); setError('') }}
+                                                className="p-2 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+                                                title="Eliminar">
+                                                <Trash2 size={15} />
+                                            </button>
+                                        </div>
                                     </div>
                                 ))}
                             </div>
@@ -129,6 +181,75 @@ export default async function ConfiguracionPage() {
 
                 </main>
             </div>
+
+            {/* MODAL EDITAR */}
+            <Dialog open={!!editando} onOpenChange={o => { if (!o) setEditando(null) }}>
+                <DialogContent className="sm:max-w-md rounded-2xl border-gray-100 p-0 overflow-hidden w-[calc(100vw-2rem)] sm:w-full">
+                    <DialogHeader className="px-5 pt-5 pb-4 border-b border-gray-100">
+                        <DialogTitle className="text-base font-semibold">Editar vigilante</DialogTitle>
+                    </DialogHeader>
+                    <form onSubmit={handleEditar} className="px-5 py-5 space-y-3">
+                        {error && (
+                            <p className="text-xs text-red-500 bg-red-50 border border-red-100 rounded-lg px-3 py-2">{error}</p>
+                        )}
+                        <div>
+                            <label className={labelClass}>Cédula</label>
+                            <input name="cedula" defaultValue={editando?.cedula} required
+                                className={inputClass} placeholder="Número de cédula" />
+                        </div>
+                        <div>
+                            <label className={labelClass}>Nombre completo</label>
+                            <input name="nombre" defaultValue={editando?.nombre} required
+                                className={inputClass} placeholder="Nombre del vigilante" />
+                        </div>
+                        <div>
+                            <label className={labelClass}>Nueva contraseña <span className="normal-case font-normal text-gray-300">(opcional)</span></label>
+                            <input name="password" type="password"
+                                className={inputClass} placeholder="Dejar vacío para no cambiar" />
+                        </div>
+                        <div className="flex gap-3 pt-1">
+                            <button type="button" onClick={() => setEditando(null)}
+                                className="flex-1 py-3 rounded-xl border border-gray-200 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+                                Cancelar
+                            </button>
+                            <button type="submit" disabled={loadingEdit}
+                                className="flex-1 py-3 rounded-xl bg-gray-900 text-white text-sm font-semibold hover:bg-gray-800 active:scale-[0.98] transition-all disabled:opacity-50">
+                                {loadingEdit ? 'Guardando...' : 'Guardar cambios'}
+                            </button>
+                        </div>
+                    </form>
+                </DialogContent>
+            </Dialog>
+
+            {/* MODAL CONFIRMAR ELIMINACIÓN */}
+            <Dialog open={!!eliminando} onOpenChange={o => { if (!o) setEliminando(null) }}>
+                <DialogContent className="sm:max-w-sm rounded-2xl border-gray-100 p-0 overflow-hidden w-[calc(100vw-2rem)] sm:w-full">
+                    <div className="px-5 py-6 space-y-4">
+                        <div className="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center">
+                            <AlertTriangle size={18} className="text-red-500" />
+                        </div>
+                        <div>
+                            <h3 className="font-semibold text-gray-900 text-base">¿Eliminar vigilante?</h3>
+                            <p className="text-sm text-gray-500 mt-1">
+                                Se eliminará permanentemente a <strong>{eliminando?.nombre}</strong> y no podrá iniciar sesión.
+                            </p>
+                        </div>
+                        {error && (
+                            <p className="text-xs text-red-500 bg-red-50 border border-red-100 rounded-lg px-3 py-2">{error}</p>
+                        )}
+                        <div className="flex gap-3">
+                            <button onClick={() => setEliminando(null)}
+                                className="flex-1 py-3 rounded-xl border border-gray-200 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+                                Cancelar
+                            </button>
+                            <button onClick={handleEliminar} disabled={loadingDel}
+                                className="flex-1 py-3 rounded-xl bg-red-500 text-white text-sm font-semibold hover:bg-red-600 active:scale-[0.98] transition-all disabled:opacity-50">
+                                {loadingDel ? 'Eliminando...' : 'Sí, eliminar'}
+                            </button>
+                        </div>
+                    </div>
+                </DialogContent>
+            </Dialog>
         </div>
     )
 }

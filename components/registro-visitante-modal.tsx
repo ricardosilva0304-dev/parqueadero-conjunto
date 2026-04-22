@@ -2,7 +2,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { getNextReceiptNumber, registrarVisitante } from '@/app/visitantes/actions'
+import { getNextReceiptNumber, registrarVisitante, getVigilantes } from '@/app/visitantes/actions'
 import { createClient } from '@/lib/supabase/client'
 import { Plus, Search, User, X } from 'lucide-react'
 
@@ -27,15 +27,19 @@ export default function RegistroVisitanteModal() {
   const [propietario, setPropietario] = useState<{ nombre: string; torre: string; numero: string } | null>(null)
   const [buscando, setBuscando] = useState(false)
   const [errorBusqueda, setErrorBusqueda] = useState('')
+  const [vigilantes, setVigilantes] = useState<{ id: string; nombre: string }[]>([])
+  const [vigilanteId, setVigilanteId] = useState('')
   const busquedaRef = useRef<HTMLInputElement>(null)
   const supabase = createClient()
 
   useEffect(() => {
     if (open) {
       getNextReceiptNumber().then(setRecibo)
+      getVigilantes().then(setVigilantes)
       setBusqueda('')
       setPropietario(null)
       setErrorBusqueda('')
+      setVigilanteId('')
       setTimeout(() => busquedaRef.current?.focus(), 100)
     }
   }, [open])
@@ -77,15 +81,16 @@ export default function RegistroVisitanteModal() {
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    if (!propietario) {
-      setErrorBusqueda('Busca el propietario antes de registrar')
-      return
-    }
+    if (!propietario) { setErrorBusqueda('Busca el propietario antes de registrar'); return }
     setLoading(true)
     try {
       const formData = new FormData(e.currentTarget)
       const data = Object.fromEntries(formData)
-      await registrarVisitante({ ...data, numero_recibo: recibo })
+      await registrarVisitante({
+        ...data,
+        numero_recibo: recibo,
+        vigilante_entrada_id: vigilanteId || null,
+      })
       setOpen(false)
     } catch { alert('Error al registrar. Intenta de nuevo.') }
     finally { setLoading(false) }
@@ -121,11 +126,9 @@ export default function RegistroVisitanteModal() {
 
         <form onSubmit={handleSubmit} className="px-6 py-5 space-y-4">
 
-          {/* BUSCADOR DE PROPIETARIO — campo obligatorio */}
+          {/* APARTAMENTO */}
           <div>
-            <label className={labelClass}>
-              Apartamento <span className="text-red-400">*</span>
-            </label>
+            <label className={labelClass}>Apartamento <span className="text-red-400">*</span></label>
             <div className="flex gap-2">
               <input
                 ref={busquedaRef}
@@ -138,15 +141,13 @@ export default function RegistroVisitanteModal() {
               />
               {propietario ? (
                 <button type="button" onClick={limpiarPropietario}
-                  className="px-3 py-2.5 rounded-lg border border-gray-200 text-gray-400 hover:text-gray-700 hover:bg-gray-50 transition-colors"
-                  title="Cambiar">
+                  className="px-3 py-2.5 rounded-lg border border-gray-200 text-gray-400 hover:text-gray-700 hover:bg-gray-50 transition-colors">
                   <X size={15} />
                 </button>
               ) : (
                 <button type="button" onClick={buscarPropietario}
                   disabled={buscando || !busqueda.trim()}
-                  className="px-3 py-2.5 rounded-lg bg-gray-900 text-white hover:bg-gray-800 transition-colors disabled:opacity-40"
-                  title="Buscar">
+                  className="px-3 py-2.5 rounded-lg bg-gray-900 text-white hover:bg-gray-800 transition-colors disabled:opacity-40">
                   <Search size={15} />
                 </button>
               )}
@@ -169,7 +170,6 @@ export default function RegistroVisitanteModal() {
               Torre + apartamento: <span className="font-mono">5101</span> o <span className="font-mono">5-101</span>
             </p>
 
-            {/* Campo oculto con el valor para guardar en BD */}
             {propietario && (
               <input type="hidden" name="visita_a"
                 value={`T${propietario.torre} Apto ${propietario.torre}${propietario.numero} - ${propietario.nombre}`} />
@@ -198,8 +198,28 @@ export default function RegistroVisitanteModal() {
 
           {/* CELULAR */}
           <div>
-            <label className={labelClass}>Celular <span className="text-gray-300 font-normal normal-case tracking-normal">(opcional)</span></label>
+            <label className={labelClass}>
+              Celular <span className="text-gray-300 font-normal normal-case tracking-normal">(opcional)</span>
+            </label>
             <input name="celular" placeholder="300 000 0000" type="tel" className={inputClass} />
+          </div>
+
+          {/* VIGILANTE DE ENTRADA */}
+          <div>
+            <label className={labelClass}>
+              Vigilante que registra entrada
+              <span className="text-gray-300 font-normal normal-case tracking-normal ml-1">(opcional)</span>
+            </label>
+            <select
+              value={vigilanteId}
+              onChange={e => setVigilanteId(e.target.value)}
+              className={inputClass}
+            >
+              <option value="">Sin asignar</option>
+              {vigilantes.map(v => (
+                <option key={v.id} value={v.id}>{v.nombre}</option>
+              ))}
+            </select>
           </div>
 
           <button

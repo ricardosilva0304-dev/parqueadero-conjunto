@@ -13,6 +13,17 @@ export async function getNextReceiptNumber() {
   return (data?.numero_recibo || 0) + 1
 }
 
+// Nueva: obtener lista de vigilantes para los selects
+export async function getVigilantes() {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('perfiles')
+    .select('id, nombre')
+    .eq('rol', 'vigilante')
+    .order('nombre')
+  return data || []
+}
+
 export async function registrarVisitante(formData: any) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -27,6 +38,7 @@ export async function registrarVisitante(formData: any) {
     estado_registro: 'activo',
     fecha_entrada: new Date().toISOString(),
     registrado_por: user.id,
+    vigilante_entrada_id: formData.vigilante_entrada_id || null,   // ← nuevo
   }
 
   const { error } = await supabase.from('registros').insert([payload])
@@ -46,7 +58,8 @@ export async function finalizarSalida(
   id: string,
   valorTotal: number,
   estadoPago: 'pagado' | 'pendiente' = 'pagado',
-  motivoPendiente?: string
+  motivoPendiente?: string,
+  vigilanteSalidaId?: string        // ← nuevo
 ) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -58,15 +71,11 @@ export async function finalizarSalida(
     valor_cobrado: valorTotal,
     estado_pago: estadoPago,
     motivo_pendiente: estadoPago === 'pendiente' ? (motivoPendiente || null) : null,
+    vigilante_salida_id: vigilanteSalidaId || null,   // ← nuevo
   }
 
   const { data, error } = await supabase
-    .from('registros')
-    .update(updatePayload)
-    .eq('id', id)
-    .select()
-    .single()
-
+    .from('registros').update(updatePayload).eq('id', id).select().single()
   if (error) throw new Error(error.message)
 
   try {
