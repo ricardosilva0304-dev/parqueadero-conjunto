@@ -122,10 +122,6 @@ export default function ConfiguracionPage() {
                                     <label className={labelClass}>Nombre completo</label>
                                     <input name="nombre" placeholder="Nombre del vigilante" required className={inputClass} />
                                 </div>
-                                <div>
-                                    <label className={labelClass}>Contraseña</label>
-                                    <input name="password" type="password" placeholder="Mínimo 8 caracteres" required className={inputClass} />
-                                </div>
                                 <button type="submit"
                                     className="w-full py-3 rounded-xl bg-gray-900 text-white text-sm font-semibold hover:bg-gray-800 active:scale-[0.98] transition-all">
                                     Crear vigilante
@@ -202,11 +198,6 @@ export default function ConfiguracionPage() {
                             <input name="nombre" defaultValue={editando?.nombre} required
                                 className={inputClass} placeholder="Nombre del vigilante" />
                         </div>
-                        <div>
-                            <label className={labelClass}>Nueva contraseña <span className="normal-case font-normal text-gray-300">(opcional)</span></label>
-                            <input name="password" type="password"
-                                className={inputClass} placeholder="Dejar vacío para no cambiar" />
-                        </div>
                         <div className="flex gap-3 pt-1">
                             <button type="button" onClick={() => setEditando(null)}
                                 className="flex-1 py-3 rounded-xl border border-gray-200 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">
@@ -231,7 +222,7 @@ export default function ConfiguracionPage() {
                         <div>
                             <h3 className="font-semibold text-gray-900 text-base">¿Eliminar vigilante?</h3>
                             <p className="text-sm text-gray-500 mt-1">
-                                Se eliminará permanentemente a <strong>{eliminando?.nombre}</strong> y no podrá iniciar sesión.
+                                Se eliminará permanentemente a <strong>{eliminando?.nombre}</strong> y su nombre dejará de aparecer en los registros.
                             </p>
                         </div>
                         {error && (

@@ -31,7 +31,7 @@ export async function registrarVisitante(formData: any) {
 
   const payload: any = {
     placa: formData.placa,
-    tipo_vehiculo: formData.tipo_vehiculo,
+    tipo_vehiculo: formData.tipo_vehiculo?.toLowerCase(),
     visita_a: formData.visita_a || null,
     celular: formData.celular || null,
     numero_recibo: formData.numero_recibo,

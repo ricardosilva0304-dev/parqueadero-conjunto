@@ -160,7 +160,7 @@ export default function RegistroVisitanteModal() {
                 </div>
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-emerald-800 truncate">{propietario.nombre}</p>
-                  <p className="text-xs text-emerald-600">Torre {propietario.torre} · Apto {propietario.torre}{propietario.numero}</p>
+                  <p className="text-xs text-emerald-600">Torre {propietario.torre} · Apto {propietario.numero}</p>
                 </div>
               </div>
             )}
@@ -172,7 +172,7 @@ export default function RegistroVisitanteModal() {
 
             {propietario && (
               <input type="hidden" name="visita_a"
-                value={`T${propietario.torre} Apto ${propietario.torre}${propietario.numero} - ${propietario.nombre}`} />
+                value={`T${propietario.torre} Apto ${propietario.numero} - ${propietario.nombre}`} />
             )}
           </div>
 
@@ -184,13 +184,13 @@ export default function RegistroVisitanteModal() {
             </div>
             <div>
               <label className={labelClass}>Tipo</label>
-              <Select name="tipo_vehiculo" defaultValue="Carro">
+              <Select name="tipo_vehiculo" defaultValue="carro">
                 <SelectTrigger className="border-gray-200 text-sm h-10 rounded-lg focus:ring-0">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Carro">Carro</SelectItem>
-                  <SelectItem value="Moto">Moto</SelectItem>
+                  <SelectItem value="carro">Carro</SelectItem>
+                  <SelectItem value="moto">Moto</SelectItem>
                 </SelectContent>
               </Select>
             </div>

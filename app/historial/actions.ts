@@ -29,7 +29,7 @@ export async function getHistorial(filtros: FiltrosHistorial) {
     if (filtros.placa?.trim()) query = query.ilike('placa', `%${filtros.placa.trim()}%`)
     if (filtros.tipo_vehiculo && filtros.tipo_vehiculo !== 'todos') query = query.eq('tipo_vehiculo', filtros.tipo_vehiculo)
     if (filtros.estado_pago && filtros.estado_pago !== 'todos') query = query.eq('estado_pago', filtros.estado_pago)
-    if (filtros.vigilante_id && filtros.vigilante_id !== 'todos') query = query.eq('registrado_por', filtros.vigilante_id)
+    if (filtros.vigilante_id && filtros.vigilante_id !== 'todos') query = query.eq('vigilante_entrada_id', filtros.vigilante_id)
 
     const { data: registros, error } = await query
     if (error) throw new Error(error.message)

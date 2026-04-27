@@ -25,8 +25,12 @@ export async function getPagosPendientes() {
 
     if (error) throw new Error(error.message)
 
-    // Obtener nombres de vigilantes
-    const ids = [...new Set((data || []).map(r => r.registrado_por).filter(Boolean))]
+    // Obtener nombres de todos los vigilantes referenciados
+    const ids = [...new Set([
+        ...(data || []).map(r => r.registrado_por),
+        ...(data || []).map(r => r.vigilante_entrada_id),
+        ...(data || []).map(r => r.vigilante_salida_id),
+    ].filter(Boolean))]
     let vigilantesMap: Record<string, string> = {}
     if (ids.length > 0) {
         const { data: perfiles } = await supabase.from('perfiles').select('id, nombre').in('id', ids)
@@ -35,7 +39,9 @@ export async function getPagosPendientes() {
 
     return (data || []).map(r => ({
         ...r,
-        vigilante_nombre: r.registrado_por ? vigilantesMap[r.registrado_por] || '—' : '—'
+        vigilante_nombre: r.registrado_por ? vigilantesMap[r.registrado_por] || '—' : '—',
+        vigilante_entrada_nombre: r.vigilante_entrada_id ? vigilantesMap[r.vigilante_entrada_id] || '—' : null,
+        vigilante_salida_nombre: r.vigilante_salida_id ? vigilantesMap[r.vigilante_salida_id] || '—' : null,
     }))
 }
 

@@ -190,8 +190,8 @@ export default function HistorialPage() {
                                             onChange={e => setFiltros(f => ({ ...f, tipo_vehiculo: e.target.value }))}
                                             className={inputCls}>
                                             <option value="todos">Todos</option>
-                                            <option value="Carro">Carro</option>
-                                            <option value="Moto">Moto</option>
+                                            <option value="carro">Carro</option>
+                                            <option value="moto">Moto</option>
                                         </select>
                                     </div>
                                     <div>

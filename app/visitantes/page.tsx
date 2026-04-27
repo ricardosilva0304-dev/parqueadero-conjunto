@@ -143,6 +143,8 @@ export default function VisitantesPage() {
   const [vistaMovil, setVistaMovil] = useState<'lista' | 'detalle'>('lista')
   const [vigilantes, setVigilantes] = useState<{ id: string; nombre: string }[]>([])
   const [tick, setTick] = useState(0)
+  const [datosImpresion, setDatosImpresion] = useState<{ vigilanteEntrada?: string; vigilanteSalida?: string } | null>(null)
+  const [shouldPrint, setShouldPrint] = useState(false)
   const componentRef = useRef<HTMLDivElement>(null)
   const supabase = createClient()
 
@@ -194,6 +196,16 @@ export default function VisitantesPage() {
     documentTitle: `Recibo_${seleccionado?.placa || ''}`,
   })
 
+  // Dispara la impresión solo después de que el DOM se actualice con los datos correctos
+  useEffect(() => {
+    if (shouldPrint) {
+      handlePrint()
+      setShouldPrint(false)
+      setSeleccionado(null)
+      setVistaMovil('lista')
+    }
+  }, [shouldPrint])
+
   const handleConfirmarSalida = async (
     estadoPago: 'pagado' | 'pendiente',
     vigilanteId?: string,
@@ -203,10 +215,18 @@ export default function VisitantesPage() {
     try {
       const { total } = calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo)
       await finalizarSalida(seleccionado.id, total, estadoPago, motivoPendiente, vigilanteId)
+
+      // Resolver nombres de vigilantes desde el array ya cargado
+      const nombreEntrada = seleccionado.vigilante_entrada_id
+        ? vigilantes.find(v => v.id === seleccionado.vigilante_entrada_id)?.nombre ?? null
+        : null
+      const nombreSalida = vigilanteId
+        ? vigilantes.find(v => v.id === vigilanteId)?.nombre ?? null
+        : null
+
+      setDatosImpresion({ vigilanteEntrada: nombreEntrada ?? undefined, vigilanteSalida: nombreSalida ?? undefined })
       setModalSalida(false)
-      handlePrint()
-      setSeleccionado(null)
-      setVistaMovil('lista')
+      setShouldPrint(true)
     } catch { alert('Error al procesar la salida.') }
   }
 
@@ -350,6 +370,8 @@ export default function VisitantesPage() {
                       <ReciboPrint
                         data={seleccionado}
                         total={calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo).total}
+                        vigilanteEntrada={datosImpresion?.vigilanteEntrada}
+                        vigilanteSalida={datosImpresion?.vigilanteSalida}
                       />
                     </div>
                   </div>
