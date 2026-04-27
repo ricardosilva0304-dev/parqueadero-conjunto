@@ -145,6 +145,7 @@ export default function VisitantesPage() {
   const [tick, setTick] = useState(0)
   const [datosImpresion, setDatosImpresion] = useState<{ vigilanteEntrada?: string; vigilanteSalida?: string } | null>(null)
   const [shouldPrint, setShouldPrint] = useState(false)
+  const [refreshKey, setRefreshKey] = useState(0)
   const componentRef = useRef<HTMLDivElement>(null)
   const supabase = createClient()
 
@@ -177,7 +178,7 @@ export default function VisitantesPage() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'registros' }, fetchV)
       .subscribe()
     return () => { supabase.removeChannel(ch) }
-  }, [])
+  }, [refreshKey])
 
   const calcularCobro = (entrada: string, tipo: string) => {
     const mins = Math.floor((Date.now() - new Date(entrada).getTime()) / 60000)
@@ -259,7 +260,7 @@ export default function VisitantesPage() {
                   <h1 className="font-semibold text-gray-900 text-sm sm:text-base">Vehículos adentro</h1>
                   <p className="text-xs text-gray-400 mt-0.5">{visitantes.length} activo{visitantes.length !== 1 ? 's' : ''}</p>
                 </div>
-                <RegistroVisitanteModal />
+                <RegistroVisitanteModal onSuccess={() => setRefreshKey(k => k + 1)} />
               </div>
 
               <div className="flex-1 overflow-y-auto overscroll-contain">

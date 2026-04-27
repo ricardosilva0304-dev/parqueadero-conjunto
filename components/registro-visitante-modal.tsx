@@ -19,7 +19,7 @@ function parsearApto(texto: string): { torre: string; numero: string } | null {
   return null
 }
 
-export default function RegistroVisitanteModal() {
+export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () => void }) {
   const [open, setOpen] = useState(false)
   const [recibo, setRecibo] = useState(0)
   const [loading, setLoading] = useState(false)
@@ -92,6 +92,7 @@ export default function RegistroVisitanteModal() {
         vigilante_entrada_id: vigilanteId || null,
       })
       setOpen(false)
+      onSuccess?.()
     } catch { alert('Error al registrar. Intenta de nuevo.') }
     finally { setLoading(false) }
   }

@@ -23,6 +23,8 @@ export default function ConfiguracionPage() {
     const [loadingEdit, setLoadingEdit] = useState(false)
     const [loadingDel, setLoadingDel] = useState(false)
     const [error, setError] = useState('')
+    const [loadingCrear, setLoadingCrear] = useState(false)
+    const [errorCrear, setErrorCrear] = useState('')
     const supabase = createClient()
 
     const cargarDatos = async () => {
@@ -80,6 +82,19 @@ export default function ConfiguracionPage() {
         finally { setLoadingDel(false) }
     }
 
+    // Crear vigilante
+    const handleCrear = async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault()
+        setLoadingCrear(true); setErrorCrear('')
+        try {
+            const fd = new FormData(e.currentTarget)
+            await crearVigilante(fd)
+                ; (e.target as HTMLFormElement).reset()
+            await cargarDatos()
+        } catch (err: any) { setErrorCrear(err.message) }
+        finally { setLoadingCrear(false) }
+    }
+
     return (
         <div className="app-layout">
             <Sidebar />
@@ -132,7 +147,7 @@ export default function ConfiguracionPage() {
                                 <UserPlus size={16} className="text-gray-500" />
                                 <h2 className="font-semibold text-gray-900 text-sm sm:text-base">Crear vigilante</h2>
                             </div>
-                            <form action={crearVigilante} className="space-y-3">
+                            <form onSubmit={handleCrear} className="space-y-3">
                                 <div>
                                     <label className={labelClass}>Cédula</label>
                                     <input name="cedula" placeholder="Número de cédula" required className={inputClass} />
@@ -141,9 +156,12 @@ export default function ConfiguracionPage() {
                                     <label className={labelClass}>Nombre completo</label>
                                     <input name="nombre" placeholder="Nombre del vigilante" required className={inputClass} />
                                 </div>
-                                <button type="submit"
-                                    className="w-full py-3 rounded-xl bg-gray-900 text-white text-sm font-semibold hover:bg-gray-800 active:scale-[0.98] transition-all">
-                                    Crear vigilante
+                                {errorCrear && (
+                                    <p className="text-xs text-red-500 bg-red-50 border border-red-100 rounded-lg px-3 py-2">{errorCrear}</p>
+                                )}
+                                <button type="submit" disabled={loadingCrear}
+                                    className="w-full py-3 rounded-xl bg-gray-900 text-white text-sm font-semibold hover:bg-gray-800 active:scale-[0.98] transition-all disabled:opacity-50">
+                                    {loadingCrear ? 'Creando...' : 'Crear vigilante'}
                                 </button>
                             </form>
                         </div>
