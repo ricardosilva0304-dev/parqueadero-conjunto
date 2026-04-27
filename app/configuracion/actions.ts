@@ -1,7 +1,14 @@
 'use server'
 
+import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
+
+// Cliente admin para operaciones sobre perfiles que RLS bloquearía
+const supabaseAdmin = createAdminClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!
+)
 
 async function verificarAdmin() {
     const supabase = await createClient()
@@ -51,7 +58,8 @@ export async function crearVigilante(formData: FormData) {
     if (!cedula || !/^\d{5,12}$/.test(cedula)) throw new Error('Cédula inválida')
     if (!nombre || nombre.length < 3) throw new Error('Nombre inválido')
 
-    const { error } = await supabase.from('perfiles').insert({
+    // Usar admin para saltarse RLS en perfiles
+    const { error } = await supabaseAdmin.from('perfiles').insert({
         cedula,
         nombre,
         rol: 'vigilante'
@@ -78,7 +86,8 @@ export async function editarVigilante(vigilanteId: string, formData: FormData) {
     if (!nombre || nombre.length < 3) throw new Error('Nombre inválido')
     if (!cedula || !/^\d{5,12}$/.test(cedula)) throw new Error('Cédula inválida')
 
-    const { error } = await supabase
+    // Usar admin para saltarse RLS en perfiles
+    const { error } = await supabaseAdmin
         .from('perfiles')
         .update({ nombre, cedula })
         .eq('id', vigilanteId)
@@ -99,7 +108,8 @@ export async function editarVigilante(vigilanteId: string, formData: FormData) {
 export async function eliminarVigilante(vigilanteId: string) {
     const { supabase, user } = await verificarAdmin()
 
-    const { error } = await supabase
+    // Usar admin para saltarse RLS en perfiles
+    const { error } = await supabaseAdmin
         .from('perfiles')
         .delete()
         .eq('id', vigilanteId)
