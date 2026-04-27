@@ -35,7 +35,24 @@ export default function ConfiguracionPage() {
         if (vigs) setVigilantes(vigs)
     }
 
-    useEffect(() => { cargarDatos() }, [])
+    useEffect(() => {
+        cargarDatos()
+
+        // Tiempo real — vigilantes
+        const chVigs = supabase.channel('config_vigilantes')
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'vigilantes' }, cargarDatos)
+            .subscribe()
+
+        // Tiempo real — configuracion (tarifas)
+        const chCfg = supabase.channel('config_tarifas')
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'configuracion' }, cargarDatos)
+            .subscribe()
+
+        return () => {
+            supabase.removeChannel(chVigs)
+            supabase.removeChannel(chCfg)
+        }
+    }, [])
 
     // Editar vigilante
     const handleEditar = async (e: React.FormEvent<HTMLFormElement>) => {
