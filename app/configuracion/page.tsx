@@ -233,6 +233,7 @@ export default function ConfiguracionPage() {
             {/* MODAL CONFIRMAR ELIMINACIÓN */}
             <Dialog open={!!eliminando} onOpenChange={o => { if (!o) setEliminando(null) }}>
                 <DialogContent className="sm:max-w-sm rounded-2xl border-gray-100 p-0 overflow-hidden w-[calc(100vw-2rem)] sm:w-full">
+                    <DialogTitle className="sr-only">Confirmar eliminación de vigilante</DialogTitle>
                     <div className="px-5 py-6 space-y-4">
                         <div className="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center">
                             <AlertTriangle size={18} className="text-red-500" />
