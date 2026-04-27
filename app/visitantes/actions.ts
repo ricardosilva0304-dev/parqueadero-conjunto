@@ -13,13 +13,12 @@ export async function getNextReceiptNumber() {
   return (data?.numero_recibo || 0) + 1
 }
 
-// Nueva: obtener lista de vigilantes para los selects
 export async function getVigilantes() {
   const supabase = await createClient()
   const { data } = await supabase
-    .from('perfiles')
+    .from('vigilantes')
     .select('id, nombre')
-    .eq('rol', 'vigilante')
+    .eq('activo', true)
     .order('nombre')
   return data || []
 }
