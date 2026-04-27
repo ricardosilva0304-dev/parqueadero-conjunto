@@ -1,21 +1,9 @@
 'use client'
-import { useEffect, useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
 
 export default function ParkingGrid({ initialData }: { initialData: any[] }) {
-  const [parqueaderos, setParqueaderos] = useState(initialData)
-  const supabase = createClient()
-
-  useEffect(() => {
-    const ch = supabase.channel('grid_rt')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'parqueaderos' },
-        async () => {
-          const { data } = await supabase.from('parqueaderos').select('*').order('numero_puesto')
-          if (data) setParqueaderos(data)
-        })
-      .subscribe()
-    return () => { supabase.removeChannel(ch) }
-  }, [])
+  // El padre (dashboard) ya maneja la suscripción en tiempo real y pasa
+  // los datos actualizados vía prop, así que no necesitamos un canal propio.
+  const parqueaderos = initialData
 
   if (!parqueaderos.length) {
     return (

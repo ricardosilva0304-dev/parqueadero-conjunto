@@ -129,24 +129,27 @@ export default function VehiculosPage() {
     }
 
     // ── Resolver apto en el form ───────────────────────────────
-    const resolverApto = () => {
+    // Retorna { torre, numero } si es válido, null si no
+    const resolverApto = (): { torre: string; numero: string } | null => {
         const parsed = parsearApto(busquedaAptoForm)
-        if (!parsed) { setAptoError('Formato inválido. Usa 5101 o 5-101'); return false }
-        if (!TORRES.includes(parsed.torre)) { setAptoError(`Torre "${parsed.torre}" no existe`); return false }
+        if (!parsed) { setAptoError('Formato inválido. Usa 5101 o 5-101'); return null }
+        if (!TORRES.includes(parsed.torre)) { setAptoError(`Torre "${parsed.torre}" no existe`); return null }
         setForm(f => ({ ...f, torre: parsed.torre, numero: parsed.numero }))
         setAptoError('')
-        return true
+        return parsed
     }
 
     // ── Guardar ────────────────────────────────────────────────
     const handleGuardar = async (e: React.FormEvent) => {
         e.preventDefault()
-        if (!resolverApto()) return
-        if (!form.torre || !form.numero) { setAptoError('Ingresa el apartamento'); return }
+        // Resolver el apto y usar el valor retornado directamente,
+        // sin depender del estado (que aún no se actualizó por ser asíncrono)
+        const apto = resolverApto()
+        if (!apto) return
         if (!form.placa.trim()) return
         setGuardando(true)
         try {
-            await guardarVehiculo({ ...form, id: editando?.id })
+            await guardarVehiculo({ ...form, torre: apto.torre, numero: apto.numero, id: editando?.id })
             setModalOpen(false)
             buscar()
         } catch (err: any) { alert(err.message) }

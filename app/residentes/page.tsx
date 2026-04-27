@@ -182,7 +182,7 @@ export default function ResidentesPage() {
                 <DialogContent className="sm:max-w-lg rounded-2xl border-gray-100 p-0 overflow-hidden max-h-[92dvh] overflow-y-auto w-[calc(100vw-2rem)] sm:w-full">
                     <DialogHeader className="px-5 pt-5 pb-4 border-b border-gray-100">
                         <DialogTitle className="text-base font-semibold">
-                            Torre {torreSelec} · Apto {torreSelec}{aptoSelec}
+                            Torre {torreSelec} · Apto {aptoSelec}
                         </DialogTitle>
                         {!isAdmin && <p className="text-xs text-gray-400 flex items-center gap-1 mt-1"><Eye size={11} /> Solo lectura</p>}
                     </DialogHeader>

@@ -101,7 +101,7 @@ export function Sidebar() {
             <p className="text-xs text-white/40 capitalize mt-0.5">{perfil?.rol || ''}</p>
           </div>
         </div>
-        <button onClick={() => logout()}
+        <button onClick={async () => { await logout() }}
           className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium
                      text-white/50 hover:text-white hover:bg-white/10 transition-all duration-150">
           <LogOut size={16} />
