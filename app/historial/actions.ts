@@ -36,16 +36,22 @@ export async function getHistorial(filtros: FiltrosHistorial) {
     if (!registros?.length) return []
 
     // Traer nombres de vigilantes por separado
-    const ids = [...new Set(registros.map(r => r.registrado_por).filter(Boolean))]
+    const ids = [...new Set([
+        ...registros.map(r => r.registrado_por),
+        ...registros.map(r => r.vigilante_entrada_id),
+        ...registros.map(r => r.vigilante_salida_id),
+    ].filter(Boolean))]
     let vigMap: Record<string, string> = {}
     if (ids.length) {
-        const { data: perfiles } = await supabase.from('perfiles').select('id, nombre').in('id', ids)
-        if (perfiles) vigMap = Object.fromEntries(perfiles.map(p => [p.id, p.nombre]))
+        const { data: vigs } = await supabase.from('vigilantes').select('id, nombre').in('id', ids)
+        if (vigs) vigMap = Object.fromEntries(vigs.map(v => [v.id, v.nombre]))
     }
 
     return registros.map(r => ({
         ...r,
-        vigilante_nombre: r.registrado_por ? vigMap[r.registrado_por] || '—' : '—'
+        vigilante_nombre: r.registrado_por ? vigMap[r.registrado_por] || '—' : '—',
+        vigilante_entrada_nombre: r.vigilante_entrada_id ? vigMap[r.vigilante_entrada_id] || '—' : null,
+        vigilante_salida_nombre: r.vigilante_salida_id ? vigMap[r.vigilante_salida_id] || '—' : null,
     }))
 }
 
@@ -53,6 +59,6 @@ export async function getVigilantesHistorial() {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return []
-    const { data } = await supabase.from('perfiles').select('id, nombre').order('nombre')
+    const { data } = await supabase.from('vigilantes').select('id, nombre').eq('activo', true).order('nombre')
     return data || []
 }

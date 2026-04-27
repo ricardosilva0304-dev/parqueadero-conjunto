@@ -30,7 +30,7 @@ export async function registrarVisitante(formData: any) {
   if (!user) throw new Error('No autenticado')
 
   const payload: any = {
-    placa: formData.placa,
+    placa: (formData.placa as string)?.toUpperCase().trim(),
     tipo_vehiculo: formData.tipo_vehiculo?.toLowerCase(),
     visita_a: formData.visita_a || null,
     celular: formData.celular || null,

@@ -1,14 +1,7 @@
 'use server'
 
-import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
-
-// Cliente admin para operaciones sobre perfiles que RLS bloquearía
-const supabaseAdmin = createAdminClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-)
 
 async function verificarAdmin() {
     const supabase = await createClient()
@@ -58,19 +51,18 @@ export async function crearVigilante(formData: FormData) {
     if (!cedula || !/^\d{5,12}$/.test(cedula)) throw new Error('Cédula inválida')
     if (!nombre || nombre.length < 3) throw new Error('Nombre inválido')
 
-    // Usar admin para saltarse RLS en perfiles
-    const { error } = await supabaseAdmin.from('perfiles').insert({
-        cedula,
-        nombre,
-        rol: 'vigilante'
-    })
+    // Insertar en tabla vigilantes (independiente de auth.users)
+    const { error } = await supabase.from('vigilantes').insert({ cedula, nombre })
 
-    if (error) throw new Error(error.message)
+    if (error) {
+        if (error.code === '23505') throw new Error('Ya existe un vigilante con esa cédula')
+        throw new Error(error.message)
+    }
 
     await supabase.from('audit_log').insert({
         usuario_id: user.id,
         accion: 'crear_vigilante',
-        tabla: 'perfiles',
+        tabla: 'vigilantes',
         detalle: { cedula, nombre }
     })
 
@@ -86,18 +78,20 @@ export async function editarVigilante(vigilanteId: string, formData: FormData) {
     if (!nombre || nombre.length < 3) throw new Error('Nombre inválido')
     if (!cedula || !/^\d{5,12}$/.test(cedula)) throw new Error('Cédula inválida')
 
-    // Usar admin para saltarse RLS en perfiles
-    const { error } = await supabaseAdmin
-        .from('perfiles')
+    const { error } = await supabase
+        .from('vigilantes')
         .update({ nombre, cedula })
         .eq('id', vigilanteId)
 
-    if (error) throw new Error(error.message)
+    if (error) {
+        if (error.code === '23505') throw new Error('Ya existe un vigilante con esa cédula')
+        throw new Error(error.message)
+    }
 
     await supabase.from('audit_log').insert({
         usuario_id: user.id,
         accion: 'editar_vigilante',
-        tabla: 'perfiles',
+        tabla: 'vigilantes',
         registro_id: vigilanteId,
         detalle: { nombre, cedula }
     })
@@ -108,9 +102,8 @@ export async function editarVigilante(vigilanteId: string, formData: FormData) {
 export async function eliminarVigilante(vigilanteId: string) {
     const { supabase, user } = await verificarAdmin()
 
-    // Usar admin para saltarse RLS en perfiles
-    const { error } = await supabaseAdmin
-        .from('perfiles')
+    const { error } = await supabase
+        .from('vigilantes')
         .delete()
         .eq('id', vigilanteId)
 
@@ -119,7 +112,7 @@ export async function eliminarVigilante(vigilanteId: string) {
     await supabase.from('audit_log').insert({
         usuario_id: user.id,
         accion: 'eliminar_vigilante',
-        tabla: 'perfiles',
+        tabla: 'vigilantes',
         registro_id: vigilanteId,
     })
 

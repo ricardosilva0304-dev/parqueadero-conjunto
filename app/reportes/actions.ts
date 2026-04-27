@@ -18,9 +18,9 @@ export async function getVigilantes() {
     if (!user) return []
 
     const { data } = await supabase
-        .from('perfiles')
+        .from('vigilantes')
         .select('id, nombre')
-        .eq('rol', 'vigilante')
+        .eq('activo', true)
         .order('nombre')
 
     return data || []
@@ -63,7 +63,7 @@ export async function getReporteData(filtros: FiltrosReporte) {
     let vigilantesMap: Record<string, string> = {}
     if (vigilanteIds.length > 0) {
         const { data: perfilesData } = await supabase
-            .from('perfiles').select('id, nombre').in('id', vigilanteIds)
+            .from('vigilantes').select('id, nombre').in('id', vigilanteIds)
         if (perfilesData)
             vigilantesMap = Object.fromEntries(perfilesData.map(p => [p.id, p.nombre]))
     }

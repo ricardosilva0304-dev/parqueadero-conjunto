@@ -6,9 +6,9 @@ export function createClient() {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
       auth: {
-        // Usar sessionStorage en vez de localStorage:
-        // la sesión se borra al cerrar la pestaña o el navegador
-        storage: typeof window !== 'undefined' ? window.sessionStorage : undefined,
+        // localStorage: la sesión persiste entre pestañas y al reabrir el navegador.
+        // El vigilante puede abrir historial en otra pestaña sin perder la sesión.
+        // Para forzar logout al cerrar el navegador, usa sessionStorage en su lugar.
         persistSession: true,
         autoRefreshToken: true,
       }

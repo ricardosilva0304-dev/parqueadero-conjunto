@@ -51,9 +51,9 @@ export default function DashboardPage() {
 
       // Cargar vigilantes una sola vez (no cambian con frecuencia)
       const { data: vigs } = await supabase
-        .from('perfiles')
+        .from('vigilantes')
         .select('id, nombre')
-        .eq('rol', 'vigilante')
+        .eq('activo', true)
         .order('nombre')
       if (vigs) setVigilantes(vigs)
 
@@ -74,9 +74,9 @@ export default function DashboardPage() {
 
     // Tiempo real — vigilantes (por si el admin crea/elimina uno)
     const chVigs = supabase.channel('dashboard_vigs')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'perfiles' }, async () => {
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'vigilantes' }, async () => {
         const { data } = await supabase
-          .from('perfiles').select('id, nombre').eq('rol', 'vigilante').order('nombre')
+          .from('vigilantes').select('id, nombre').eq('activo', true).order('nombre')
         if (data) setVigilantes(data)
       })
       .subscribe()

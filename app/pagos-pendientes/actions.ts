@@ -33,7 +33,7 @@ export async function getPagosPendientes() {
     ].filter(Boolean))]
     let vigilantesMap: Record<string, string> = {}
     if (ids.length > 0) {
-        const { data: perfiles } = await supabase.from('perfiles').select('id, nombre').in('id', ids)
+        const { data: perfiles } = await supabase.from('vigilantes').select('id, nombre').in('id', ids)
         if (perfiles) vigilantesMap = Object.fromEntries(perfiles.map(p => [p.id, p.nombre]))
     }
 

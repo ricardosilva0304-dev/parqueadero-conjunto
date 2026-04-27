@@ -11,6 +11,7 @@ const inputClass = `w-full px-3 py-3 text-sm rounded-lg border border-gray-200
   focus:outline-none focus:border-gray-400 bg-white text-gray-900 transition-colors`
 const labelClass = "block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5"
 
+// Ahora apunta a la tabla vigilantes, no a perfiles
 type Vigilante = { id: string; nombre: string; cedula: string; created_at: string }
 type Config = { tarifa_carro: number; tarifa_moto: number }
 
@@ -27,7 +28,8 @@ export default function ConfiguracionPage() {
     const cargarDatos = async () => {
         const [{ data: cfg }, { data: vigs }] = await Promise.all([
             supabase.from('configuracion').select('*').single(),
-            supabase.from('perfiles').select('*').eq('rol', 'vigilante').order('created_at', { ascending: false })
+            // ← Cambio clave: ahora lee de la tabla 'vigilantes'
+            supabase.from('vigilantes').select('*').order('created_at', { ascending: false })
         ])
         if (cfg) setConfig(cfg)
         if (vigs) setVigilantes(vigs)
@@ -156,7 +158,6 @@ export default function ConfiguracionPage() {
                                         <p className="text-xs text-gray-300 hidden sm:block shrink-0">
                                             {new Date(v.created_at).toLocaleDateString('es-CO')}
                                         </p>
-                                        {/* Acciones */}
                                         <div className="flex items-center gap-1 shrink-0">
                                             <button onClick={() => { setEditando(v); setError('') }}
                                                 className="p-2 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-50 transition-colors"
