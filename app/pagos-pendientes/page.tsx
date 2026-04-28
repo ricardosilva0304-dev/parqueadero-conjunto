@@ -243,4 +243,4 @@ export default function PagosPendientesPage() {
             </div>
         </div>
     )
-}
+} 
