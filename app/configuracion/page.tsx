@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { TopBar } from '@/components/top-bar'
 import { createClient } from '@/lib/supabase/client'
 import { guardarTarifas, crearVigilante, editarVigilante, eliminarVigilante } from './actions'
 import { Sidebar } from '@/components/sidebar'
@@ -99,7 +100,7 @@ export default function ConfiguracionPage() {
         <div className="app-layout">
             <Sidebar />
             <div className="main-content">
-                <div className="topbar" />
+                <TopBar titulo="Configuración" />
                 <main className="p-3 sm:p-5 lg:p-8 space-y-4 sm:space-y-6 fade-in">
 
                     <div>

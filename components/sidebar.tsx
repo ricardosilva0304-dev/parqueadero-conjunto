@@ -61,14 +61,15 @@ export function Sidebar() {
 
   const NavContent = () => (
     <>
-      <div className="px-6 py-6 border-b border-white/10">
+      <div className="px-5 py-5 border-b border-white/10">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center shrink-0">
             <Car size={16} className="text-black" />
           </div>
-          <span className="font-bold text-white text-base tracking-tight">
-            Parqueadero<span className="text-white/50">Pro</span>
-          </span>
+          <div className="min-w-0">
+            <p className="font-bold text-white text-xs leading-tight">Agrupación Residencial</p>
+            <p className="font-bold text-white/70 text-xs leading-tight truncate">El Parque de las Flores</p>
+          </div>
         </div>
       </div>
 
@@ -115,10 +116,13 @@ export function Sidebar() {
     <>
       <header className="topbar justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-7 h-7 bg-white rounded-md flex items-center justify-center">
+          <div className="w-7 h-7 bg-white rounded-md flex items-center justify-center shrink-0">
             <Car size={14} className="text-black" />
           </div>
-          <span className="font-bold text-white text-sm">ParqueaderoPro</span>
+          <div className="min-w-0">
+            <p className="font-bold text-white text-xs leading-tight">Agrupación Residencial</p>
+            <p className="font-bold text-white/60 text-[10px] leading-tight truncate">El Parque de las Flores</p>
+          </div>
         </div>
         <button onClick={() => setOpen(true)} className="p-2 text-white/70 hover:text-white" aria-label="Abrir menú">
           <Menu size={22} />

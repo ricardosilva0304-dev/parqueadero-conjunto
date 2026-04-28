@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { TopBar } from '@/components/top-bar'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { Sidebar } from '@/components/sidebar'
@@ -111,7 +112,7 @@ export default function DashboardPage() {
     <div className="app-layout">
       <Sidebar />
       <div className="main-content">
-        <div className="topbar" />
+        <TopBar titulo="Dashboard" />
 
         <main className="w-full p-4 sm:p-6 lg:p-8 space-y-5 sm:space-y-6 fade-in">
 

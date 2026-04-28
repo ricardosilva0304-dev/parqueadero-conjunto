@@ -23,8 +23,11 @@ export default async function LoginPage() {
           <div className="w-14 h-14 bg-white rounded-2xl flex items-center justify-center mb-4 shadow-lg">
             <Car size={28} className="text-black" />
           </div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">ParqueaderoPro</h1>
-          <p className="text-white/40 text-sm mt-1">Sistema de gestión de parqueadero</p>
+          <h1 className="text-xl font-bold text-white tracking-tight text-center leading-tight">
+            Agrupación Residencial<br />
+            <span className="text-white/70">El Parque de las Flores</span>
+          </h1>
+          <p className="text-white/40 text-sm mt-2">Sistema de gestión de parqueadero</p>
         </div>
 
         {/* Card de login */}
@@ -36,7 +39,7 @@ export default async function LoginPage() {
         </div>
 
         <p className="text-center text-white/20 text-xs mt-6">
-          © {new Date().getFullYear()} ParqueaderoPro · Uso interno
+          © {new Date().getFullYear()} El Parque de las Flores · Uso interno
         </p>
       </div>
     </div>

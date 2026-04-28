@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useTransition, useEffect } from 'react'
+import { TopBar } from '@/components/top-bar'
 import { getReporteData, getVigilantes, type FiltrosReporte } from './actions'
 import { Sidebar } from '@/components/sidebar'
 import { BarChart3, TrendingUp, Search, Download, Clock, CheckCircle2, Car, SlidersHorizontal, X } from 'lucide-react'
@@ -104,7 +105,7 @@ export default function ReportesPage() {
         <div className="app-layout">
             <Sidebar />
             <div className="main-content">
-                <div className="topbar" />
+                <TopBar titulo="Reportes" />
                 <main className="p-3 sm:p-5 lg:p-8 space-y-4 sm:space-y-5 fade-in">
 
                     {/* Header */}

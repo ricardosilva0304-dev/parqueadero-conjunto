@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
+import { TopBar } from '@/components/top-bar'
 import { useReactToPrint } from 'react-to-print'
 import { createClient } from '@/lib/supabase/client'
 import { finalizarSalida, getVigilantes } from './actions'
@@ -248,7 +249,7 @@ export default function VisitantesPage() {
       <div className="app-layout">
         <Sidebar />
         <div className="main-content">
-          <div className="topbar" />
+          <TopBar titulo="Visitantes" />
 
           <div className="flex h-[calc(100dvh-var(--topbar-h))] overflow-hidden">
 

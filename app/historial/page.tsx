@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useTransition, useRef, useCallback } from 'react'
+import { TopBar } from '@/components/top-bar'
 import { useReactToPrint } from 'react-to-print'
 import { getHistorial, getVigilantesHistorial, type FiltrosHistorial } from './actions'
 import { Sidebar } from '@/components/sidebar'
@@ -130,7 +131,7 @@ export default function HistorialPage() {
             <div className="app-layout">
                 <Sidebar />
                 <div className="main-content">
-                    <div className="topbar" />
+                    <TopBar titulo="Historial" />
                     <main className="p-3 sm:p-5 lg:p-8 space-y-4 sm:space-y-5 fade-in">
 
                         {/* Header */}

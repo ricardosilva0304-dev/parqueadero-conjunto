@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useTransition } from 'react'
+import { TopBar } from '@/components/top-bar'
 import { getPagosPendientes, marcarComoPagado } from './actions'
 import { Sidebar } from '@/components/sidebar'
 import { AlertCircle, CheckCircle2, Clock, Car, TrendingUp, RefreshCw } from 'lucide-react'
@@ -62,7 +63,7 @@ export default function PagosPendientesPage() {
         <div className="app-layout">
             <Sidebar />
             <div className="main-content">
-                <div className="topbar" />
+                <TopBar titulo="Pagos pendientes" />
                 <main className="p-3 sm:p-5 lg:p-8 space-y-4 sm:space-y-5 fade-in">
 
                     {/* Header */}

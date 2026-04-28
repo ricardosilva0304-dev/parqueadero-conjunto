@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useTransition } from 'react'
+import { TopBar } from '@/components/top-bar'
 import { createClient } from '@/lib/supabase/client'
 import { guardarVehiculo, eliminarVehiculo, getVehiculos, type VehiculoPayload } from './actions'
 import { Sidebar } from '@/components/sidebar'
@@ -179,7 +180,7 @@ export default function VehiculosPage() {
         <div className="app-layout">
             <Sidebar />
             <div className="main-content">
-                <div className="topbar" />
+                <TopBar titulo="Vehículos de residentes" />
                 <main className="p-3 sm:p-5 lg:p-8 space-y-4 sm:space-y-5 fade-in">
 
                     {/* Header */}
