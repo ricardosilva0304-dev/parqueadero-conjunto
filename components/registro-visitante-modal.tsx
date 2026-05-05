@@ -1,10 +1,9 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { getNextReceiptNumber, registrarVisitante, getVigilantes } from '@/app/visitantes/actions'
 import { createClient } from '@/lib/supabase/client'
-import { Plus, Search, User, X } from 'lucide-react'
+import { Plus, Search, User, X, Car, Bike } from 'lucide-react'
 
 const inputClass = `w-full px-3 py-2.5 text-sm rounded-lg border border-gray-200
   focus:outline-none focus:border-gray-400 bg-white placeholder:text-gray-300 text-gray-900 transition-colors`
@@ -29,6 +28,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
   const [errorBusqueda, setErrorBusqueda] = useState('')
   const [vigilantes, setVigilantes] = useState<{ id: string; nombre: string }[]>([])
   const [vigilanteId, setVigilanteId] = useState('')
+  const [tipoVehiculo, setTipoVehiculo] = useState<'carro' | 'moto'>('carro')
   const busquedaRef = useRef<HTMLInputElement>(null)
   const supabase = createClient()
 
@@ -40,6 +40,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
       setPropietario(null)
       setErrorBusqueda('')
       setVigilanteId('')
+      setTipoVehiculo('carro')
       setTimeout(() => busquedaRef.current?.focus(), 100)
     }
   }, [open])
@@ -178,22 +179,38 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
           </div>
 
           {/* PLACA Y TIPO */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-4">
             <div>
               <label className={labelClass}>Placa <span className="text-red-400">*</span></label>
               <input name="placa" placeholder="ABC-123" required className={`${inputClass} uppercase`} />
             </div>
             <div>
-              <label className={labelClass}>Tipo</label>
-              <Select name="tipo_vehiculo" defaultValue="carro">
-                <SelectTrigger className="border-gray-200 text-sm h-10 rounded-lg focus:ring-0">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="carro">Carro</SelectItem>
-                  <SelectItem value="moto">Moto</SelectItem>
-                </SelectContent>
-              </Select>
+              <label className={labelClass}>Tipo <span className="text-red-400">*</span></label>
+              <input type="hidden" name="tipo_vehiculo" value={tipoVehiculo} />
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setTipoVehiculo('carro')}
+                  className={`flex flex-col items-center justify-center gap-2 py-4 rounded-xl border-2 font-semibold text-sm transition-all
+                    ${tipoVehiculo === 'carro'
+                      ? 'border-gray-900 bg-gray-900 text-white shadow-md scale-[1.02]'
+                      : 'border-gray-200 bg-white text-gray-400 hover:border-gray-300 hover:text-gray-600'}`}
+                >
+                  <Car size={28} />
+                  <span className="text-base">Carro</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTipoVehiculo('moto')}
+                  className={`flex flex-col items-center justify-center gap-2 py-4 rounded-xl border-2 font-semibold text-sm transition-all
+                    ${tipoVehiculo === 'moto'
+                      ? 'border-gray-900 bg-gray-900 text-white shadow-md scale-[1.02]'
+                      : 'border-gray-200 bg-white text-gray-400 hover:border-gray-300 hover:text-gray-600'}`}
+                >
+                  <Bike size={28} />
+                  <span className="text-base">Moto</span>
+                </button>
+              </div>
             </div>
           </div>
 

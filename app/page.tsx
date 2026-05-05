@@ -132,13 +132,6 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* Stats puestos */}
-          <div className="grid grid-cols-3 gap-2 sm:gap-3 lg:gap-4">
-            <StatCard label="Total puestos" value={total} icon={<Car size={16} />} color="text-gray-400" />
-            <StatCard label="Libres" value={libres} icon={<CheckCircle2 size={16} />} color="text-emerald-500" highlight="emerald" />
-            <StatCard label="Ocupados" value={ocupados} icon={<XCircle size={16} />} color="text-red-400" highlight="red" />
-          </div>
-
           {/* Resumen del día */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             {/* Total visitantes */}
@@ -205,27 +198,6 @@ export default function DashboardPage() {
               )}
             </div>
           )}
-
-          {/* Mapa de puestos */}
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-            <div className="flex items-center justify-between px-4 py-3 sm:px-5 sm:py-4 border-b border-gray-50">
-              <h2 className="font-semibold text-gray-900 text-sm sm:text-base">Mapa de puestos</h2>
-              <div className="flex items-center gap-3 text-xs text-gray-400">
-                <span className="flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" /> Libre
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-red-400 shrink-0" /> Ocupado
-                </span>
-              </div>
-            </div>
-            <div className="p-3 sm:p-5 overflow-x-auto [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-thumb]:bg-gray-200 [&::-webkit-scrollbar-thumb]:rounded-full">
-              <div className="min-w-[280px]">
-                <ParkingGrid initialData={parqueaderos} />
-              </div>
-            </div>
-          </div>
-
         </main>
       </div>
     </div>

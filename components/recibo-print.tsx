@@ -39,30 +39,52 @@ export const ReciboPrint = React.forwardRef(({
     <>
       <style>{`
         @media print {
-          @page { size: 80mm auto; margin: 0; }
-          body { margin: 0; }
+          @page {
+            size: 80mm auto;
+            margin: 0;
+          }
+          html, body {
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 80mm !important;
+            height: auto !important;
+            overflow: visible !important;
+          }
+          /* Forzar colores reales — sin esto el fondo negro de la placa no imprime */
+          * {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+            color-adjust: exact !important;
+          }
           .recibo-wrap {
             width: 80mm !important;
+            max-width: 80mm !important;
             margin: 0 !important;
-            padding: 6mm 5mm !important;
-            font-family: 'Courier New', Courier, monospace !important;
-            font-size: 9pt !important;
-            color: #000 !important;
-            background: #fff !important;
+            padding: 5mm 4mm !important;
+            font-size: 11pt !important;
+            line-height: 1.55 !important;
+            page-break-inside: avoid;
+            overflow: visible !important;
           }
+          .recibo-placa-label { font-size: 9pt !important; }
+          .recibo-placa-value { font-size: 34pt !important; }
+          .recibo-total-label { font-size: 10pt !important; }
+          .recibo-total-value { font-size: 36pt !important; }
+          .recibo-vigilante-box { font-size: 9pt !important; }
         }
+
         .recibo-wrap {
           width: 302px;
           margin: 0 auto;
           padding: 20px 18px;
           font-family: 'Courier New', Courier, monospace;
-          font-size: 10px;
+          font-size: 13px;
           color: #000;
           background: #fff;
-          line-height: 1.45;
+          line-height: 1.55;
         }
-        .recibo-hr-dashed { border: none; border-top: 1px dashed #000; margin: 8px 0; }
-        .recibo-hr-solid  { border: none; border-top: 1px solid  #000; margin: 8px 0; }
+        .recibo-hr-dashed { border: none; border-top: 1px dashed #000; margin: 9px 0; }
+        .recibo-hr-solid  { border: none; border-top: 1px solid  #000; margin: 9px 0; }
         .recibo-center { text-align: center; }
         .recibo-bold   { font-weight: 700; }
         .recibo-row {
@@ -74,42 +96,44 @@ export const ReciboPrint = React.forwardRef(({
         .recibo-row span:last-child {
           text-align: right;
           flex-shrink: 0;
-          max-width: 58%;
+          max-width: 60%;
           word-break: break-word;
         }
         .recibo-placa-box {
-          background: #000;
-          color: #fff;
+          background: #000 !important;
+          color: #fff !important;
           text-align: center;
-          padding: 8px 4px 6px;
-          margin: 8px 0;
+          padding: 10px 4px 8px;
+          margin: 10px 0;
           border-radius: 2px;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
         }
         .recibo-placa-label {
-          font-size: 7px;
+          font-size: 9px;
           letter-spacing: 2px;
           text-transform: uppercase;
-          opacity: 0.7;
+          opacity: 0.75;
           display: block;
-          margin-bottom: 2px;
+          margin-bottom: 3px;
         }
         .recibo-placa-value {
-          font-size: 28px;
+          font-size: 34px;
           font-weight: 900;
-          letter-spacing: 4px;
+          letter-spacing: 5px;
           line-height: 1;
           display: block;
         }
         .recibo-total-label {
-          font-size: 8px;
+          font-size: 10px;
           letter-spacing: 2px;
           text-transform: uppercase;
           text-align: center;
-          margin-top: 10px;
-          margin-bottom: 2px;
+          margin-top: 12px;
+          margin-bottom: 3px;
         }
         .recibo-total-value {
-          font-size: 30px;
+          font-size: 34px;
           font-weight: 900;
           text-align: center;
           line-height: 1;
@@ -117,8 +141,8 @@ export const ReciboPrint = React.forwardRef(({
         }
         .recibo-pendiente-box {
           border: 1.5px solid #000;
-          padding: 5px 6px;
-          margin: 8px 0;
+          padding: 6px 8px;
+          margin: 10px 0;
           text-align: center;
         }
         .recibo-logo-area {
@@ -136,11 +160,13 @@ export const ReciboPrint = React.forwardRef(({
           object-fit: contain;
         }
         .recibo-vigilante-box {
-          background: #f5f5f5;
-          border: 1px dashed #ccc;
-          padding: 5px 6px;
-          margin: 6px 0;
-          font-size: 8px;
+          background: #f0f0f0 !important;
+          border: 1px dashed #aaa;
+          padding: 6px 8px;
+          margin: 8px 0;
+          font-size: 11px;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
         }
       `}</style>
 
@@ -150,30 +176,30 @@ export const ReciboPrint = React.forwardRef(({
 
         {/* ENCABEZADO */}
         <div className="recibo-center">
-          <div className="recibo-bold" style={{ fontSize: '10px', letterSpacing: '0.5px', textTransform: 'uppercase' }}>
+          <div className="recibo-bold" style={{ fontSize: '12px', letterSpacing: '0.5px', textTransform: 'uppercase' }}>
             Agrupación Residencial
           </div>
-          <div className="recibo-bold" style={{ fontSize: '11px', letterSpacing: '0.3px', textTransform: 'uppercase' }}>
+          <div className="recibo-bold" style={{ fontSize: '13px', letterSpacing: '0.3px', textTransform: 'uppercase' }}>
             El Parque de las Flores
           </div>
-          <div style={{ fontSize: '8px', marginTop: '3px' }}>NIT 832.011.421-3</div>
-          <div style={{ fontSize: '8px' }}>Diagonal 9 # 4B - 90 Soacha, Cundinamarca</div>
-          <div style={{ fontSize: '8px' }}>cr.parquedelasflores@gmail.com</div>
+          <div style={{ fontSize: '11px', marginTop: '3px' }}>NIT 832.011.421-3</div>
+          <div style={{ fontSize: '11px' }}>Diagonal 9 # 4B - 90 Soacha, Cundinamarca</div>
+          <div style={{ fontSize: '11px' }}>cr.parquedelasflores@gmail.com</div>
         </div>
 
         <hr className="recibo-hr-dashed" />
 
-        <div className="recibo-center recibo-bold" style={{ fontSize: '9px', letterSpacing: '1.5px', textTransform: 'uppercase' }}>
+        <div className="recibo-center recibo-bold" style={{ fontSize: '11px', letterSpacing: '1.5px', textTransform: 'uppercase' }}>
           Recibo de Parqueadero
         </div>
-        <div style={{ fontSize: '8px', color: '#444', textAlign: 'center', marginBottom: '4px' }}>
+        <div style={{ fontSize: '11px', color: '#444', textAlign: 'center', marginBottom: '4px' }}>
           Visitante
         </div>
 
         <hr className="recibo-hr-dashed" />
 
         {/* NÚMERO RECIBO */}
-        <div className="recibo-row recibo-bold" style={{ fontSize: '10px', marginBottom: '2px' }}>
+        <div className="recibo-row recibo-bold" style={{ fontSize: '13px', marginBottom: '2px' }}>
           <span>No. RECIBO</span>
           <span>#{data.numero_recibo}</span>
         </div>
@@ -235,8 +261,8 @@ export const ReciboPrint = React.forwardRef(({
         ) : (
           <>
             <div className="recibo-total-label">Total a pagar</div>
-            <div className="recibo-total-value" style={{ fontSize: '20px', letterSpacing: '0' }}>Sin costo</div>
-            <div style={{ fontSize: '7.5px', textAlign: 'center', color: '#555', marginTop: '2px' }}>
+            <div className="recibo-total-value" style={{ fontSize: '22px', letterSpacing: '0' }}>Sin costo</div>
+            <div style={{ fontSize: '10px', textAlign: 'center', color: '#555', marginTop: '2px' }}>
               Primeras 2 horas gratuitas
             </div>
           </>
@@ -245,11 +271,11 @@ export const ReciboPrint = React.forwardRef(({
         {/* PENDIENTE */}
         {esPendiente && (
           <div className="recibo-pendiente-box" style={{ marginTop: '8px' }}>
-            <div className="recibo-bold" style={{ fontSize: '8px', letterSpacing: '1px', textTransform: 'uppercase' }}>
+            <div className="recibo-bold" style={{ fontSize: '11px', letterSpacing: '1px', textTransform: 'uppercase' }}>
               ⚠ Pago pendiente
             </div>
             {data.motivo_pendiente && (
-              <div style={{ fontSize: '7.5px', marginTop: '3px', color: '#333' }}>
+              <div style={{ fontSize: '10px', marginTop: '3px', color: '#333' }}>
                 {data.motivo_pendiente}
               </div>
             )}
@@ -259,7 +285,7 @@ export const ReciboPrint = React.forwardRef(({
         <hr className="recibo-hr-dashed" />
 
         {/* PIE */}
-        <div className="recibo-center" style={{ fontSize: '7.5px', color: '#444', lineHeight: '1.6' }}>
+        <div className="recibo-center" style={{ fontSize: '10px', color: '#444', lineHeight: '1.6' }}>
           <div>¡Gracias por su visita!</div>
           <div>Conserve este recibo para cualquier reclamo.</div>
           <div style={{ marginTop: '4px', color: '#000', fontWeight: 700 }}>{fmt(ahora)}</div>
