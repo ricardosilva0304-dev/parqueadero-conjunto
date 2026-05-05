@@ -263,64 +263,66 @@ export default function HistorialPage() {
                                 {registros.length > 0 && (
                                     <>
                                         {/* ── Tabla desktop ── */}
-                                        <div className="hidden md:block overflow-x-auto">
-                                            <table className="w-full text-sm min-w-[760px]">
+                                        <div className="hidden md:block">
+                                            <table className="w-full text-sm table-fixed">
+                                                <colgroup>
+                                                    <col style={{ width: '7%' }} />   {/* Recibo */}
+                                                    <col style={{ width: '14%' }} />  {/* Placa + tipo */}
+                                                    <col style={{ width: '20%' }} />  {/* Visita a */}
+                                                    <col style={{ width: '18%' }} />  {/* Entrada */}
+                                                    <col style={{ width: '18%' }} />  {/* Salida + dur */}
+                                                    <col style={{ width: '13%' }} />  {/* Cobrado + pago */}
+                                                    <col style={{ width: '7%' }} />   {/* Imprimir */}
+                                                </colgroup>
                                                 <thead>
                                                     <tr className="bg-gray-50 border-b border-gray-100">
-                                                        {['Recibo', 'Placa', 'Tipo', 'Visita a', 'Entrada', 'Salida', 'Duración', 'Cobrado', 'Pago', 'Vigilante', ''].map(h => (
-                                                            <th key={h} className="px-3 lg:px-4 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider whitespace-nowrap">{h}</th>
+                                                        {['Recibo', 'Placa', 'Visita a', 'Entrada', 'Salida', 'Cobrado', ''].map(h => (
+                                                            <th key={h} className="px-3 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider">{h}</th>
                                                         ))}
                                                     </tr>
                                                 </thead>
                                                 <tbody className="divide-y divide-gray-50">
                                                     {registros.map(r => (
-                                                        <tr key={r.id} className="hover:bg-gray-50/60 transition-colors group">
-                                                            <td className="px-3 lg:px-4 py-3 font-mono font-bold text-gray-500 text-xs">
+                                                        <tr key={r.id} className="hover:bg-gray-50/60 transition-colors">
+                                                            {/* Recibo */}
+                                                            <td className="px-3 py-3 font-mono font-bold text-gray-400 text-xs">
                                                                 #{r.numero_recibo}
                                                             </td>
-                                                            <td className="px-3 lg:px-4 py-3 font-black text-gray-900 tracking-wider">
-                                                                {r.placa.toUpperCase()}
+                                                            {/* Placa + tipo */}
+                                                            <td className="px-3 py-3">
+                                                                <p className="font-black text-gray-900 tracking-wider text-sm leading-none">{r.placa.toUpperCase()}</p>
+                                                                <p className="text-xs text-gray-400 capitalize mt-0.5">{r.tipo_vehiculo}</p>
                                                             </td>
-                                                            <td className="px-3 lg:px-4 py-3">
-                                                                <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-gray-100 text-gray-600 capitalize">
-                                                                    {r.tipo_vehiculo}
-                                                                </span>
-                                                            </td>
-                                                            <td className="px-3 lg:px-4 py-3 text-xs text-gray-500 max-w-[120px] truncate">
+                                                            {/* Visita a */}
+                                                            <td className="px-3 py-3 text-xs text-gray-500 truncate">
                                                                 {r.visita_a || '—'}
                                                             </td>
-                                                            <td className="px-3 lg:px-4 py-3 text-xs text-gray-500 whitespace-nowrap">
+                                                            {/* Entrada */}
+                                                            <td className="px-3 py-3 text-xs text-gray-500">
                                                                 {fmt(r.fecha_entrada)}
                                                             </td>
-                                                            <td className="px-3 lg:px-4 py-3 text-xs text-gray-500 whitespace-nowrap">
-                                                                {fmt(r.fecha_salida)}
-                                                            </td>
-                                                            <td className="px-3 lg:px-4 py-3 text-xs text-gray-500 whitespace-nowrap">
-                                                                <span className="flex items-center gap-1">
+                                                            {/* Salida + duración */}
+                                                            <td className="px-3 py-3">
+                                                                <p className="text-xs text-gray-500">{fmt(r.fecha_salida)}</p>
+                                                                <span className="inline-flex items-center gap-1 text-xs text-gray-400 mt-0.5">
                                                                     <Clock size={10} className="text-gray-300" />
                                                                     {duracion(r.fecha_entrada, r.fecha_salida)}
                                                                 </span>
                                                             </td>
-                                                            <td className="px-3 lg:px-4 py-3 text-right whitespace-nowrap">
-                                                                <span className={`text-xs font-bold ${(r.valor_cobrado || 0) > 0 ? 'text-emerald-600' : 'text-gray-300'}`}>
+                                                            {/* Cobrado + estado pago */}
+                                                            <td className="px-3 py-3">
+                                                                <p className={`text-xs font-bold ${(r.valor_cobrado || 0) > 0 ? 'text-emerald-600' : 'text-gray-300'}`}>
                                                                     {(r.valor_cobrado || 0) > 0 ? fmtPesos(r.valor_cobrado) : 'Gratis'}
+                                                                </p>
+                                                                <span className={`inline-flex items-center gap-1 text-xs font-medium mt-0.5
+                                                                    ${r.estado_pago === 'pendiente' ? 'text-amber-600' : 'text-emerald-600'}`}>
+                                                                    {r.estado_pago === 'pendiente'
+                                                                        ? <><AlertCircle size={10} /> Pendiente</>
+                                                                        : <><CheckCircle2 size={10} /> Pagado</>}
                                                                 </span>
                                                             </td>
-                                                            <td className="px-3 lg:px-4 py-3">
-                                                                {(r.estado_pago === 'pendiente') ? (
-                                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">
-                                                                        <AlertCircle size={10} /> Pendiente
-                                                                    </span>
-                                                                ) : (
-                                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 whitespace-nowrap">
-                                                                        <CheckCircle2 size={10} /> Pagado
-                                                                    </span>
-                                                                )}
-                                                            </td>
-                                                            <td className="px-3 lg:px-4 py-3 text-xs text-gray-400 whitespace-nowrap">
-                                                                {r.vigilante_nombre}
-                                                            </td>
-                                                            <td className="px-3 lg:px-4 py-3">
+                                                            {/* Imprimir */}
+                                                            <td className="px-3 py-3 text-center">
                                                                 <ReciboWrapper registro={r} />
                                                             </td>
                                                         </tr>
