@@ -8,7 +8,7 @@ import { Sidebar } from '@/components/sidebar'
 import { ReciboPrint } from '@/components/recibo-print'
 import {
     History, Search, Printer, Clock, CheckCircle2,
-    AlertCircle, SlidersHorizontal, X, Download, ChevronDown, ChevronUp
+    AlertCircle, SlidersHorizontal, X, Download, ChevronDown, ChevronUp, Calendar
 } from 'lucide-react'
 
 // ── Helpers ──────────────────────────────────────────────────
@@ -26,6 +26,21 @@ function duracion(entrada: string, salida: string) {
     const mins = Math.floor((new Date(salida).getTime() - new Date(entrada).getTime()) / 60000)
     if (mins < 60) return `${mins}m`
     return `${Math.floor(mins / 60)}h ${mins % 60 > 0 ? `${mins % 60}m` : ''}`.trim()
+}
+function fmtDiaGrupo(fechaISO: string): string {
+    const fecha = new Date(fechaISO + 'T00:00:00')
+    const hoyDate = new Date(); hoyDate.setHours(0, 0, 0, 0)
+    const ayerDate = new Date(hoyDate); ayerDate.setDate(ayerDate.getDate() - 1)
+    if (fecha.getTime() === hoyDate.getTime()) return 'Hoy'
+    if (fecha.getTime() === ayerDate.getTime()) return 'Ayer'
+    return fecha.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' })
+}
+function fechaLocal(iso: string) {
+    const d = new Date(iso)
+    const y = d.getFullYear()
+    const m = String(d.getMonth() + 1).padStart(2, '0')
+    const day = String(d.getDate()).padStart(2, '0')
+    return `${y}-${m}-${day}`
 }
 
 const inputCls = `w-full px-3 py-2.5 text-sm rounded-lg border border-gray-200
@@ -63,6 +78,174 @@ function ReciboWrapper({ registro }: { registro: Registro }) {
     )
 }
 
+// ── Grupo de un día ───────────────────────────────────────────
+function GrupoDia({ fecha, registros, defaultOpen }: {
+    fecha: string
+    registros: Registro[]
+    defaultOpen: boolean
+}) {
+    const [open, setOpen] = useState(defaultOpen)
+    const [expandido, setExpandido] = useState<string | null>(null)
+
+    const totalDia = registros.reduce((s, r) => s + (r.valor_cobrado || 0), 0)
+    const pendientes = registros.filter(r => r.estado_pago === 'pendiente').length
+
+    return (
+        <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-100 overflow-hidden">
+            {/* Cabecera clickeable */}
+            <button
+                onClick={() => setOpen(v => !v)}
+                className="w-full flex items-center gap-3 px-4 sm:px-5 py-3.5 hover:bg-gray-50/60 transition-colors text-left"
+            >
+                <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center shrink-0">
+                    <Calendar size={14} className="text-gray-500" />
+                </div>
+                <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-gray-900 text-sm capitalize">{fmtDiaGrupo(fecha)}</p>
+                    <div className="flex items-center gap-2 mt-0.5">
+                        <span className="text-xs text-gray-400">{registros.length} registro{registros.length !== 1 ? 's' : ''}</span>
+                        {pendientes > 0 && (
+                            <>
+                                <span className="text-gray-200">·</span>
+                                <span className="text-xs text-amber-500 font-medium">{pendientes} pendiente{pendientes !== 1 ? 's' : ''}</span>
+                            </>
+                        )}
+                    </div>
+                </div>
+                <div className="text-right shrink-0 mr-1">
+                    <p className="text-sm font-bold text-emerald-600">{fmtPesos(totalDia)}</p>
+                </div>
+                <div className="text-gray-400 shrink-0">
+                    {open ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                </div>
+            </button>
+
+            {/* Contenido */}
+            {open && (
+                <>
+                    {/* Tabla desktop */}
+                    <div className="hidden md:block border-t border-gray-100">
+                        <table className="w-full text-sm table-fixed">
+                            <colgroup>
+                                <col style={{ width: '7%' }} />
+                                <col style={{ width: '13%' }} />
+                                <col style={{ width: '20%' }} />
+                                <col style={{ width: '18%' }} />
+                                <col style={{ width: '18%' }} />
+                                <col style={{ width: '17%' }} />
+                                <col style={{ width: '7%' }} />
+                            </colgroup>
+                            <thead>
+                                <tr className="bg-gray-50 border-b border-gray-100">
+                                    {['Recibo', 'Placa', 'Visita a', 'Entrada', 'Salida', 'Cobrado', ''].map(h => (
+                                        <th key={h} className="px-3 py-2.5 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider">{h}</th>
+                                    ))}
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-gray-50">
+                                {registros.map(r => (
+                                    <tr key={r.id} className="hover:bg-gray-50/60 transition-colors">
+                                        <td className="px-3 py-3 font-mono font-bold text-gray-400 text-xs">#{r.numero_recibo}</td>
+                                        <td className="px-3 py-3">
+                                            <p className="font-black text-gray-900 tracking-wider text-sm leading-none">{r.placa.toUpperCase()}</p>
+                                            <p className="text-xs text-gray-400 capitalize mt-0.5">{r.tipo_vehiculo}</p>
+                                        </td>
+                                        <td className="px-3 py-3 text-xs text-gray-500 truncate">{r.visita_a || '—'}</td>
+                                        <td className="px-3 py-3 text-xs text-gray-500">{fmt(r.fecha_entrada)}</td>
+                                        <td className="px-3 py-3">
+                                            <p className="text-xs text-gray-500">{fmt(r.fecha_salida)}</p>
+                                            <span className="inline-flex items-center gap-1 text-xs text-gray-400 mt-0.5">
+                                                <Clock size={10} className="text-gray-300" />
+                                                {duracion(r.fecha_entrada, r.fecha_salida)}
+                                            </span>
+                                        </td>
+                                        <td className="px-3 py-3">
+                                            <p className={`text-xs font-bold ${(r.valor_cobrado || 0) > 0 ? 'text-emerald-600' : 'text-gray-300'}`}>
+                                                {(r.valor_cobrado || 0) > 0 ? fmtPesos(r.valor_cobrado) : 'Gratis'}
+                                            </p>
+                                            <span className={`inline-flex items-center gap-1 text-xs font-medium mt-0.5
+                                                ${r.estado_pago === 'pendiente' ? 'text-amber-600' : 'text-emerald-600'}`}>
+                                                {r.estado_pago === 'pendiente'
+                                                    ? <><AlertCircle size={10} /> Pendiente</>
+                                                    : <><CheckCircle2 size={10} /> Pagado</>}
+                                            </span>
+                                        </td>
+                                        <td className="px-3 py-3 text-center"><ReciboWrapper registro={r} /></td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {/* Cards móvil */}
+                    <div className="md:hidden divide-y divide-gray-50 border-t border-gray-100">
+                        {registros.map(r => (
+                            <div key={r.id}>
+                                <button
+                                    onClick={() => setExpandido(expandido === r.id ? null : r.id)}
+                                    className="w-full text-left px-4 py-3.5 flex items-center gap-3 active:bg-gray-50 transition-colors"
+                                >
+                                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0
+                                        ${r.estado_pago === 'pendiente' ? 'bg-amber-50' : 'bg-emerald-50'}`}>
+                                        {r.estado_pago === 'pendiente'
+                                            ? <AlertCircle size={15} className="text-amber-500" />
+                                            : <CheckCircle2 size={15} className="text-emerald-500" />}
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                        <div className="flex items-center gap-2">
+                                            <span className="font-black text-gray-900 tracking-wider text-sm">{r.placa.toUpperCase()}</span>
+                                            <span className="font-mono text-xs text-gray-400">#{r.numero_recibo}</span>
+                                        </div>
+                                        <div className="flex items-center gap-2 mt-0.5 text-xs text-gray-400">
+                                            <span className="capitalize">{r.tipo_vehiculo}</span>
+                                            <span className="text-gray-300">·</span>
+                                            <span>{fmt(r.fecha_salida)}</span>
+                                        </div>
+                                    </div>
+                                    <div className="text-right shrink-0">
+                                        <p className={`text-sm font-bold ${(r.valor_cobrado || 0) > 0 ? 'text-emerald-600' : 'text-gray-300'}`}>
+                                            {(r.valor_cobrado || 0) > 0 ? fmtPesos(r.valor_cobrado) : 'Gratis'}
+                                        </p>
+                                        {expandido === r.id
+                                            ? <ChevronUp size={13} className="text-gray-400 ml-auto mt-0.5" />
+                                            : <ChevronDown size={13} className="text-gray-400 ml-auto mt-0.5" />}
+                                    </div>
+                                </button>
+                                {expandido === r.id && (
+                                    <div className="px-4 pb-4 space-y-3 bg-gray-50/50 border-t border-gray-50">
+                                        <div className="grid grid-cols-2 gap-2 pt-3">
+                                            {[
+                                                { label: 'Visita a', value: r.visita_a || '—' },
+                                                { label: 'Duración', value: duracion(r.fecha_entrada, r.fecha_salida) },
+                                                { label: 'Entrada', value: fmt(r.fecha_entrada) },
+                                                { label: 'Salida', value: fmt(r.fecha_salida) },
+                                                { label: 'Vigilante', value: r.vigilante_nombre },
+                                                { label: 'Estado pago', value: r.estado_pago === 'pendiente' ? 'Pendiente' : 'Pagado' },
+                                            ].map(({ label, value }) => (
+                                                <div key={label} className="bg-white rounded-xl border border-gray-100 p-3">
+                                                    <p className="text-xs text-gray-400 mb-0.5">{label}</p>
+                                                    <p className="text-xs font-semibold text-gray-800 truncate">{value}</p>
+                                                </div>
+                                            ))}
+                                        </div>
+                                        {r.motivo_pendiente && (
+                                            <div className="flex items-start gap-2 px-3 py-2.5 rounded-xl bg-amber-50 border border-amber-100">
+                                                <AlertCircle size={13} className="text-amber-500 mt-0.5 shrink-0" />
+                                                <p className="text-xs text-amber-700">{r.motivo_pendiente}</p>
+                                            </div>
+                                        )}
+                                        <ReciboWrapper registro={r} />
+                                    </div>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                </>
+            )}
+        </div>
+    )
+}
+
 // ══════════════════════════════════════════════════════════════
 export default function HistorialPage() {
     const [registros, setRegistros] = useState<Registro[]>([])
@@ -70,7 +253,6 @@ export default function HistorialPage() {
     const [isPending, startTransition] = useTransition()
     const [buscado, setBuscado] = useState(false)
     const [filtrosOpen, setFiltrosOpen] = useState(true)
-    const [expandido, setExpandido] = useState<string | null>(null)
 
     const [filtros, setFiltros] = useState<FiltrosHistorial>({
         desde: primerDiaMes(),
@@ -81,7 +263,6 @@ export default function HistorialPage() {
         vigilante_id: 'todos',
     })
 
-    // Cargar vigilantes y hacer búsqueda inicial
     useEffect(() => {
         getVigilantesHistorial().then(d => setVigilantes(d))
         buscar()
@@ -112,7 +293,18 @@ export default function HistorialPage() {
         a.click()
     }
 
-    // Resumen
+    // Agrupar por fecha local, más reciente primero
+    const mapaFechas: Record<string, Registro[]> = {}
+    for (const r of registros) {
+        const key = fechaLocal(r.fecha_salida || r.fecha_entrada)
+        if (!mapaFechas[key]) mapaFechas[key] = []
+        mapaFechas[key].push(r)
+    }
+    const grupos = Object.keys(mapaFechas)
+        .sort((a, b) => b.localeCompare(a))
+        .map(fecha => ({ fecha, registros: mapaFechas[fecha] }))
+
+    const hoyKey = hoy()
     const totalCobrado = registros.reduce((s, r) => s + (r.valor_cobrado || 0), 0)
     const countPendiente = registros.filter(r => r.estado_pago === 'pendiente').length
     const countPagado = registros.filter(r => r.estado_pago !== 'pendiente').length
@@ -142,7 +334,7 @@ export default function HistorialPage() {
                                     Historial de recibos
                                 </h1>
                                 <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
-                                    Todos los registros finalizados · reimprimibles
+                                    Registros finalizados agrupados por día
                                 </p>
                             </div>
                             <div className="flex gap-2">
@@ -248,173 +440,32 @@ export default function HistorialPage() {
                             </div>
                         )}
 
-                        {/* Tabla / Lista */}
+                        {/* Grupos por día */}
                         {buscado && (
-                            <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-100 overflow-hidden">
-                                <div className="px-4 sm:px-5 py-3.5 border-b border-gray-100 flex items-center justify-between">
-                                    <p className="text-sm font-semibold text-gray-700">
-                                        {registros.length === 0
-                                            ? 'Sin resultados'
-                                            : `${registros.length} registro${registros.length !== 1 ? 's' : ''}`}
-                                    </p>
-                                    {isPending && <span className="text-xs text-gray-400 animate-pulse">Actualizando…</span>}
-                                </div>
-
-                                {registros.length > 0 && (
-                                    <>
-                                        {/* ── Tabla desktop ── */}
-                                        <div className="hidden md:block">
-                                            <table className="w-full text-sm table-fixed">
-                                                <colgroup>
-                                                    <col style={{ width: '7%' }} />   {/* Recibo */}
-                                                    <col style={{ width: '14%' }} />  {/* Placa + tipo */}
-                                                    <col style={{ width: '20%' }} />  {/* Visita a */}
-                                                    <col style={{ width: '18%' }} />  {/* Entrada */}
-                                                    <col style={{ width: '18%' }} />  {/* Salida + dur */}
-                                                    <col style={{ width: '13%' }} />  {/* Cobrado + pago */}
-                                                    <col style={{ width: '7%' }} />   {/* Imprimir */}
-                                                </colgroup>
-                                                <thead>
-                                                    <tr className="bg-gray-50 border-b border-gray-100">
-                                                        {['Recibo', 'Placa', 'Visita a', 'Entrada', 'Salida', 'Cobrado', ''].map(h => (
-                                                            <th key={h} className="px-3 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider">{h}</th>
-                                                        ))}
-                                                    </tr>
-                                                </thead>
-                                                <tbody className="divide-y divide-gray-50">
-                                                    {registros.map(r => (
-                                                        <tr key={r.id} className="hover:bg-gray-50/60 transition-colors">
-                                                            {/* Recibo */}
-                                                            <td className="px-3 py-3 font-mono font-bold text-gray-400 text-xs">
-                                                                #{r.numero_recibo}
-                                                            </td>
-                                                            {/* Placa + tipo */}
-                                                            <td className="px-3 py-3">
-                                                                <p className="font-black text-gray-900 tracking-wider text-sm leading-none">{r.placa.toUpperCase()}</p>
-                                                                <p className="text-xs text-gray-400 capitalize mt-0.5">{r.tipo_vehiculo}</p>
-                                                            </td>
-                                                            {/* Visita a */}
-                                                            <td className="px-3 py-3 text-xs text-gray-500 truncate">
-                                                                {r.visita_a || '—'}
-                                                            </td>
-                                                            {/* Entrada */}
-                                                            <td className="px-3 py-3 text-xs text-gray-500">
-                                                                {fmt(r.fecha_entrada)}
-                                                            </td>
-                                                            {/* Salida + duración */}
-                                                            <td className="px-3 py-3">
-                                                                <p className="text-xs text-gray-500">{fmt(r.fecha_salida)}</p>
-                                                                <span className="inline-flex items-center gap-1 text-xs text-gray-400 mt-0.5">
-                                                                    <Clock size={10} className="text-gray-300" />
-                                                                    {duracion(r.fecha_entrada, r.fecha_salida)}
-                                                                </span>
-                                                            </td>
-                                                            {/* Cobrado + estado pago */}
-                                                            <td className="px-3 py-3">
-                                                                <p className={`text-xs font-bold ${(r.valor_cobrado || 0) > 0 ? 'text-emerald-600' : 'text-gray-300'}`}>
-                                                                    {(r.valor_cobrado || 0) > 0 ? fmtPesos(r.valor_cobrado) : 'Gratis'}
-                                                                </p>
-                                                                <span className={`inline-flex items-center gap-1 text-xs font-medium mt-0.5
-                                                                    ${r.estado_pago === 'pendiente' ? 'text-amber-600' : 'text-emerald-600'}`}>
-                                                                    {r.estado_pago === 'pendiente'
-                                                                        ? <><AlertCircle size={10} /> Pendiente</>
-                                                                        : <><CheckCircle2 size={10} /> Pagado</>}
-                                                                </span>
-                                                            </td>
-                                                            {/* Imprimir */}
-                                                            <td className="px-3 py-3 text-center">
-                                                                <ReciboWrapper registro={r} />
-                                                            </td>
-                                                        </tr>
-                                                    ))}
-                                                </tbody>
-                                            </table>
-                                        </div>
-
-                                        {/* ── Cards móvil ── */}
-                                        <div className="md:hidden divide-y divide-gray-50">
-                                            {registros.map(r => (
-                                                <div key={r.id}>
-                                                    {/* Fila principal — siempre visible */}
-                                                    <button
-                                                        onClick={() => setExpandido(expandido === r.id ? null : r.id)}
-                                                        className="w-full text-left px-4 py-3.5 flex items-center gap-3 active:bg-gray-50 transition-colors"
-                                                    >
-                                                        {/* Icono estado pago */}
-                                                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0
-                              ${r.estado_pago === 'pendiente' ? 'bg-amber-50' : 'bg-emerald-50'}`}>
-                                                            {r.estado_pago === 'pendiente'
-                                                                ? <AlertCircle size={15} className="text-amber-500" />
-                                                                : <CheckCircle2 size={15} className="text-emerald-500" />}
-                                                        </div>
-
-                                                        {/* Info principal */}
-                                                        <div className="flex-1 min-w-0">
-                                                            <div className="flex items-center gap-2">
-                                                                <span className="font-black text-gray-900 tracking-wider text-sm">{r.placa.toUpperCase()}</span>
-                                                                <span className="font-mono text-xs text-gray-400">#{r.numero_recibo}</span>
-                                                            </div>
-                                                            <div className="flex items-center gap-2 mt-0.5 text-xs text-gray-400">
-                                                                <span className="capitalize">{r.tipo_vehiculo}</span>
-                                                                <span className="text-gray-300">·</span>
-                                                                <span>{fmt(r.fecha_salida)}</span>
-                                                            </div>
-                                                        </div>
-
-                                                        {/* Valor + expand */}
-                                                        <div className="text-right shrink-0">
-                                                            <p className={`text-sm font-bold ${(r.valor_cobrado || 0) > 0 ? 'text-emerald-600' : 'text-gray-300'}`}>
-                                                                {(r.valor_cobrado || 0) > 0 ? fmtPesos(r.valor_cobrado) : 'Gratis'}
-                                                            </p>
-                                                            {expandido === r.id
-                                                                ? <ChevronUp size={13} className="text-gray-400 ml-auto mt-0.5" />
-                                                                : <ChevronDown size={13} className="text-gray-400 ml-auto mt-0.5" />}
-                                                        </div>
-                                                    </button>
-
-                                                    {/* Detalle expandido */}
-                                                    {expandido === r.id && (
-                                                        <div className="px-4 pb-4 space-y-3 bg-gray-50/50 border-t border-gray-50">
-                                                            <div className="grid grid-cols-2 gap-2 pt-3">
-                                                                {[
-                                                                    { label: 'Visita a', value: r.visita_a || '—' },
-                                                                    { label: 'Duración', value: duracion(r.fecha_entrada, r.fecha_salida) },
-                                                                    { label: 'Entrada', value: fmt(r.fecha_entrada) },
-                                                                    { label: 'Salida', value: fmt(r.fecha_salida) },
-                                                                    { label: 'Vigilante', value: r.vigilante_nombre },
-                                                                    { label: 'Estado pago', value: r.estado_pago === 'pendiente' ? 'Pendiente' : 'Pagado' },
-                                                                ].map(({ label, value }) => (
-                                                                    <div key={label} className="bg-white rounded-xl border border-gray-100 p-3">
-                                                                        <p className="text-xs text-gray-400 mb-0.5">{label}</p>
-                                                                        <p className="text-xs font-semibold text-gray-800 truncate">{value}</p>
-                                                                    </div>
-                                                                ))}
-                                                            </div>
-
-                                                            {r.motivo_pendiente && (
-                                                                <div className="flex items-start gap-2 px-3 py-2.5 rounded-xl bg-amber-50 border border-amber-100">
-                                                                    <AlertCircle size={13} className="text-amber-500 mt-0.5 shrink-0" />
-                                                                    <p className="text-xs text-amber-700">{r.motivo_pendiente}</p>
-                                                                </div>
-                                                            )}
-
-                                                            <ReciboWrapper registro={r} />
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </>
+                            <div className="space-y-2.5">
+                                {isPending && grupos.length === 0 && (
+                                    <div className="bg-white rounded-xl border border-gray-100 flex items-center justify-center py-10">
+                                        <span className="text-sm text-gray-400 animate-pulse">Cargando...</span>
+                                    </div>
                                 )}
 
-                                {registros.length === 0 && !isPending && (
-                                    <div className="flex flex-col items-center justify-center py-14 text-gray-300 px-4">
-                                        <History size={40} strokeWidth={1} className="mb-3" />
+                                {!isPending && grupos.length === 0 && (
+                                    <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-100 flex flex-col items-center justify-center py-14 px-4">
+                                        <History size={40} strokeWidth={1} className="mb-3 text-gray-300" />
                                         <p className="text-sm text-gray-400 text-center">
                                             Sin registros para los filtros seleccionados
                                         </p>
                                     </div>
                                 )}
+
+                                {grupos.map(({ fecha, registros: regs }) => (
+                                    <GrupoDia
+                                        key={fecha}
+                                        fecha={fecha}
+                                        registros={regs}
+                                        defaultOpen={fecha === hoyKey}
+                                    />
+                                ))}
                             </div>
                         )}
 
