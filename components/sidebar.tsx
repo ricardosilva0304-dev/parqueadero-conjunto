@@ -7,7 +7,7 @@ import { logout } from '@/app/login/actions'
 import { createClient } from '@/lib/supabase/client'
 import {
   LayoutDashboard, Car, Users, BarChart3, Settings,
-  LogOut, X, ChevronRight, ParkingSquare, AlertCircle, History
+  LogOut, X, ChevronRight, ParkingSquare, AlertCircle, History, QrCode
 } from 'lucide-react'
 
 const NAV = [
@@ -15,6 +15,7 @@ const NAV = [
   { href: '/visitantes', label: 'Visitantes', icon: Car },
   { href: '/residentes', label: 'Propietarios', icon: Users },
   { href: '/vehiculos', label: 'Vehículos', icon: ParkingSquare },
+  { href: '/acceso-qr', label: 'Acceso QR', icon: QrCode },
   { href: '/historial', label: 'Historial', icon: History },
   { href: '/reportes', label: 'Reportes', icon: BarChart3 },
 ]
@@ -103,15 +104,25 @@ export function Sidebar() {
         <nav className="flex-1 py-4 px-3 space-y-0.5 overflow-y-auto">
           {allNav.map(({ href, label, icon: Icon }) => {
             const active = pathname === href
+            const esQR = href === '/acceso-qr'
             return (
               <Link key={href} href={href}
                 className={[
                   'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150',
-                  active ? 'bg-white text-black' : 'text-white/60 hover:text-white hover:bg-white/10',
+                  active
+                    ? 'bg-white text-black'
+                    : esQR
+                      ? 'text-white/80 hover:text-white hover:bg-white/10 border border-white/10 mt-1'
+                      : 'text-white/60 hover:text-white hover:bg-white/10',
                 ].join(' ')}
               >
                 <Icon size={17} className="shrink-0" />
                 <span>{label}</span>
+                {esQR && !active && (
+                  <span className="ml-auto text-[9px] font-bold bg-white/15 text-white/70 px-1.5 py-0.5 rounded-full uppercase tracking-wider">
+                    QR
+                  </span>
+                )}
                 {active && <ChevronRight size={14} className="ml-auto opacity-40" />}
               </Link>
             )

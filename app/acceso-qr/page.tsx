@@ -1,0 +1,1151 @@
+'use client'
+
+import { useState, useEffect, useRef, useCallback } from 'react'
+import { createClient } from '@/lib/supabase/client'
+import { useRouter } from 'next/navigation'
+import { Sidebar } from '@/components/sidebar'
+import { TopBar } from '@/components/top-bar'
+import {
+    QrCode, Camera, CheckCircle2, XCircle, AlertTriangle, Clock,
+    Car, Users, ShieldOff, RefreshCw, ChevronRight, LogIn, LogOut,
+    Building2, Phone, CreditCard, Plus, Trash2, ToggleLeft, ToggleRight,
+    User, BadgeCheck, Scan, X, History, Lock
+} from 'lucide-react'
+import {
+    validarQR, registrarAccesoQR, getCodigosQR,
+    generarQRPropietario, generarQRVisitante, toggleQR, eliminarQR,
+    getAccesosQR
+} from './actions'
+import type { ResultadoScanQR } from './actions'
+import QRCode from 'qrcode'
+
+// ─── Tipos ────────────────────────────────────────────────────
+type Tab = 'escanear' | 'admin' | 'historial'
+type PanelAdmin = 'lista' | 'nuevo-propietario' | 'nuevo-visitante'
+
+// ─── Helpers ─────────────────────────────────────────────────
+function fmt(iso: string) {
+    return new Date(iso).toLocaleString('es-CO', {
+        day: '2-digit', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+    })
+}
+function fmtCorto(iso: string) {
+    return new Date(iso).toLocaleString('es-CO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+}
+
+// ─── Componente QR Image ──────────────────────────────────────
+function QRImage({ codigo, size = 180 }: { codigo: string; size?: number }) {
+    const canvasRef = useRef<HTMLCanvasElement>(null)
+    useEffect(() => {
+        if (canvasRef.current) {
+            QRCode.toCanvas(canvasRef.current, codigo, {
+                width: size, margin: 2,
+                color: { dark: '#0a0a0a', light: '#ffffff' }
+            }).catch(() => { })
+        }
+    }, [codigo, size])
+    return <canvas ref={canvasRef} className="rounded-xl" />
+}
+
+// ─── Badge de estado QR ───────────────────────────────────────
+function BadgeQR({ activo, vencido }: { activo: boolean; vencido: boolean }) {
+    if (!activo) return (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-gray-100 text-gray-500">
+            <ShieldOff size={10} /> Desactivado
+        </span>
+    )
+    if (vencido) return (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-700">
+            <Clock size={10} /> Vencido
+        </span>
+    )
+    return (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-700">
+            <BadgeCheck size={10} /> Activo
+        </span>
+    )
+}
+
+// ════════════════════════════════════════════════════════════════
+// PÁGINA PRINCIPAL
+// ════════════════════════════════════════════════════════════════
+export default function AccesoQRPage() {
+    const [perfil, setPerfil] = useState<any>(null)
+    const [cargando, setCargando] = useState(true)
+    const [tab, setTab] = useState<Tab>('escanear')
+    const router = useRouter()
+    const supabase = createClient()
+
+    useEffect(() => {
+        supabase.auth.getSession().then(async ({ data: { session } }) => {
+            if (!session) { router.replace('/login'); return }
+            const { data } = await supabase.from('perfiles').select('id, nombre, rol').eq('id', session.user.id).single()
+            if (data) setPerfil(data)
+            setCargando(false)
+        })
+    }, [])
+
+    if (cargando) return null
+
+    const isAdmin = perfil?.rol === 'admin'
+    const isVigilante = perfil?.rol === 'vigilante' || isAdmin
+
+    return (
+        <div className="min-h-dvh bg-[#f5f5f5]">
+            <Sidebar />
+            <div className="flex flex-col min-h-dvh lg:ml-60">
+                <TopBar titulo="Acceso QR" />
+
+                <main className="w-full p-4 sm:p-6 lg:p-8 space-y-5 fade-in">
+
+                    {/* Header */}
+                    <div className="flex flex-col gap-1">
+                        <h1 className="text-xl sm:text-2xl font-bold text-gray-900 leading-tight flex items-center gap-2">
+                            <QrCode size={22} className="text-gray-700" />
+                            Acceso mediante Código QR
+                        </h1>
+                        <p className="text-xs sm:text-sm text-gray-500">
+                            Registro y validación de ingreso y salida por código QR
+                        </p>
+                    </div>
+
+                    {/* Tabs */}
+                    <div className="flex gap-1 bg-white border border-gray-100 rounded-xl p-1 shadow-sm w-fit">
+                        {isVigilante && (
+                            <TabBtn active={tab === 'escanear'} onClick={() => setTab('escanear')} icon={<Scan size={14} />} label="Escanear" />
+                        )}
+                        {isAdmin && (
+                            <TabBtn active={tab === 'admin'} onClick={() => setTab('admin')} icon={<QrCode size={14} />} label="Administrar QR" />
+                        )}
+                        <TabBtn active={tab === 'historial'} onClick={() => setTab('historial')} icon={<History size={14} />} label="Historial" />
+                    </div>
+
+                    {/* Contenido según tab */}
+                    {tab === 'escanear' && isVigilante && <PanelEscaneo perfil={perfil} />}
+                    {tab === 'admin' && isAdmin && <PanelAdmin />}
+                    {tab === 'historial' && <PanelHistorial isAdmin={isAdmin} />}
+                    {tab === 'escanear' && !isVigilante && <AccesoDenegado />}
+                    {tab === 'admin' && !isAdmin && <AccesoDenegado />}
+
+                </main>
+            </div>
+        </div>
+    )
+}
+
+function TabBtn({ active, onClick, icon, label }: { active: boolean; onClick: () => void; icon: React.ReactNode; label: string }) {
+    return (
+        <button
+            onClick={onClick}
+            className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all ${active
+                ? 'bg-gray-900 text-white shadow-sm'
+                : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'
+                }`}
+        >
+            {icon}{label}
+        </button>
+    )
+}
+
+function AccesoDenegado() {
+    return (
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 flex flex-col items-center gap-3">
+            <div className="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center">
+                <Lock size={20} className="text-red-400" />
+            </div>
+            <p className="font-semibold text-gray-700">Acceso denegado</p>
+            <p className="text-xs text-gray-400 text-center">No tienes permisos para acceder a esta sección.</p>
+        </div>
+    )
+}
+
+// ════════════════════════════════════════════════════════════════
+// PANEL DE ESCANEO — Solo vigilantes
+// ════════════════════════════════════════════════════════════════
+function PanelEscaneo({ perfil }: { perfil: any }) {
+    const [modo, setModo] = useState<'idle' | 'camara' | 'resultado'>('idle')
+    const [resultado, setResultado] = useState<ResultadoScanQR | null>(null)
+    const [procesando, setProcesando] = useState(false)
+    const [accionHecha, setAccionHecha] = useState<'entrada' | 'salida' | null>(null)
+    const [placaSelec, setPlacaSelec] = useState('')
+    const videoRef = useRef<HTMLVideoElement>(null)
+    const streamRef = useRef<MediaStream | null>(null)
+    const scanIntervalRef = useRef<NodeJS.Timeout | null>(null)
+
+    const detenerCamara = useCallback(() => {
+        if (scanIntervalRef.current) clearInterval(scanIntervalRef.current)
+        if (streamRef.current) {
+            streamRef.current.getTracks().forEach(t => t.stop())
+            streamRef.current = null
+        }
+    }, [])
+
+    const abrirCamara = useCallback(async () => {
+        setModo('camara')
+        setResultado(null)
+        setAccionHecha(null)
+        setPlacaSelec('')
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }
+            })
+            streamRef.current = stream
+            if (videoRef.current) {
+                videoRef.current.srcObject = stream
+                videoRef.current.play()
+            }
+            // Iniciar detección de QR con BarcodeDetector si está disponible
+            iniciarDeteccionQR()
+        } catch {
+            setModo('idle')
+            alert('No se pudo acceder a la cámara. Verifica los permisos del navegador.')
+        }
+    }, [])
+
+    const iniciarDeteccionQR = useCallback(() => {
+        // @ts-ignore
+        if (!('BarcodeDetector' in window)) {
+            // Fallback: input manual
+            return
+        }
+        // @ts-ignore
+        const detector = new BarcodeDetector({ formats: ['qr_code'] })
+        scanIntervalRef.current = setInterval(async () => {
+            if (!videoRef.current || videoRef.current.readyState < 2) return
+            try {
+                const barcodes = await detector.detect(videoRef.current)
+                if (barcodes.length > 0) {
+                    const codigo = barcodes[0].rawValue
+                    detenerCamara()
+                    await procesarCodigo(codigo)
+                }
+            } catch { }
+        }, 300)
+    }, [detenerCamara])
+
+    const procesarCodigo = useCallback(async (codigo: string) => {
+        setProcesando(true)
+        setModo('resultado')
+        const res = await validarQR(codigo)
+        setResultado(res)
+        setProcesando(false)
+    }, [])
+
+    const registrarAcceso = async (tipoAcceso: 'entrada' | 'salida') => {
+        if (!resultado?.ok) return
+        setProcesando(true)
+        try {
+            const snap: any = { tipo: resultado.tipo }
+            if (resultado.tipo === 'propietario') {
+                snap.titular = resultado.apartamento?.titular_nombre
+                snap.torre = resultado.qr.apartamento_torre
+                snap.numero = resultado.qr.apartamento_numero
+                snap.placa = placaSelec || resultado.vehiculos[0]?.placa
+                snap.tipo_vehiculo = resultado.vehiculos.find(v => v.placa === placaSelec)?.tipo_vehiculo || resultado.vehiculos[0]?.tipo_vehiculo
+            } else {
+                snap.visitante_nombre = resultado.qr.visitante_nombre
+                snap.celular = resultado.qr.visitante_celular
+                snap.visita_a = resultado.qr.visita_a
+                snap.placa = 'QR-VISIT'
+                snap.tipo_vehiculo = 'carro'
+            }
+
+            await registrarAccesoQR({
+                codigo_qr_id: resultado.qr.id,
+                tipo_acceso: tipoAcceso,
+                placa: snap.placa,
+                tipo_vehiculo: snap.tipo_vehiculo,
+                info_snapshot: snap,
+            })
+            setAccionHecha(tipoAcceso)
+        } catch (err: any) {
+            alert(err.message || 'Error al registrar acceso')
+        }
+        setProcesando(false)
+    }
+
+    useEffect(() => () => detenerCamara(), [detenerCamara])
+
+    return (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+
+            {/* Columna izquierda — cámara / acciones */}
+            <div className="space-y-4">
+                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                    <div className="px-5 py-4 border-b border-gray-50 flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                            <Camera size={15} className="text-gray-400" />
+                            <h2 className="font-semibold text-gray-900 text-sm">Escáner QR</h2>
+                        </div>
+                        {modo === 'camara' && (
+                            <button onClick={() => { detenerCamara(); setModo('idle') }}
+                                className="p-1.5 text-gray-400 hover:text-gray-700 transition-colors rounded-lg hover:bg-gray-50">
+                                <X size={16} />
+                            </button>
+                        )}
+                    </div>
+
+                    {/* Área de cámara */}
+                    <div className="p-5">
+                        {modo === 'idle' && (
+                            <div className="flex flex-col items-center gap-4 py-8">
+                                <div className="w-20 h-20 rounded-2xl bg-gray-50 border-2 border-dashed border-gray-200 flex items-center justify-center">
+                                    <QrCode size={32} className="text-gray-300" />
+                                </div>
+                                <p className="text-sm text-gray-500 text-center">Abre la cámara para escanear<br />el código QR del usuario</p>
+                                <button
+                                    onClick={abrirCamara}
+                                    className="flex items-center gap-2 px-5 py-3 bg-gray-900 text-white rounded-xl text-sm font-semibold hover:bg-gray-800 transition-colors shadow-sm"
+                                >
+                                    <Camera size={16} /> Abrir cámara
+                                </button>
+
+                                {/* Entrada manual como respaldo */}
+                                <div className="w-full pt-4 border-t border-gray-100">
+                                    <p className="text-[10px] text-gray-400 text-center mb-3 uppercase tracking-wider font-semibold">o ingresar código manualmente</p>
+                                    <InputManual onSubmit={procesarCodigo} />
+                                </div>
+                            </div>
+                        )}
+
+                        {modo === 'camara' && (
+                            <div className="relative">
+                                <video
+                                    ref={videoRef}
+                                    className="w-full rounded-xl bg-black aspect-video object-cover"
+                                    muted playsInline
+                                />
+                                {/* Marco de escaneo */}
+                                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                                    <div className="w-48 h-48 relative">
+                                        <div className="absolute top-0 left-0 w-8 h-8 border-t-4 border-l-4 border-white rounded-tl-lg" />
+                                        <div className="absolute top-0 right-0 w-8 h-8 border-t-4 border-r-4 border-white rounded-tr-lg" />
+                                        <div className="absolute bottom-0 left-0 w-8 h-8 border-b-4 border-l-4 border-white rounded-bl-lg" />
+                                        <div className="absolute bottom-0 right-0 w-8 h-8 border-b-4 border-r-4 border-white rounded-br-lg" />
+                                        {/* Línea de escaneo animada */}
+                                        <div className="absolute inset-x-4 top-1/2 h-0.5 bg-emerald-400/80 animate-pulse" />
+                                    </div>
+                                </div>
+                                <p className="text-center text-xs text-white/70 mt-2">Apunta la cámara al código QR</p>
+
+                                {/* Si BarcodeDetector no disponible */}
+                                {!('BarcodeDetector' in (typeof window !== 'undefined' ? window : {})) && (
+                                    <div className="mt-3 p-3 bg-amber-50 rounded-xl">
+                                        <p className="text-xs text-amber-700 text-center font-medium">
+                                            Tu navegador no soporta detección automática.<br />Ingresa el código manualmente abajo.
+                                        </p>
+                                        <div className="mt-2">
+                                            <InputManual onSubmit={async (c) => { detenerCamara(); await procesarCodigo(c) }} />
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {modo === 'resultado' && (
+                            <div className="flex flex-col items-center gap-3 py-3">
+                                <button
+                                    onClick={() => { setModo('idle'); setResultado(null); setAccionHecha(null) }}
+                                    className="flex items-center gap-2 text-xs text-gray-400 hover:text-gray-700 transition-colors"
+                                >
+                                    <RefreshCw size={13} /> Escanear otro código
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </div>
+
+            {/* Columna derecha — resultado */}
+            <div>
+                {procesando && !resultado && (
+                    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 flex flex-col items-center gap-3">
+                        <div className="w-10 h-10 rounded-full border-2 border-gray-200 border-t-gray-700 animate-spin" />
+                        <p className="text-sm text-gray-500">Validando código QR…</p>
+                    </div>
+                )}
+
+                {resultado && !resultado.ok && (
+                    <ResultadoError resultado={resultado} onReset={() => { setResultado(null); setModo('idle') }} />
+                )}
+
+                {resultado?.ok && (
+                    <ResultadoOK
+                        resultado={resultado}
+                        accionHecha={accionHecha}
+                        placaSelec={placaSelec}
+                        onPlacaChange={setPlacaSelec}
+                        onRegistrar={registrarAcceso}
+                        procesando={procesando}
+                    />
+                )}
+
+                {!resultado && !procesando && (
+                    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 flex flex-col items-center gap-3 text-center">
+                        <div className="w-14 h-14 rounded-2xl bg-gray-50 flex items-center justify-center">
+                            <Scan size={24} className="text-gray-200" />
+                        </div>
+                        <p className="text-sm font-medium text-gray-700">Esperando escaneo</p>
+                        <p className="text-xs text-gray-400">El resultado de la validación<br />aparecerá aquí</p>
+                    </div>
+                )}
+            </div>
+        </div>
+    )
+}
+
+// ─── Input manual de código ───────────────────────────────────
+function InputManual({ onSubmit }: { onSubmit: (codigo: string) => void }) {
+    const [val, setVal] = useState('')
+    return (
+        <div className="flex gap-2">
+            <input
+                value={val}
+                onChange={e => setVal(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter' && val.trim()) { onSubmit(val.trim()); setVal('') } }}
+                placeholder="Pegar o escribir código…"
+                className="flex-1 px-3 py-2 text-xs rounded-lg border border-gray-200 focus:outline-none focus:border-gray-400 bg-white text-gray-900 transition-colors"
+            />
+            <button
+                onClick={() => { if (val.trim()) { onSubmit(val.trim()); setVal('') } }}
+                className="px-3 py-2 bg-gray-900 text-white rounded-lg text-xs font-semibold hover:bg-gray-800 transition-colors"
+            >
+                Validar
+            </button>
+        </div>
+    )
+}
+
+// ─── Resultado de error ───────────────────────────────────────
+function ResultadoError({ resultado, onReset }: { resultado: any; onReset: () => void }) {
+    const iconos: Record<string, React.ReactNode> = {
+        INVALIDO: <XCircle size={24} className="text-red-500" />,
+        INACTIVO: <ShieldOff size={24} className="text-gray-500" />,
+        VENCIDO: <Clock size={24} className="text-amber-500" />,
+        ERROR: <AlertTriangle size={24} className="text-red-400" />,
+    }
+    const colores: Record<string, string> = {
+        INVALIDO: 'border-red-100 bg-red-50',
+        INACTIVO: 'border-gray-200 bg-gray-50',
+        VENCIDO: 'border-amber-100 bg-amber-50',
+        ERROR: 'border-red-100 bg-red-50',
+    }
+    const codigo = resultado.codigo_error || 'ERROR'
+
+    return (
+        <div className={`rounded-2xl border shadow-sm p-6 flex flex-col items-center gap-4 ${colores[codigo]}`}>
+            <div className="w-14 h-14 rounded-full bg-white flex items-center justify-center shadow-sm">
+                {iconos[codigo]}
+            </div>
+            <div className="text-center">
+                <p className="font-bold text-gray-900 text-base">Acceso denegado</p>
+                <p className="text-sm text-gray-600 mt-1">{resultado.error}</p>
+            </div>
+            <div className="flex flex-col gap-2 w-full pt-2">
+                {codigo === 'INVALIDO' && <InfoChip icon={<XCircle size={12} />} label="Código no registrado en el sistema" color="red" />}
+                {codigo === 'INACTIVO' && <InfoChip icon={<ShieldOff size={12} />} label="El administrador desactivó este QR" color="gray" />}
+                {codigo === 'VENCIDO' && <InfoChip icon={<Clock size={12} />} label="La fecha de vigencia ha expirado" color="amber" />}
+            </div>
+            <button onClick={onReset}
+                className="mt-1 flex items-center gap-2 text-xs text-gray-500 hover:text-gray-800 transition-colors">
+                <RefreshCw size={13} /> Escanear otro
+            </button>
+        </div>
+    )
+}
+
+// ─── Resultado OK ─────────────────────────────────────────────
+function ResultadoOK({ resultado, accionHecha, placaSelec, onPlacaChange, onRegistrar, procesando }: {
+    resultado: ResultadoScanQR & { ok: true }
+    accionHecha: 'entrada' | 'salida' | null
+    placaSelec: string
+    onPlacaChange: (p: string) => void
+    onRegistrar: (tipo: 'entrada' | 'salida') => void
+    procesando: boolean
+}) {
+    const esPropietario = resultado.tipo === 'propietario'
+    const ultimoTipo = resultado.ultimoAcceso?.tipo_acceso
+
+    // Si el último fue entrada → sugerir salida, y viceversa
+    const sugerido: 'entrada' | 'salida' = ultimoTipo === 'entrada' ? 'salida' : 'entrada'
+
+    if (accionHecha) {
+        return (
+            <div className="bg-white rounded-2xl border border-emerald-100 shadow-sm p-6 flex flex-col items-center gap-3">
+                <div className="w-14 h-14 rounded-full bg-emerald-50 flex items-center justify-center">
+                    <CheckCircle2 size={26} className="text-emerald-500" />
+                </div>
+                <p className="font-bold text-gray-900 text-base">
+                    {accionHecha === 'entrada' ? '¡Entrada registrada!' : '¡Salida registrada!'}
+                </p>
+                <p className="text-xs text-gray-500 text-center">
+                    {esPropietario
+                        ? `Propietario: ${resultado.apartamento?.titular_nombre}`
+                        : `Visitante: ${resultado.qr.visitante_nombre}`}
+                </p>
+                <p className="text-[10px] text-gray-400">{new Date().toLocaleString('es-CO')}</p>
+            </div>
+        )
+    }
+
+    return (
+        <div className="bg-white rounded-2xl border border-emerald-100 shadow-sm overflow-hidden">
+            {/* Header */}
+            <div className={`px-5 py-4 flex items-center gap-3 ${esPropietario ? 'bg-blue-50 border-b border-blue-100' : 'bg-violet-50 border-b border-violet-100'}`}>
+                <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${esPropietario ? 'bg-blue-100' : 'bg-violet-100'}`}>
+                    {esPropietario ? <Building2 size={18} className="text-blue-600" /> : <User size={18} className="text-violet-600" />}
+                </div>
+                <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">
+                        {esPropietario ? 'Propietario / Residente' : 'Visitante autorizado'}
+                    </p>
+                    <p className="font-bold text-gray-900 text-sm leading-tight">
+                        {esPropietario ? resultado.apartamento?.titular_nombre || '—' : resultado.qr.visitante_nombre}
+                    </p>
+                </div>
+                <BadgeCheck size={18} className="ml-auto text-emerald-500 shrink-0" />
+            </div>
+
+            <div className="p-5 space-y-4">
+                {/* Info propietario */}
+                {esPropietario && (
+                    <>
+                        <div className="grid grid-cols-2 gap-2">
+                            <InfoChip icon={<Building2 size={12} />} label={`Torre ${resultado.qr.apartamento_torre} · Apto ${resultado.qr.apartamento_numero}`} />
+                            {resultado.apartamento?.titular_telefono && (
+                                <InfoChip icon={<Phone size={12} />} label={resultado.apartamento.titular_telefono} />
+                            )}
+                        </div>
+
+                        {/* Vehículos */}
+                        {resultado.vehiculos.length > 0 && (
+                            <div>
+                                <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2">Vehículos registrados</p>
+                                <div className="space-y-1.5">
+                                    {resultado.vehiculos.map(v => (
+                                        <button
+                                            key={v.placa}
+                                            onClick={() => onPlacaChange(v.placa)}
+                                            className={`w-full flex items-center gap-3 p-3 rounded-xl border-2 transition-all text-left ${placaSelec === v.placa
+                                                ? 'border-emerald-400 bg-emerald-50'
+                                                : 'border-gray-100 bg-gray-50 hover:border-gray-200'
+                                                }`}
+                                        >
+                                            <Car size={15} className={placaSelec === v.placa ? 'text-emerald-600' : 'text-gray-400'} />
+                                            <div className="flex-1 min-w-0">
+                                                <p className="font-bold text-sm text-gray-900">{v.placa}</p>
+                                                <p className="text-[10px] text-gray-400 capitalize">{v.tipo_vehiculo} · {v.relacion}</p>
+                                            </div>
+                                            {v.descripcion && <p className="text-[10px] text-gray-400 truncate">{v.descripcion}</p>}
+                                            {placaSelec === v.placa && <div className="w-3 h-3 rounded-full bg-emerald-500 shrink-0" />}
+                                        </button>
+                                    ))}
+                                </div>
+                                {resultado.vehiculos.length > 1 && !placaSelec && (
+                                    <p className="text-[10px] text-amber-600 mt-1.5">Selecciona el vehículo que ingresa/sale</p>
+                                )}
+                            </div>
+                        )}
+                    </>
+                )}
+
+                {/* Info visitante */}
+                {!esPropietario && (
+                    <div className="space-y-2">
+                        {resultado.qr.visitante_celular && (
+                            <InfoChip icon={<Phone size={12} />} label={resultado.qr.visitante_celular} />
+                        )}
+                        {resultado.qr.visita_a && (
+                            <InfoChip icon={<Building2 size={12} />} label={`Visita a: ${resultado.qr.visita_a}`} />
+                        )}
+                    </div>
+                )}
+
+                {/* Último acceso */}
+                {resultado.ultimoAcceso && (
+                    <div className="flex items-center gap-2 text-[10px] text-gray-400 pt-1">
+                        <Clock size={11} />
+                        <span>Último: {resultado.ultimoAcceso.tipo_acceso === 'entrada' ? 'Entró' : 'Salió'} · {fmtCorto(resultado.ultimoAcceso.fecha_acceso)}</span>
+                    </div>
+                )}
+
+                {/* Botones de acción */}
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                    <button
+                        onClick={() => onRegistrar('entrada')}
+                        disabled={procesando || (esPropietario && resultado.vehiculos.length > 1 && !placaSelec)}
+                        className={`flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold transition-all
+              ${sugerido === 'entrada'
+                                ? 'bg-emerald-500 text-white hover:bg-emerald-600 shadow-sm'
+                                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                            } disabled:opacity-50 disabled:cursor-not-allowed`}
+                    >
+                        <LogIn size={15} /> Entrada
+                    </button>
+                    <button
+                        onClick={() => onRegistrar('salida')}
+                        disabled={procesando || (esPropietario && resultado.vehiculos.length > 1 && !placaSelec)}
+                        className={`flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold transition-all
+              ${sugerido === 'salida'
+                                ? 'bg-gray-900 text-white hover:bg-gray-800 shadow-sm'
+                                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                            } disabled:opacity-50 disabled:cursor-not-allowed`}
+                    >
+                        <LogOut size={15} /> Salida
+                    </button>
+                </div>
+
+                {sugerido && (
+                    <p className="text-[10px] text-center text-gray-400">
+                        Acción sugerida: <span className="font-semibold text-gray-600">{sugerido}</span>
+                    </p>
+                )}
+            </div>
+        </div>
+    )
+}
+
+// ─── Chip de info ─────────────────────────────────────────────
+function InfoChip({ icon, label, color }: { icon: React.ReactNode; label: string; color?: 'red' | 'amber' | 'gray' | 'blue' }) {
+    const cls = {
+        red: 'bg-red-50 text-red-700',
+        amber: 'bg-amber-50 text-amber-700',
+        gray: 'bg-gray-50 text-gray-600',
+        blue: 'bg-blue-50 text-blue-700',
+    }
+    return (
+        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium ${cls[color || 'gray']}`}>
+            {icon} {label}
+        </span>
+    )
+}
+
+// ════════════════════════════════════════════════════════════════
+// PANEL ADMIN — Gestión de QRs
+// ════════════════════════════════════════════════════════════════
+function PanelAdmin() {
+    const [panel, setPanel] = useState<PanelAdmin>('lista')
+    const [qrs, setQrs] = useState<any[]>([])
+    const [cargando, setCargando] = useState(true)
+    const [qrSelec, setQrSelec] = useState<any | null>(null)
+    const [toggling, setToggling] = useState<string | null>(null)
+    const [eliminando, setEliminando] = useState<string | null>(null)
+    const [confirmElim, setConfirmElim] = useState<string | null>(null)
+
+    const cargar = async () => {
+        setCargando(true)
+        try { setQrs(await getCodigosQR()) } catch { }
+        setCargando(false)
+    }
+
+    useEffect(() => { cargar() }, [])
+
+    const handleToggle = async (id: string, activo: boolean) => {
+        setToggling(id)
+        try { await toggleQR(id, !activo); await cargar() } catch (e: any) { alert(e.message) }
+        setToggling(null)
+    }
+
+    const handleEliminar = async (id: string) => {
+        setEliminando(id)
+        try { await eliminarQR(id); setConfirmElim(null); await cargar() } catch (e: any) { alert(e.message) }
+        setEliminando(null)
+    }
+
+    const propietarios = qrs.filter(q => q.tipo === 'propietario')
+    const visitantes = qrs.filter(q => q.tipo === 'visitante')
+
+    if (panel === 'nuevo-propietario') {
+        return <FormNuevoQRPropietario onBack={() => { setPanel('lista'); cargar() }} />
+    }
+    if (panel === 'nuevo-visitante') {
+        return <FormNuevoQRVisitante onBack={() => { setPanel('lista'); cargar() }} />
+    }
+
+    return (
+        <div className="space-y-5">
+            {/* Botones de creación */}
+            <div className="flex flex-wrap gap-3">
+                <button onClick={() => setPanel('nuevo-propietario')}
+                    className="flex items-center gap-2 px-4 py-2.5 bg-gray-900 text-white rounded-xl text-sm font-semibold hover:bg-gray-800 transition-colors shadow-sm">
+                    <Plus size={15} /> QR Propietario
+                </button>
+                <button onClick={() => setPanel('nuevo-visitante')}
+                    className="flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 text-gray-700 rounded-xl text-sm font-semibold hover:bg-gray-50 transition-colors shadow-sm">
+                    <Plus size={15} /> QR Visitante
+                </button>
+                <button onClick={cargar}
+                    className="flex items-center gap-2 px-3 py-2.5 bg-white border border-gray-200 text-gray-500 rounded-xl text-sm hover:bg-gray-50 transition-colors">
+                    <RefreshCw size={14} />
+                </button>
+            </div>
+
+            {/* Stats */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {[
+                    { label: 'Total QRs', value: qrs.length, icon: <QrCode size={16} />, color: 'text-gray-600' },
+                    { label: 'Propietarios', value: propietarios.length, icon: <Building2 size={16} />, color: 'text-blue-500' },
+                    { label: 'Visitantes', value: visitantes.length, icon: <User size={16} />, color: 'text-violet-500' },
+                    { label: 'Activos', value: qrs.filter(q => q.activo).length, icon: <BadgeCheck size={16} />, color: 'text-emerald-500' },
+                ].map(s => (
+                    <div key={s.label} className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 flex items-center gap-3">
+                        <span className={s.color}>{s.icon}</span>
+                        <div>
+                            <p className="text-xs text-gray-400">{s.label}</p>
+                            <p className="text-xl font-black text-gray-900 tabular-nums">{s.value}</p>
+                        </div>
+                    </div>
+                ))}
+            </div>
+
+            {/* Lista de QRs */}
+            {cargando ? (
+                <div className="bg-white rounded-2xl border border-gray-100 p-8 flex items-center justify-center">
+                    <div className="w-6 h-6 border-2 border-gray-200 border-t-gray-700 rounded-full animate-spin" />
+                </div>
+            ) : (
+                <div className="space-y-4">
+                    {/* Propietarios */}
+                    {propietarios.length > 0 && (
+                        <SeccionQR titulo="Propietarios" icon={<Building2 size={14} />}
+                            items={propietarios} onToggle={handleToggle} toggling={toggling}
+                            onVer={setQrSelec} onEliminar={setConfirmElim} />
+                    )}
+
+                    {/* Visitantes */}
+                    {visitantes.length > 0 && (
+                        <SeccionQR titulo="Visitantes" icon={<User size={14} />}
+                            items={visitantes} onToggle={handleToggle} toggling={toggling}
+                            onVer={setQrSelec} onEliminar={setConfirmElim} />
+                    )}
+
+                    {qrs.length === 0 && (
+                        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-10 flex flex-col items-center gap-3">
+                            <QrCode size={32} className="text-gray-200" />
+                            <p className="text-sm font-semibold text-gray-500">No hay códigos QR generados</p>
+                            <p className="text-xs text-gray-400">Crea el primer QR usando los botones de arriba</p>
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {/* Modal ver QR */}
+            {qrSelec && (
+                <ModalVerQR qr={qrSelec} onClose={() => setQrSelec(null)} />
+            )}
+
+            {/* Modal confirmar eliminación */}
+            {confirmElim && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+                    <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setConfirmElim(null)} />
+                    <div className="relative bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl space-y-4">
+                        <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center">
+                                <Trash2 size={18} className="text-red-500" />
+                            </div>
+                            <div>
+                                <p className="font-semibold text-gray-900">Eliminar QR</p>
+                                <p className="text-xs text-gray-400">Esta acción no se puede deshacer</p>
+                            </div>
+                        </div>
+                        <div className="flex gap-2">
+                            <button onClick={() => setConfirmElim(null)}
+                                className="flex-1 py-2.5 rounded-xl border border-gray-200 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+                                Cancelar
+                            </button>
+                            <button
+                                onClick={() => handleEliminar(confirmElim)}
+                                disabled={eliminando === confirmElim}
+                                className="flex-1 py-2.5 rounded-xl bg-red-500 text-white text-sm font-semibold hover:bg-red-600 transition-colors disabled:opacity-60"
+                            >
+                                {eliminando === confirmElim ? 'Eliminando…' : 'Sí, eliminar'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </div>
+    )
+}
+
+function SeccionQR({ titulo, icon, items, onToggle, toggling, onVer, onEliminar }: any) {
+    return (
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+            <div className="flex items-center gap-2 px-5 py-3.5 border-b border-gray-50">
+                <span className="text-gray-400">{icon}</span>
+                <h3 className="font-semibold text-gray-900 text-sm">{titulo}</h3>
+                <span className="ml-auto text-xs text-gray-400 bg-gray-50 px-2 py-0.5 rounded-full">{items.length}</span>
+            </div>
+            <div className="divide-y divide-gray-50">
+                {items.map((q: any) => {
+                    const vencido = q.fecha_vencimiento && new Date(q.fecha_vencimiento) < new Date()
+                    return (
+                        <div key={q.id} className="flex items-center gap-3 px-5 py-3.5">
+                            <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                    <p className="font-semibold text-sm text-gray-900 truncate">
+                                        {q.tipo === 'propietario'
+                                            ? `T${q.apartamento_torre}-${q.apartamento_numero}`
+                                            : q.visitante_nombre}
+                                    </p>
+                                    <BadgeQR activo={q.activo} vencido={!!vencido} />
+                                </div>
+                                <p className="text-[10px] text-gray-400 mt-0.5">
+                                    {q.tipo === 'propietario' && q.visitante_nombre ? q.visitante_nombre : ''}
+                                    {q.tipo === 'visitante' && q.visita_a ? `Visita: ${q.visita_a}` : ''}
+                                    {' '}· Creado {fmtCorto(q.created_at)}
+                                </p>
+                            </div>
+                            <div className="flex items-center gap-1 shrink-0">
+                                <button onClick={() => onVer(q)}
+                                    className="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-50 rounded-lg transition-colors" title="Ver QR">
+                                    <QrCode size={15} />
+                                </button>
+                                <button
+                                    onClick={() => onToggle(q.id, q.activo)}
+                                    disabled={toggling === q.id}
+                                    className={`p-2 rounded-lg transition-colors ${q.activo ? 'text-emerald-500 hover:bg-emerald-50' : 'text-gray-400 hover:bg-gray-50'} disabled:opacity-50`}
+                                    title={q.activo ? 'Desactivar' : 'Activar'}
+                                >
+                                    {q.activo ? <ToggleRight size={16} /> : <ToggleLeft size={16} />}
+                                </button>
+                                <button onClick={() => onEliminar(q.id)}
+                                    className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors" title="Eliminar">
+                                    <Trash2 size={14} />
+                                </button>
+                            </div>
+                        </div>
+                    )
+                })}
+            </div>
+        </div>
+    )
+}
+
+// ─── Modal — ver QR ───────────────────────────────────────────
+function ModalVerQR({ qr, onClose }: { qr: any; onClose: () => void }) {
+    const baseUrl = typeof window !== 'undefined' ? window.location.origin : ''
+    const codigoQR = qr.codigo
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+            <div className="relative bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl flex flex-col items-center gap-5">
+                <button onClick={onClose} className="absolute top-4 right-4 p-1.5 text-gray-400 hover:text-gray-700 rounded-lg hover:bg-gray-50">
+                    <X size={16} />
+                </button>
+                <div>
+                    <p className="font-bold text-gray-900 text-center text-base">
+                        {qr.tipo === 'propietario'
+                            ? `Torre ${qr.apartamento_torre} · Apto ${qr.apartamento_numero}`
+                            : qr.visitante_nombre}
+                    </p>
+                    <p className="text-xs text-gray-400 text-center mt-0.5 capitalize">QR de {qr.tipo}</p>
+                </div>
+                <div className="p-3 bg-white rounded-2xl shadow-inner border border-gray-100">
+                    <QRImage codigo={codigoQR} size={200} />
+                </div>
+                <p className="text-[10px] text-gray-300 font-mono break-all text-center">{codigoQR.slice(0, 16)}…</p>
+                <BadgeQR activo={qr.activo} vencido={qr.fecha_vencimiento && new Date(qr.fecha_vencimiento) < new Date()} />
+                {qr.fecha_vencimiento && (
+                    <p className="text-[10px] text-gray-400">Vence: {fmt(qr.fecha_vencimiento)}</p>
+                )}
+                <button
+                    onClick={() => {
+                        const canvas = document.querySelector('canvas') as HTMLCanvasElement
+                        if (canvas) {
+                            const a = document.createElement('a')
+                            a.download = `qr-${qr.tipo}-${qr.apartamento_torre || qr.visitante_nombre}.png`
+                            a.href = canvas.toDataURL()
+                            a.click()
+                        }
+                    }}
+                    className="w-full py-2.5 bg-gray-900 text-white rounded-xl text-sm font-semibold hover:bg-gray-800 transition-colors"
+                >
+                    Descargar QR
+                </button>
+            </div>
+        </div>
+    )
+}
+
+// ─── Formulario nuevo QR propietario ─────────────────────────
+function FormNuevoQRPropietario({ onBack }: { onBack: () => void }) {
+    const [torre, setTorre] = useState('')
+    const [numero, setNumero] = useState('')
+    const [vencimiento, setVencimiento] = useState('')
+    const [notas, setNotas] = useState('')
+    const [loading, setLoading] = useState(false)
+    const [error, setError] = useState('')
+    const [qrGenerado, setQrGenerado] = useState<any>(null)
+
+    const TORRES = ['5', '6', '7', '8']
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault()
+        if (!torre || !numero.trim()) { setError('Torre y número de apartamento son obligatorios.'); return }
+        setLoading(true); setError('')
+        try {
+            const data = await generarQRPropietario({ torre, numero: numero.trim(), fecha_vencimiento: vencimiento || undefined, notas: notas || undefined })
+            setQrGenerado(data)
+        } catch (err: any) { setError(err.message) }
+        setLoading(false)
+    }
+
+    if (qrGenerado) {
+        return (
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 flex flex-col items-center gap-5">
+                <div className="w-14 h-14 rounded-full bg-emerald-50 flex items-center justify-center">
+                    <CheckCircle2 size={26} className="text-emerald-500" />
+                </div>
+                <div className="text-center">
+                    <p className="font-bold text-gray-900 text-base">¡QR generado exitosamente!</p>
+                    <p className="text-xs text-gray-500 mt-1">Torre {torre} · Apartamento {numero}</p>
+                </div>
+                <div className="p-3 bg-white rounded-2xl shadow-inner border border-gray-100">
+                    <QRImage codigo={qrGenerado.codigo} size={180} />
+                </div>
+                <div className="flex gap-2 w-full">
+                    <button onClick={onBack}
+                        className="flex-1 py-2.5 border border-gray-200 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+                        Ver lista
+                    </button>
+                    <button
+                        onClick={() => {
+                            const canvas = document.querySelector('canvas') as HTMLCanvasElement
+                            if (canvas) {
+                                const a = document.createElement('a')
+                                a.download = `qr-propietario-T${torre}-${numero}.png`
+                                a.href = canvas.toDataURL()
+                                a.click()
+                            }
+                        }}
+                        className="flex-1 py-2.5 bg-gray-900 text-white rounded-xl text-sm font-semibold hover:bg-gray-800 transition-colors"
+                    >
+                        Descargar QR
+                    </button>
+                </div>
+            </div>
+        )
+    }
+
+    return (
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden max-w-lg">
+            <div className="flex items-center gap-3 px-5 py-4 border-b border-gray-50">
+                <button onClick={onBack} className="p-1.5 text-gray-400 hover:text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">
+                    <ChevronRight size={16} className="rotate-180" />
+                </button>
+                <div>
+                    <h2 className="font-semibold text-gray-900 text-sm">Nuevo QR — Propietario</h2>
+                    <p className="text-xs text-gray-400">Genera un código QR para un apartamento</p>
+                </div>
+            </div>
+            <form onSubmit={handleSubmit} className="p-5 space-y-4">
+                <div className="grid grid-cols-2 gap-3">
+                    <div>
+                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">Torre</label>
+                        <select value={torre} onChange={e => setTorre(e.target.value)} required
+                            className="w-full px-3 py-3 text-sm rounded-lg border border-gray-200 focus:outline-none focus:border-gray-400 bg-white text-gray-900">
+                            <option value="">Seleccionar</option>
+                            {TORRES.map(t => <option key={t} value={t}>Torre {t}</option>)}
+                        </select>
+                    </div>
+                    <div>
+                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">Apartamento</label>
+                        <input value={numero} onChange={e => setNumero(e.target.value)} placeholder="Ej: 101"
+                            className="w-full px-3 py-3 text-sm rounded-lg border border-gray-200 focus:outline-none focus:border-gray-400 bg-white text-gray-900 placeholder:text-gray-300" />
+                    </div>
+                </div>
+                <div>
+                    <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">Fecha de vencimiento (opcional)</label>
+                    <input type="datetime-local" value={vencimiento} onChange={e => setVencimiento(e.target.value)}
+                        className="w-full px-3 py-3 text-sm rounded-lg border border-gray-200 focus:outline-none focus:border-gray-400 bg-white text-gray-900" />
+                </div>
+                <div>
+                    <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">Notas internas (opcional)</label>
+                    <input value={notas} onChange={e => setNotas(e.target.value)} placeholder="Observaciones…"
+                        className="w-full px-3 py-3 text-sm rounded-lg border border-gray-200 focus:outline-none focus:border-gray-400 bg-white placeholder:text-gray-300 text-gray-900" />
+                </div>
+                {error && (
+                    <div className="flex items-center gap-2 p-3 bg-red-50 rounded-xl">
+                        <XCircle size={14} className="text-red-400 shrink-0" />
+                        <p className="text-xs text-red-600">{error}</p>
+                    </div>
+                )}
+                <button type="submit" disabled={loading}
+                    className="w-full py-3 bg-gray-900 text-white rounded-xl text-sm font-semibold hover:bg-gray-800 transition-colors disabled:opacity-60 flex items-center justify-center gap-2">
+                    {loading ? <><div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> Generando…</> : <><QrCode size={15} /> Generar QR</>}
+                </button>
+            </form>
+        </div>
+    )
+}
+
+// ─── Formulario nuevo QR visitante ───────────────────────────
+function FormNuevoQRVisitante({ onBack }: { onBack: () => void }) {
+    const [nombre, setNombre] = useState('')
+    const [celular, setCelular] = useState('')
+    const [visitaA, setVisitaA] = useState('')
+    const [vencimiento, setVencimiento] = useState('')
+    const [notas, setNotas] = useState('')
+    const [loading, setLoading] = useState(false)
+    const [error, setError] = useState('')
+    const [qrGenerado, setQrGenerado] = useState<any>(null)
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault()
+        if (!nombre.trim()) { setError('El nombre del visitante es obligatorio.'); return }
+        setLoading(true); setError('')
+        try {
+            const data = await generarQRVisitante({ visitante_nombre: nombre, visitante_celular: celular || undefined, visita_a: visitaA || undefined, fecha_vencimiento: vencimiento || undefined, notas: notas || undefined })
+            setQrGenerado(data)
+        } catch (err: any) { setError(err.message) }
+        setLoading(false)
+    }
+
+    if (qrGenerado) {
+        return (
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 flex flex-col items-center gap-5">
+                <div className="w-14 h-14 rounded-full bg-emerald-50 flex items-center justify-center">
+                    <CheckCircle2 size={26} className="text-emerald-500" />
+                </div>
+                <div className="text-center">
+                    <p className="font-bold text-gray-900 text-base">¡QR de visitante generado!</p>
+                    <p className="text-xs text-gray-500 mt-1">{nombre}</p>
+                </div>
+                <div className="p-3 bg-white rounded-2xl shadow-inner border border-gray-100">
+                    <QRImage codigo={qrGenerado.codigo} size={180} />
+                </div>
+                <div className="flex gap-2 w-full">
+                    <button onClick={onBack}
+                        className="flex-1 py-2.5 border border-gray-200 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50">Ver lista</button>
+                    <button
+                        onClick={() => {
+                            const canvas = document.querySelector('canvas') as HTMLCanvasElement
+                            if (canvas) {
+                                const a = document.createElement('a'); a.download = `qr-visitante-${nombre}.png`; a.href = canvas.toDataURL(); a.click()
+                            }
+                        }}
+                        className="flex-1 py-2.5 bg-gray-900 text-white rounded-xl text-sm font-semibold hover:bg-gray-800"
+                    >Descargar QR</button>
+                </div>
+            </div>
+        )
+    }
+
+    return (
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden max-w-lg">
+            <div className="flex items-center gap-3 px-5 py-4 border-b border-gray-50">
+                <button onClick={onBack} className="p-1.5 text-gray-400 hover:text-gray-700 rounded-lg hover:bg-gray-50">
+                    <ChevronRight size={16} className="rotate-180" />
+                </button>
+                <div>
+                    <h2 className="font-semibold text-gray-900 text-sm">Nuevo QR — Visitante</h2>
+                    <p className="text-xs text-gray-400">Genera un código QR para un visitante autorizado</p>
+                </div>
+            </div>
+            <form onSubmit={handleSubmit} className="p-5 space-y-4">
+                <div>
+                    <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">Nombre del visitante *</label>
+                    <input value={nombre} onChange={e => setNombre(e.target.value)} required placeholder="Nombre completo"
+                        className="w-full px-3 py-3 text-sm rounded-lg border border-gray-200 focus:outline-none focus:border-gray-400 bg-white placeholder:text-gray-300 text-gray-900" />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                    <div>
+                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">Celular</label>
+                        <input value={celular} onChange={e => setCelular(e.target.value)} placeholder="3XX XXX XXXX"
+                            className="w-full px-3 py-3 text-sm rounded-lg border border-gray-200 focus:outline-none focus:border-gray-400 bg-white placeholder:text-gray-300 text-gray-900" />
+                    </div>
+                    <div>
+                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">Visita al apto</label>
+                        <input value={visitaA} onChange={e => setVisitaA(e.target.value)} placeholder="Ej: T5-101"
+                            className="w-full px-3 py-3 text-sm rounded-lg border border-gray-200 focus:outline-none focus:border-gray-400 bg-white placeholder:text-gray-300 text-gray-900" />
+                    </div>
+                </div>
+                <div>
+                    <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">Fecha de vencimiento (opcional)</label>
+                    <input type="datetime-local" value={vencimiento} onChange={e => setVencimiento(e.target.value)}
+                        className="w-full px-3 py-3 text-sm rounded-lg border border-gray-200 focus:outline-none focus:border-gray-400 bg-white text-gray-900" />
+                </div>
+                <div>
+                    <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">Notas (opcional)</label>
+                    <input value={notas} onChange={e => setNotas(e.target.value)} placeholder="Observaciones…"
+                        className="w-full px-3 py-3 text-sm rounded-lg border border-gray-200 focus:outline-none focus:border-gray-400 bg-white placeholder:text-gray-300 text-gray-900" />
+                </div>
+                {error && (
+                    <div className="flex items-center gap-2 p-3 bg-red-50 rounded-xl">
+                        <XCircle size={14} className="text-red-400 shrink-0" />
+                        <p className="text-xs text-red-600">{error}</p>
+                    </div>
+                )}
+                <button type="submit" disabled={loading}
+                    className="w-full py-3 bg-gray-900 text-white rounded-xl text-sm font-semibold hover:bg-gray-800 transition-colors disabled:opacity-60 flex items-center justify-center gap-2">
+                    {loading ? <><div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> Generando…</> : <><QrCode size={15} /> Generar QR</>}
+                </button>
+            </form>
+        </div>
+    )
+}
+
+// ════════════════════════════════════════════════════════════════
+// PANEL HISTORIAL
+// ════════════════════════════════════════════════════════════════
+function PanelHistorial({ isAdmin }: { isAdmin: boolean }) {
+    const [accesos, setAccesos] = useState<any[]>([])
+    const [cargando, setCargando] = useState(true)
+
+    useEffect(() => {
+        getAccesosQR(100).then(data => { setAccesos(data); setCargando(false) }).catch(() => setCargando(false))
+    }, [])
+
+    if (cargando) return (
+        <div className="bg-white rounded-2xl border border-gray-100 p-8 flex items-center justify-center">
+            <div className="w-6 h-6 border-2 border-gray-200 border-t-gray-700 rounded-full animate-spin" />
+        </div>
+    )
+
+    return (
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+            <div className="flex items-center gap-2 px-5 py-3.5 border-b border-gray-50">
+                <History size={14} className="text-gray-400" />
+                <h2 className="font-semibold text-gray-900 text-sm">Historial de accesos QR</h2>
+                <span className="ml-auto text-xs text-gray-400 bg-gray-50 px-2 py-0.5 rounded-full">{accesos.length}</span>
+            </div>
+
+            {accesos.length === 0 ? (
+                <div className="p-10 flex flex-col items-center gap-3">
+                    <History size={28} className="text-gray-200" />
+                    <p className="text-sm text-gray-400">Sin accesos QR registrados todavía</p>
+                </div>
+            ) : (
+                <div className="divide-y divide-gray-50">
+                    {accesos.map(a => {
+                        const esProp = a.codigos_qr?.tipo === 'propietario'
+                        return (
+                            <div key={a.id} className="flex items-center gap-3 px-5 py-3.5">
+                                <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${a.tipo_acceso === 'entrada' ? 'bg-emerald-50' : 'bg-gray-100'}`}>
+                                    {a.tipo_acceso === 'entrada'
+                                        ? <LogIn size={14} className="text-emerald-600" />
+                                        : <LogOut size={14} className="text-gray-500" />}
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                    <p className="text-sm font-semibold text-gray-900">
+                                        {esProp
+                                            ? `T${a.codigos_qr?.apartamento_torre}-${a.codigos_qr?.apartamento_numero}`
+                                            : a.codigos_qr?.visitante_nombre || '—'}
+                                    </p>
+                                    <p className="text-[10px] text-gray-400">
+                                        {a.tipo_acceso === 'entrada' ? 'Entrada' : 'Salida'} · {esProp ? 'Propietario' : 'Visitante'}
+                                        {a.placa && a.placa !== 'QR-VISIT' && ` · ${a.placa}`}
+                                    </p>
+                                </div>
+                                <p className="text-[10px] text-gray-400 shrink-0">{fmtCorto(a.fecha_acceso)}</p>
+                            </div>
+                        )
+                    })}
+                </div>
+            )}
+        </div>
+    )
+}
