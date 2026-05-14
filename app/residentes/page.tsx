@@ -118,14 +118,89 @@ export default function ResidentesPage() {
                             ))}
                         </div>
 
-                        <div className="p-3 sm:p-4 lg:p-6">
-                            <div className="space-y-2 sm:space-y-3">
+                        {/* ── VISTA MÓVIL: lista por piso ── */}
+                        <div className="sm:hidden divide-y divide-gray-50">
+                            {PISOS.map(piso => (
+                                <div key={piso}>
+                                    <div className="px-4 py-2 bg-gray-50/80">
+                                        <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Piso {piso}</span>
+                                    </div>
+                                    <div className="divide-y divide-gray-50">
+                                        {APTOS_POR_PISO.map(suf => {
+                                            const numero = `${piso}${suf}`
+                                            const apto = aptoData(torreActiva, numero)
+                                            const ocupado = !!apto?.titular_nombre
+                                            const clickeable = isAdmin || ocupado
+                                            return (
+                                                <button key={numero}
+                                                    onClick={() => clickeable && abrirApto(torreActiva, numero)}
+                                                    disabled={!clickeable}
+                                                    className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors
+                                                        ${clickeable ? 'active:bg-gray-50' : 'opacity-40 cursor-default'}
+                                                    `}>
+                                                    {/* Número apto */}
+                                                    <div className={`w-12 h-12 rounded-xl flex flex-col items-center justify-center shrink-0 border-2
+                                                        ${ocupado ? 'border-blue-200 bg-blue-50' : 'border-gray-100 bg-white'}`}>
+                                                        <span className="text-[10px] font-bold text-gray-400 leading-none">T{torreActiva}</span>
+                                                        <span className="text-sm font-black text-gray-800 leading-tight">{numero}</span>
+                                                    </div>
+                                                    {/* Info */}
+                                                    <div className="flex-1 min-w-0">
+                                                        {ocupado ? (
+                                                            <>
+                                                                <p className="text-sm font-semibold text-gray-900 leading-tight">{apto.titular_nombre}</p>
+                                                                <div className="flex items-center gap-2 mt-0.5">
+                                                                    {apto.titular_telefono && (
+                                                                        <span className="text-xs text-gray-500">{apto.titular_telefono}</span>
+                                                                    )}
+                                                                    {apto.titular_tipo && (
+                                                                        <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-medium capitalize
+                                                                            ${apto.titular_tipo === 'arrendatario' ? 'bg-purple-50 text-purple-600' : 'bg-gray-100 text-gray-500'}`}>
+                                                                            {apto.titular_tipo}
+                                                                        </span>
+                                                                    )}
+                                                                </div>
+                                                                {apto.miembros?.length > 0 && (
+                                                                    <p className="text-[11px] text-gray-400 mt-0.5">
+                                                                        +{apto.miembros.length} familiar{apto.miembros.length > 1 ? 'es' : ''}
+                                                                    </p>
+                                                                )}
+                                                            </>
+                                                        ) : (
+                                                            <p className="text-sm text-gray-300">{isAdmin ? 'Vacío — toca para registrar' : 'Sin propietario registrado'}</p>
+                                                        )}
+                                                    </div>
+                                                    {/* Chevron */}
+                                                    {clickeable && (
+                                                        <svg className="w-4 h-4 text-gray-300 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                                                        </svg>
+                                                    )}
+                                                </button>
+                                            )
+                                        })}
+                                    </div>
+                                </div>
+                            ))}
+                            <div className="flex items-center gap-3 px-4 py-3 border-t border-gray-100">
+                                <span className="flex items-center gap-1.5 text-xs text-gray-400">
+                                    <span className="w-3 h-3 rounded border-2 border-blue-200 bg-blue-50 inline-block" /> Ocupado
+                                </span>
+                                <span className="flex items-center gap-1.5 text-xs text-gray-400">
+                                    <span className="w-3 h-3 rounded border-2 border-gray-100 bg-white inline-block" /> Vacío
+                                </span>
+                            </div>
+                        </div>
+
+                        {/* ── VISTA DESKTOP: grilla original ── */}
+                        <div className="hidden sm:block p-4 lg:p-6">
+                            <div className="space-y-3">
                                 {PISOS.map(piso => (
-                                    <div key={piso} className="flex items-center gap-2 sm:gap-3">
-                                        <div className="w-8 sm:w-12 shrink-0 text-center">
+                                    <div key={piso} className="flex items-center gap-3">
+                                        <div className="w-12 shrink-0 text-center">
                                             <span className="text-xs font-bold text-gray-300">P{piso}</span>
                                         </div>
-                                        <div className="grid grid-cols-4 gap-1.5 sm:gap-2 lg:gap-3 flex-1">
+                                        <div className="grid grid-cols-4 gap-2 lg:gap-3 flex-1">
                                             {APTOS_POR_PISO.map(suf => {
                                                 const numero = `${piso}${suf}`
                                                 const apto = aptoData(torreActiva, numero)
@@ -135,21 +210,21 @@ export default function ResidentesPage() {
                                                     <button key={numero} onClick={() => clickeable && abrirApto(torreActiva, numero)}
                                                         disabled={!clickeable}
                                                         className={`
-                              rounded-lg sm:rounded-xl border-2 p-2 sm:p-3 text-left transition-all
-                              ${clickeable ? 'hover:scale-[1.02] active:scale-[0.98]' : 'cursor-default opacity-50'}
-                              ${ocupado ? 'border-blue-200 bg-blue-50' : isAdmin ? 'border-gray-100 bg-white hover:border-gray-200' : 'border-gray-100 bg-white'}
-                            `}>
-                                                        <p className="text-[10px] sm:text-xs font-bold text-gray-400 mb-0.5 sm:mb-1 truncate">
+                                                            rounded-xl border-2 p-3 text-left transition-all
+                                                            ${clickeable ? 'hover:scale-[1.02] active:scale-[0.98]' : 'cursor-default opacity-50'}
+                                                            ${ocupado ? 'border-blue-200 bg-blue-50' : isAdmin ? 'border-gray-100 bg-white hover:border-gray-200' : 'border-gray-100 bg-white'}
+                                                        `}>
+                                                        <p className="text-xs font-bold text-gray-400 mb-1 truncate">
                                                             {torreActiva}{numero}
                                                         </p>
                                                         {ocupado
                                                             ? <>
-                                                                <p className="text-[10px] sm:text-xs font-semibold text-gray-700 leading-tight truncate">{apto.titular_nombre}</p>
+                                                                <p className="text-xs font-semibold text-gray-700 leading-tight truncate">{apto.titular_nombre}</p>
                                                                 {apto.titular_telefono && (
-                                                                    <p className="text-[10px] sm:text-xs text-gray-400 leading-tight truncate mt-0.5">{apto.titular_telefono}</p>
+                                                                    <p className="text-xs text-gray-400 leading-tight truncate mt-0.5">{apto.titular_telefono}</p>
                                                                 )}
                                                             </>
-                                                            : <p className="text-[10px] sm:text-xs text-gray-300">{isAdmin ? 'Vacío' : '—'}</p>
+                                                            : <p className="text-xs text-gray-300">{isAdmin ? 'Vacío' : '—'}</p>
                                                         }
                                                     </button>
                                                 )
@@ -158,7 +233,6 @@ export default function ResidentesPage() {
                                     </div>
                                 ))}
                             </div>
-
                             <div className="flex items-center flex-wrap gap-3 mt-4 pt-3 border-t border-gray-100">
                                 <span className="flex items-center gap-1.5 text-xs text-gray-400">
                                     <span className="w-3 h-3 rounded border-2 border-blue-200 bg-blue-50 inline-block" /> Ocupado
