@@ -246,12 +246,12 @@ export default function VisitantesPage() {
         }
       `}</style>
 
-      <div className="app-layout">
+      <div className="flex min-h-dvh bg-[#f5f5f5] overflow-x-hidden">
         <Sidebar />
-        <div className="main-content">
+        <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden w-full lg:ml-60 lg:w-[calc(100%-240px)]">
           <TopBar titulo="Visitantes" />
 
-          <div className="flex h-[calc(100dvh-var(--topbar-h))] overflow-hidden">
+          <div className="flex h-[calc(100dvh-56px)] lg:h-dvh overflow-hidden">
 
             {/* ── LISTA ── */}
             <div className={`w-full lg:w-80 xl:w-96 shrink-0 border-r border-gray-100 flex flex-col bg-white

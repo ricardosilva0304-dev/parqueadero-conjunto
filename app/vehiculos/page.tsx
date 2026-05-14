@@ -177,9 +177,9 @@ export default function VehiculosPage() {
 
     // ══ RENDER ═════════════════════════════════════════════════
     return (
-        <div className="app-layout">
+        <div className="flex min-h-dvh bg-[#f5f5f5] overflow-x-hidden">
             <Sidebar />
-            <div className="main-content">
+            <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden w-full lg:ml-60 lg:w-[calc(100%-240px)]">
                 <TopBar titulo="Vehículos de residentes" />
                 <main className="p-3 sm:p-5 lg:p-8 space-y-4 sm:space-y-5 fade-in">
 

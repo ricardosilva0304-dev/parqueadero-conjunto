@@ -114,7 +114,8 @@ export function Sidebar() {
 
   return (
     <>
-      <header className="topbar justify-between">
+      {/* Topbar móvil — solo visible en < lg */}
+      <header className="lg:hidden flex items-center justify-between h-14 bg-[#0a0a0a] px-4 sticky top-0 z-30 shrink-0 w-full">
         <div className="flex items-center gap-3">
           <div className="w-7 h-7 bg-white rounded-md flex items-center justify-center shrink-0">
             <Car size={14} className="text-black" />
@@ -129,11 +130,24 @@ export function Sidebar() {
         </button>
       </header>
 
-      <div className={`sidebar-overlay ${open ? 'open' : ''}`} onClick={() => setOpen(false)} aria-hidden="true" />
+      {/* Overlay */}
+      {open && (
+        <div
+          className="fixed inset-0 bg-black/55 backdrop-blur-sm z-40 lg:hidden"
+          onClick={() => setOpen(false)}
+          aria-hidden="true"
+        />
+      )}
 
-      <aside className={`sidebar ${open ? 'open' : ''}`}>
+      {/* Sidebar */}
+      <aside className={`
+        fixed top-0 left-0 h-dvh w-60 bg-[#0a0a0a] flex flex-col z-50
+        transition-transform duration-250 ease-in-out will-change-transform
+        ${open ? 'translate-x-0 shadow-2xl' : '-translate-x-full'}
+        lg:translate-x-0 lg:shadow-none
+      `}>
         <button onClick={() => setOpen(false)}
-          className="absolute top-4 right-4 p-1.5 text-white/40 hover:text-white md:hidden"
+          className="absolute top-4 right-4 p-1.5 text-white/40 hover:text-white lg:hidden"
           aria-label="Cerrar menú">
           <X size={18} />
         </button>

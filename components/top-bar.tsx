@@ -23,7 +23,7 @@ export function TopBar({ titulo }: { titulo: string }) {
         : ''
 
     return (
-        <div className="topbar justify-between items-center">
+        <div className="hidden lg:flex justify-between items-center h-14 bg-[#0a0a0a] px-4 sticky top-0 z-30 shrink-0">
             <h2 className="font-semibold text-white text-sm sm:text-base truncate">{titulo}</h2>
             <div className="flex flex-col items-end shrink-0 ml-3">
                 <span className="font-mono text-white text-sm sm:text-base font-semibold tabular-nums leading-tight">
