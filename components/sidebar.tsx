@@ -7,7 +7,7 @@ import { logout } from '@/app/login/actions'
 import { createClient } from '@/lib/supabase/client'
 import {
   LayoutDashboard, Car, Users, BarChart3, Settings,
-  LogOut, Menu, X, ChevronRight, ParkingSquare, AlertCircle, History
+  LogOut, X, ChevronRight, ParkingSquare, AlertCircle, History
 } from 'lucide-react'
 
 const NAV = [
@@ -28,24 +28,26 @@ export function Sidebar() {
   const [open, setOpen] = useState(false)
   const [perfil, setPerfil] = useState<any>(null)
   const [cargando, setCargando] = useState(true)
-  const cargado = useRef(false) // evitar llamadas duplicadas
+  const cargado = useRef(false)
 
   useEffect(() => {
     if (cargado.current) return
     cargado.current = true
-
     const supabase = createClient()
-
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (!session?.user) { setCargando(false); return }
       const { data } = await supabase
-        .from('perfiles')
-        .select('id, nombre, rol')
-        .eq('id', session.user.id)
-        .single()
+        .from('perfiles').select('id, nombre, rol').eq('id', session.user.id).single()
       if (data) setPerfil(data)
       setCargando(false)
     })
+  }, [])
+
+  // Escuchar evento global disparado por TopBar
+  useEffect(() => {
+    const handler = () => setOpen(true)
+    window.addEventListener('sidebar:open', handler)
+    return () => window.removeEventListener('sidebar:open', handler)
   }, [])
 
   useEffect(() => { setOpen(false) }, [pathname])
@@ -59,99 +61,84 @@ export function Sidebar() {
   const allNav = isAdmin ? [...NAV, ...NAV_ADMIN] : NAV
   const inicial = perfil?.nombre?.charAt(0)?.toUpperCase() || '?'
 
-  const NavContent = () => (
-    <>
-      <div className="px-5 py-5 border-b border-white/10">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center shrink-0">
-            <Car size={16} className="text-black" />
-          </div>
-          <div className="min-w-0">
-            <p className="font-bold text-white text-xs leading-tight">Agrupación Residencial</p>
-            <p className="font-bold text-white/70 text-xs leading-tight truncate">El Parque de las Flores</p>
-          </div>
-        </div>
-      </div>
-
-      <nav className="flex-1 py-4 px-3 space-y-0.5 overflow-y-auto">
-        {allNav.map(({ href, label, icon: Icon }) => {
-          const active = pathname === href
-          return (
-            <Link key={href} href={href}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150
-                ${active ? 'bg-white text-black' : 'text-white/60 hover:text-white hover:bg-white/10'}`}
-            >
-              <Icon size={17} className="shrink-0" />
-              <span>{label}</span>
-              {active && <ChevronRight size={14} className="ml-auto opacity-40" />}
-            </Link>
-          )
-        })}
-      </nav>
-
-      <div className="px-3 py-4 border-t border-white/10">
-        <div className="flex items-center gap-3 px-3 py-2 rounded-lg bg-white/5 mb-2">
-          <div className="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center shrink-0">
-            <span className="text-xs font-bold text-white">{cargando ? '·' : inicial}</span>
-          </div>
-          <div className="flex-1 min-w-0">
-            {cargando
-              ? <div className="h-2.5 w-20 bg-white/10 rounded animate-pulse" />
-              : <p className="text-sm font-semibold text-white truncate">{perfil?.nombre || '—'}</p>
-            }
-            <p className="text-xs text-white/40 capitalize mt-0.5">{perfil?.rol || ''}</p>
-          </div>
-        </div>
-        <button onClick={async () => { await logout() }}
-          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium
-                     text-white/50 hover:text-white hover:bg-white/10 transition-all duration-150">
-          <LogOut size={16} />
-          <span>Cerrar sesión</span>
-        </button>
-      </div>
-    </>
-  )
-
   return (
     <>
-      {/* Topbar móvil — solo visible en < lg */}
-      <header className="lg:hidden flex items-center justify-between h-14 bg-[#0a0a0a] px-4 sticky top-0 z-30 shrink-0 w-full">
-        <div className="flex items-center gap-3">
-          <div className="w-7 h-7 bg-white rounded-md flex items-center justify-center shrink-0">
-            <Car size={14} className="text-black" />
-          </div>
-          <div className="min-w-0">
-            <p className="font-bold text-white text-xs leading-tight">Agrupación Residencial</p>
-            <p className="font-bold text-white/60 text-[10px] leading-tight truncate">El Parque de las Flores</p>
-          </div>
-        </div>
-        <button onClick={() => setOpen(true)} className="p-2 text-white/70 hover:text-white" aria-label="Abrir menú">
-          <Menu size={22} />
-        </button>
-      </header>
-
-      {/* Overlay */}
+      {/* Overlay — fixed, no afecta el flow del layout */}
       {open && (
         <div
-          className="fixed inset-0 bg-black/55 backdrop-blur-sm z-40 lg:hidden"
+          className="fixed inset-0 bg-black/55 backdrop-blur-sm z-40"
           onClick={() => setOpen(false)}
           aria-hidden="true"
         />
       )}
 
-      {/* Sidebar */}
-      <aside className={`
-        fixed top-0 left-0 h-dvh w-60 bg-[#0a0a0a] flex flex-col z-50
-        transition-transform duration-250 ease-in-out will-change-transform
-        ${open ? 'translate-x-0 shadow-2xl' : '-translate-x-full'}
-        lg:translate-x-0 lg:shadow-none
-      `}>
+      {/* Aside — siempre fixed, nunca ocupa espacio en el flex raiz */}
+      <aside className={[
+        'fixed top-0 left-0 h-dvh w-60 bg-[#0a0a0a] flex flex-col z-50',
+        'transition-transform duration-[250ms] ease-in-out will-change-transform',
+        open ? 'translate-x-0 shadow-2xl' : '-translate-x-full',
+        'lg:translate-x-0 lg:shadow-none',
+      ].join(' ')}>
+
         <button onClick={() => setOpen(false)}
           className="absolute top-4 right-4 p-1.5 text-white/40 hover:text-white lg:hidden"
           aria-label="Cerrar menú">
           <X size={18} />
         </button>
-        <NavContent />
+
+        {/* Logo */}
+        <div className="px-5 py-5 border-b border-white/10">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center shrink-0">
+              <Car size={16} className="text-black" />
+            </div>
+            <div className="min-w-0">
+              <p className="font-bold text-white text-xs leading-tight">Agrupación Residencial</p>
+              <p className="font-bold text-white/70 text-xs leading-tight truncate">El Parque de las Flores</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Nav */}
+        <nav className="flex-1 py-4 px-3 space-y-0.5 overflow-y-auto">
+          {allNav.map(({ href, label, icon: Icon }) => {
+            const active = pathname === href
+            return (
+              <Link key={href} href={href}
+                className={[
+                  'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150',
+                  active ? 'bg-white text-black' : 'text-white/60 hover:text-white hover:bg-white/10',
+                ].join(' ')}
+              >
+                <Icon size={17} className="shrink-0" />
+                <span>{label}</span>
+                {active && <ChevronRight size={14} className="ml-auto opacity-40" />}
+              </Link>
+            )
+          })}
+        </nav>
+
+        {/* Usuario */}
+        <div className="px-3 py-4 border-t border-white/10">
+          <div className="flex items-center gap-3 px-3 py-2 rounded-lg bg-white/5 mb-2">
+            <div className="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center shrink-0">
+              <span className="text-xs font-bold text-white">{cargando ? '·' : inicial}</span>
+            </div>
+            <div className="flex-1 min-w-0">
+              {cargando
+                ? <div className="h-2.5 w-20 bg-white/10 rounded animate-pulse" />
+                : <p className="text-sm font-semibold text-white truncate">{perfil?.nombre || '—'}</p>
+              }
+              <p className="text-xs text-white/40 capitalize mt-0.5">{perfil?.rol || ''}</p>
+            </div>
+          </div>
+          <button onClick={async () => { await logout() }}
+            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium
+                       text-white/50 hover:text-white hover:bg-white/10 transition-all duration-150">
+            <LogOut size={16} />
+            <span>Cerrar sesión</span>
+          </button>
+        </div>
       </aside>
     </>
   )

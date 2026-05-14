@@ -86,9 +86,9 @@ export default function ResidentesPage() {
     const aptoData = (t: string, n: string) => apartamentosBD.find(a => a.torre === t && a.numero === n)
 
     return (
-        <div className="flex min-h-dvh bg-[#f5f5f5] overflow-x-hidden">
+        <div className="min-h-dvh bg-[#f5f5f5]">
             <Sidebar />
-            <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden w-full lg:ml-60 lg:w-[calc(100%-240px)]">
+            <div className="flex flex-col min-h-dvh lg:ml-60">
                 <TopBar titulo="Propietarios" />
                 <main className="p-3 sm:p-5 lg:p-8 space-y-4 sm:space-y-6 fade-in">
 

@@ -109,9 +109,9 @@ export default function DashboardPage() {
   })
 
   return (
-    <div className="flex min-h-dvh bg-[#f5f5f5] overflow-x-hidden">
+    <div className="min-h-dvh bg-[#f5f5f5]">
       <Sidebar />
-      <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden w-full lg:ml-60 lg:w-[calc(100%-240px)]">
+      <div className="flex flex-col min-h-dvh lg:ml-60">
         <TopBar titulo="Dashboard" />
 
         <main className="w-full p-4 sm:p-6 lg:p-8 space-y-5 sm:space-y-6 fade-in">
