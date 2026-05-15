@@ -37,18 +37,9 @@ export function Sidebar() {
     const supabase = createClient()
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (!session?.user) { setCargando(false); return }
-      const { data, error } = await supabase
+      const { data } = await supabase
         .from('perfiles').select('id, nombre, rol').eq('id', session.user.id).single()
-      if (data) {
-        setPerfil(data)
-      } else {
-        // Fallback: si la tabla perfiles no tiene RLS policy o la fila no existe,
-        // mostramos el email del usuario para que el sidebar no quede vacío.
-        // Solución permanente: agregar policy SELECT en Supabase → tabla perfiles.
-        if (error) console.warn('[Sidebar] No se pudo cargar perfil:', error.message)
-        const email = session.user.email ?? ''
-        setPerfil({ id: session.user.id, nombre: email.split('@')[0], rol: '' })
-      }
+      if (data) setPerfil(data)
       setCargando(false)
     })
   }, [])
