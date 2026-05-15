@@ -9,7 +9,7 @@ import {
     QrCode, Camera, CheckCircle2, XCircle, AlertTriangle, Clock,
     Car, Users, ShieldOff, RefreshCw, ChevronRight, LogIn, LogOut,
     Building2, Phone, CreditCard, Plus, Trash2, ToggleLeft, ToggleRight,
-    User, BadgeCheck, Scan, X, History, Lock, Bike, Search
+    User, BadgeCheck, Scan, X, History, Lock, Bike, Search, AlertCircle, DollarSign
 } from 'lucide-react'
 import {
     validarQR, registrarAccesoQR, getCodigosQR,
@@ -190,7 +190,6 @@ function AccesoDenegado() {
 
 // ════════════════════════════════════════════════════════════════
 // PANEL DE ESCANEO — Solo vigilantes
-// Ahora el vigilante selecciona su nombre al registrar entrada/salida
 // ════════════════════════════════════════════════════════════════
 function PanelEscaneo({ perfil }: { perfil: any }) {
     const [modo, setModo] = useState<'idle' | 'camara' | 'resultado'>('idle')
@@ -200,12 +199,17 @@ function PanelEscaneo({ perfil }: { perfil: any }) {
     const [placaSelec, setPlacaSelec] = useState('')
     const [vigilanteId, setVigilanteId] = useState('')
     const [vigilantes, setVigilantes] = useState<{ id: string; nombre: string }[]>([])
+    const [pendienteCobro, setPendienteCobro] = useState<{ tipoAcceso: 'salida'; snap: any } | null>(null)
+    const [config, setConfig] = useState<{ tarifa_carro: number; tarifa_moto: number } | null>(null)
     const videoRef = useRef<HTMLVideoElement>(null)
     const streamRef = useRef<MediaStream | null>(null)
     const scanIntervalRef = useRef<NodeJS.Timeout | null>(null)
 
     useEffect(() => {
         getVigilantesQR().then(setVigilantes).catch(() => { })
+        const supabase = createClient()
+        supabase.from('configuracion').select('tarifa_carro, tarifa_moto').single()
+            .then(({ data }) => { if (data) setConfig(data) })
     }, [])
 
     const detenerCamara = useCallback(() => {
@@ -263,33 +267,52 @@ function PanelEscaneo({ perfil }: { perfil: any }) {
         setProcesando(false)
     }, [])
 
+    const buildSnap = () => {
+        if (!resultado?.ok) return null
+        const snap: any = { tipo: resultado.tipo }
+        if (resultado.tipo === 'propietario') {
+            snap.titular = resultado.apartamento?.titular_nombre
+            snap.torre = resultado.qr.apartamento_torre
+            snap.numero = resultado.qr.apartamento_numero
+            snap.placa = placaSelec || resultado.vehiculos[0]?.placa
+            snap.tipo_vehiculo = resultado.vehiculos.find((v: any) => v.placa === placaSelec)?.tipo_vehiculo || resultado.vehiculos[0]?.tipo_vehiculo
+        } else {
+            snap.visitante_nombre = resultado.qr.visitante_nombre
+            snap.celular = resultado.qr.visitante_celular
+            snap.visita_a = resultado.qr.visita_a
+            snap.placa = resultado.qr.placa || 'QR-VISIT'
+            snap.tipo_vehiculo = resultado.qr.tipo_vehiculo || 'carro'
+        }
+        return snap
+    }
+
     const registrarAcceso = async (tipoAcceso: 'entrada' | 'salida') => {
         if (!resultado?.ok) return
+        const snap = buildSnap()
+        if (!snap) return
+        // Para salidas de visitante, mostrar modal de cobro primero
+        if (tipoAcceso === 'salida' && resultado.tipo === 'visitante') {
+            setPendienteCobro({ tipoAcceso: 'salida', snap })
+            return
+        }
+        await ejecutarRegistro(tipoAcceso, snap)
+    }
+
+    const ejecutarRegistro = async (tipoAcceso: 'entrada' | 'salida', snap: any, estadoPago?: 'pagado' | 'pendiente', valorCobrado?: number, motivoPendiente?: string) => {
         setProcesando(true)
         try {
-            const snap: any = { tipo: resultado.tipo }
-            if (resultado.tipo === 'propietario') {
-                snap.titular = resultado.apartamento?.titular_nombre
-                snap.torre = resultado.qr.apartamento_torre
-                snap.numero = resultado.qr.apartamento_numero
-                snap.placa = placaSelec || resultado.vehiculos[0]?.placa
-                snap.tipo_vehiculo = resultado.vehiculos.find(v => v.placa === placaSelec)?.tipo_vehiculo || resultado.vehiculos[0]?.tipo_vehiculo
-            } else {
-                snap.visitante_nombre = resultado.qr.visitante_nombre
-                snap.celular = resultado.qr.visitante_celular
-                snap.visita_a = resultado.qr.visita_a
-                snap.placa = resultado.qr.placa || 'QR-VISIT'
-                snap.tipo_vehiculo = resultado.qr.tipo_vehiculo || 'carro'
-            }
-
             await registrarAccesoQR({
-                codigo_qr_id: resultado.qr.id,
+                codigo_qr_id: resultado!.ok ? resultado!.qr.id : '',
                 tipo_acceso: tipoAcceso,
                 placa: snap.placa,
                 tipo_vehiculo: snap.tipo_vehiculo,
                 info_snapshot: snap,
                 vigilante_id: vigilanteId || undefined,
+                estado_pago: estadoPago,
+                valor_cobrado: valorCobrado,
+                motivo_pendiente: motivoPendiente,
             })
+            setPendienteCobro(null)
             setAccionHecha(tipoAcceso)
         } catch (err: any) {
             alert(err.message || 'Error al registrar acceso')
@@ -300,20 +323,132 @@ function PanelEscaneo({ perfil }: { perfil: any }) {
     useEffect(() => () => detenerCamara(), [detenerCamara])
 
     return (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
 
-            {/* En móvil: si hay resultado, mostrarlo primero (order-first) */}
-            {(resultado || procesando) && (
-                <div className="lg:hidden">
+                {/* En móvil: si hay resultado, mostrarlo primero */}
+                {(resultado || procesando) && (
+                    <div className="lg:hidden">
+                        {procesando && !resultado && (
+                            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 flex flex-col items-center gap-3">
+                                <div className="w-10 h-10 rounded-full border-2 border-gray-200 border-t-gray-700 animate-spin" />
+                                <p className="text-sm text-gray-500">Validando código QR…</p>
+                            </div>
+                        )}
+                        {resultado && !resultado.ok && (
+                            <ResultadoError resultado={resultado} onReset={() => { setResultado(null); setModo('idle') }} />
+                        )}
+                        {resultado?.ok && (
+                            <ResultadoOK
+                                resultado={resultado}
+                                accionHecha={accionHecha}
+                                placaSelec={placaSelec}
+                                onPlacaChange={setPlacaSelec}
+                                onRegistrar={registrarAcceso}
+                                procesando={procesando}
+                                vigilantes={vigilantes}
+                                vigilanteId={vigilanteId}
+                                onVigilanteChange={setVigilanteId}
+                            />
+                        )}
+                    </div>
+                )}
+
+                {/* Columna izquierda — cámara / acciones */}
+                <div className="space-y-4">
+                    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                        <div className="px-5 py-4 border-b border-gray-50 flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                                <Camera size={15} className="text-gray-400" />
+                                <h2 className="font-semibold text-gray-900 text-sm">Escáner QR</h2>
+                            </div>
+                            {modo === 'camara' && (
+                                <button onClick={() => { detenerCamara(); setModo('idle') }}
+                                    className="p-1.5 text-gray-400 hover:text-gray-700 transition-colors rounded-lg hover:bg-gray-50">
+                                    <X size={16} />
+                                </button>
+                            )}
+                        </div>
+
+                        <div className="p-5">
+                            {modo === 'idle' && (
+                                <div className="flex flex-col items-center gap-4 py-8">
+                                    <div className="w-20 h-20 rounded-2xl bg-gray-50 border-2 border-dashed border-gray-200 flex items-center justify-center">
+                                        <QrCode size={32} className="text-gray-300" />
+                                    </div>
+                                    <p className="text-sm text-gray-500 text-center">Abre la cámara para escanear<br />el código QR del usuario</p>
+                                    <button
+                                        onClick={abrirCamara}
+                                        className="flex items-center gap-2 px-5 py-3 bg-gray-900 text-white rounded-xl text-sm font-semibold hover:bg-gray-800 transition-colors shadow-sm"
+                                    >
+                                        <Camera size={16} /> Abrir cámara
+                                    </button>
+                                    <div className="w-full pt-4 border-t border-gray-100">
+                                        <p className="text-[10px] text-gray-400 text-center mb-3 uppercase tracking-wider font-semibold">o ingresar código manualmente</p>
+                                        <InputManual onSubmit={procesarCodigo} />
+                                    </div>
+                                </div>
+                            )}
+
+                            {modo === 'camara' && (
+                                <div className="relative">
+                                    <video
+                                        ref={videoRef}
+                                        className="w-full rounded-xl bg-black aspect-video object-cover"
+                                        muted playsInline
+                                    />
+                                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                                        <div className="w-48 h-48 relative">
+                                            <div className="absolute top-0 left-0 w-8 h-8 border-t-4 border-l-4 border-white rounded-tl-lg" />
+                                            <div className="absolute top-0 right-0 w-8 h-8 border-t-4 border-r-4 border-white rounded-tr-lg" />
+                                            <div className="absolute bottom-0 left-0 w-8 h-8 border-b-4 border-l-4 border-white rounded-bl-lg" />
+                                            <div className="absolute bottom-0 right-0 w-8 h-8 border-b-4 border-r-4 border-white rounded-br-lg" />
+                                            <div className="absolute inset-x-4 top-1/2 h-0.5 bg-emerald-400/80 animate-pulse" />
+                                        </div>
+                                    </div>
+                                    <p className="text-center text-xs text-white/70 mt-2">Apunta la cámara al código QR</p>
+
+                                    {!('BarcodeDetector' in (typeof window !== 'undefined' ? window : {})) && (
+                                        <div className="mt-3 p-3 bg-amber-50 rounded-xl">
+                                            <p className="text-xs text-amber-700 text-center font-medium">
+                                                Tu navegador no soporta detección automática.<br />Ingresa el código manualmente abajo.
+                                            </p>
+                                            <div className="mt-2">
+                                                <InputManual onSubmit={async (c) => { detenerCamara(); await procesarCodigo(c) }} />
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
+                            {modo === 'resultado' && (
+                                <div className="flex flex-col items-center gap-3 py-3">
+                                    <button
+                                        onClick={() => { setModo('idle'); setResultado(null); setAccionHecha(null) }}
+                                        className="flex items-center gap-2 text-xs text-gray-400 hover:text-gray-700 transition-colors"
+                                    >
+                                        <RefreshCw size={13} /> Escanear otro código
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                </div>
+
+                {/* Columna derecha — resultado (oculta en móvil, se muestra arriba) */}
+                <div className="hidden lg:block">
                     {procesando && !resultado && (
                         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 flex flex-col items-center gap-3">
                             <div className="w-10 h-10 rounded-full border-2 border-gray-200 border-t-gray-700 animate-spin" />
                             <p className="text-sm text-gray-500">Validando código QR…</p>
                         </div>
                     )}
+
                     {resultado && !resultado.ok && (
                         <ResultadoError resultado={resultado} onReset={() => { setResultado(null); setModo('idle') }} />
                     )}
+
                     {resultado?.ok && (
                         <ResultadoOK
                             resultado={resultado}
@@ -327,129 +462,33 @@ function PanelEscaneo({ perfil }: { perfil: any }) {
                             onVigilanteChange={setVigilanteId}
                         />
                     )}
+
+                    {!resultado && !procesando && (
+                        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 flex flex-col items-center gap-3 text-center">
+                            <div className="w-14 h-14 rounded-2xl bg-gray-50 flex items-center justify-center">
+                                <Scan size={24} className="text-gray-200" />
+                            </div>
+                            <p className="text-sm font-medium text-gray-700">Esperando escaneo</p>
+                            <p className="text-xs text-gray-400">El resultado de la validación<br />aparecerá aquí</p>
+                        </div>
+                    )}
                 </div>
+            </div>
+
+            {/* ✅ FIX: Modal de cobro movido FUERA del grid pero DENTRO del fragment <>
+                Corrección: paréntesis balanceados, bloque dentro del return JSX */}
+            {pendienteCobro && resultado?.ok && (
+                <ModalCobroQR
+                    snap={pendienteCobro.snap}
+                    config={config}
+                    ultimaEntrada={resultado.ultimoAcceso}
+                    onConfirm={(estado, valor, motivo) =>
+                        ejecutarRegistro('salida', pendienteCobro.snap, estado, valor, motivo)
+                    }
+                    onClose={() => setPendienteCobro(null)}
+                />
             )}
-
-            {/* Columna izquierda — cámara / acciones */}
-            <div className="space-y-4">
-                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-                    <div className="px-5 py-4 border-b border-gray-50 flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                            <Camera size={15} className="text-gray-400" />
-                            <h2 className="font-semibold text-gray-900 text-sm">Escáner QR</h2>
-                        </div>
-                        {modo === 'camara' && (
-                            <button onClick={() => { detenerCamara(); setModo('idle') }}
-                                className="p-1.5 text-gray-400 hover:text-gray-700 transition-colors rounded-lg hover:bg-gray-50">
-                                <X size={16} />
-                            </button>
-                        )}
-                    </div>
-
-                    <div className="p-5">
-                        {modo === 'idle' && (
-                            <div className="flex flex-col items-center gap-4 py-8">
-                                <div className="w-20 h-20 rounded-2xl bg-gray-50 border-2 border-dashed border-gray-200 flex items-center justify-center">
-                                    <QrCode size={32} className="text-gray-300" />
-                                </div>
-                                <p className="text-sm text-gray-500 text-center">Abre la cámara para escanear<br />el código QR del usuario</p>
-                                <button
-                                    onClick={abrirCamara}
-                                    className="flex items-center gap-2 px-5 py-3 bg-gray-900 text-white rounded-xl text-sm font-semibold hover:bg-gray-800 transition-colors shadow-sm"
-                                >
-                                    <Camera size={16} /> Abrir cámara
-                                </button>
-                                <div className="w-full pt-4 border-t border-gray-100">
-                                    <p className="text-[10px] text-gray-400 text-center mb-3 uppercase tracking-wider font-semibold">o ingresar código manualmente</p>
-                                    <InputManual onSubmit={procesarCodigo} />
-                                </div>
-                            </div>
-                        )}
-
-                        {modo === 'camara' && (
-                            <div className="relative">
-                                <video
-                                    ref={videoRef}
-                                    className="w-full rounded-xl bg-black aspect-video object-cover"
-                                    muted playsInline
-                                />
-                                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                                    <div className="w-48 h-48 relative">
-                                        <div className="absolute top-0 left-0 w-8 h-8 border-t-4 border-l-4 border-white rounded-tl-lg" />
-                                        <div className="absolute top-0 right-0 w-8 h-8 border-t-4 border-r-4 border-white rounded-tr-lg" />
-                                        <div className="absolute bottom-0 left-0 w-8 h-8 border-b-4 border-l-4 border-white rounded-bl-lg" />
-                                        <div className="absolute bottom-0 right-0 w-8 h-8 border-b-4 border-r-4 border-white rounded-br-lg" />
-                                        <div className="absolute inset-x-4 top-1/2 h-0.5 bg-emerald-400/80 animate-pulse" />
-                                    </div>
-                                </div>
-                                <p className="text-center text-xs text-white/70 mt-2">Apunta la cámara al código QR</p>
-
-                                {!('BarcodeDetector' in (typeof window !== 'undefined' ? window : {})) && (
-                                    <div className="mt-3 p-3 bg-amber-50 rounded-xl">
-                                        <p className="text-xs text-amber-700 text-center font-medium">
-                                            Tu navegador no soporta detección automática.<br />Ingresa el código manualmente abajo.
-                                        </p>
-                                        <div className="mt-2">
-                                            <InputManual onSubmit={async (c) => { detenerCamara(); await procesarCodigo(c) }} />
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        )}
-
-                        {modo === 'resultado' && (
-                            <div className="flex flex-col items-center gap-3 py-3">
-                                <button
-                                    onClick={() => { setModo('idle'); setResultado(null); setAccionHecha(null) }}
-                                    className="flex items-center gap-2 text-xs text-gray-400 hover:text-gray-700 transition-colors"
-                                >
-                                    <RefreshCw size={13} /> Escanear otro código
-                                </button>
-                            </div>
-                        )}
-                    </div>
-                </div>
-
-            </div>
-
-            {/* Columna derecha — resultado (oculta en móvil, se muestra arriba) */}
-            <div className="hidden lg:block">
-                {procesando && !resultado && (
-                    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 flex flex-col items-center gap-3">
-                        <div className="w-10 h-10 rounded-full border-2 border-gray-200 border-t-gray-700 animate-spin" />
-                        <p className="text-sm text-gray-500">Validando código QR…</p>
-                    </div>
-                )}
-
-                {resultado && !resultado.ok && (
-                    <ResultadoError resultado={resultado} onReset={() => { setResultado(null); setModo('idle') }} />
-                )}
-
-                {resultado?.ok && (
-                    <ResultadoOK
-                        resultado={resultado}
-                        accionHecha={accionHecha}
-                        placaSelec={placaSelec}
-                        onPlacaChange={setPlacaSelec}
-                        onRegistrar={registrarAcceso}
-                        procesando={procesando}
-                        vigilantes={vigilantes}
-                        vigilanteId={vigilanteId}
-                        onVigilanteChange={setVigilanteId}
-                    />
-                )}
-
-                {!resultado && !procesando && (
-                    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 flex flex-col items-center gap-3 text-center">
-                        <div className="w-14 h-14 rounded-2xl bg-gray-50 flex items-center justify-center">
-                            <Scan size={24} className="text-gray-200" />
-                        </div>
-                        <p className="text-sm font-medium text-gray-700">Esperando escaneo</p>
-                        <p className="text-xs text-gray-400">El resultado de la validación<br />aparecerá aquí</p>
-                    </div>
-                )}
-            </div>
-        </div>
+        </>
     )
 }
 
@@ -471,6 +510,117 @@ function InputManual({ onSubmit }: { onSubmit: (codigo: string) => void }) {
             >
                 Validar
             </button>
+        </div>
+    )
+}
+
+// ─── Modal cobro QR salida ──────────────────────
+function ModalCobroQR({ snap, config, ultimaEntrada, onConfirm, onClose }: {
+    snap: any
+    config: { tarifa_carro: number; tarifa_moto: number } | null
+    ultimaEntrada: any
+    onConfirm: (estado: 'pagado' | 'pendiente', valor: number, motivo?: string) => void
+    onClose: () => void
+}) {
+    const [opcion, setOpcion] = useState<'pagado' | 'pendiente' | null>(null)
+    const [motivo, setMotivo] = useState('')
+    const [loading, setLoading] = useState(false)
+
+    const calcularValor = () => {
+        if (!ultimaEntrada?.fecha_acceso || !config) return 0
+        const mins = Math.floor((Date.now() - new Date(ultimaEntrada.fecha_acceso).getTime()) / 60000)
+        const horas = mins / 60
+        if (horas <= 2) return 0
+        const bloques = Math.ceil(horas / 12)
+        const tarifa = snap.tipo_vehiculo === 'moto' ? config.tarifa_moto : config.tarifa_carro
+        return bloques * tarifa
+    }
+    const valor = calcularValor()
+
+    const formatPesos = (n: number) =>
+        new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n)
+
+    const handleConfirm = async () => {
+        if (!opcion) return
+        if (opcion === 'pendiente' && !motivo.trim()) return
+        setLoading(true)
+        await onConfirm(opcion, valor, motivo.trim() || undefined)
+        setLoading(false)
+    }
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
+            <div className="relative w-full sm:max-w-md bg-white sm:rounded-2xl rounded-t-2xl overflow-hidden shadow-2xl">
+                <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-gray-100">
+                    <div>
+                        <h2 className="font-semibold text-gray-900 text-base">Registrar salida</h2>
+                        <p className="text-xs text-gray-400 mt-0.5">
+                            {snap.visitante_nombre} &middot; <span className="font-bold text-gray-700">{snap.placa}</span>
+                            {valor > 0 && <> &middot; <span className="font-bold text-gray-700">{formatPesos(valor)}</span></>}
+                            {valor === 0 && <span className="text-emerald-600 font-medium"> &middot; Gratis</span>}
+                        </p>
+                    </div>
+                    <button onClick={onClose} className="p-2 text-gray-400 hover:text-gray-700">
+                        <X size={18} />
+                    </button>
+                </div>
+
+                <div className="px-5 py-5 space-y-3">
+                    <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest">¿Como quedo el pago?</p>
+
+                    <button onClick={() => setOpcion('pagado')}
+                        className={`w-full flex items-center gap-4 p-4 rounded-xl border-2 transition-all text-left
+                            ${opcion === 'pagado' ? 'border-emerald-400 bg-emerald-50' : 'border-gray-100 bg-white hover:border-gray-200'}`}>
+                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${opcion === 'pagado' ? 'bg-emerald-100' : 'bg-gray-100'}`}>
+                            <CheckCircle2 size={20} className={opcion === 'pagado' ? 'text-emerald-600' : 'text-gray-400'} />
+                        </div>
+                        <div>
+                            <p className={`font-semibold text-sm ${opcion === 'pagado' ? 'text-emerald-800' : 'text-gray-800'}`}>Pago de inmediato</p>
+                            <p className="text-xs text-gray-400 mt-0.5">El visitante cancelo el valor al salir</p>
+                        </div>
+                        {opcion === 'pagado' && <div className="ml-auto w-4 h-4 rounded-full bg-emerald-500 shrink-0" />}
+                    </button>
+
+                    <button onClick={() => setOpcion('pendiente')}
+                        className={`w-full flex items-center gap-4 p-4 rounded-xl border-2 transition-all text-left
+                            ${opcion === 'pendiente' ? 'border-amber-400 bg-amber-50' : 'border-gray-100 bg-white hover:border-gray-200'}`}>
+                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${opcion === 'pendiente' ? 'bg-amber-100' : 'bg-gray-100'}`}>
+                            <AlertCircle size={20} className={opcion === 'pendiente' ? 'text-amber-600' : 'text-gray-400'} />
+                        </div>
+                        <div>
+                            <p className={`font-semibold text-sm ${opcion === 'pendiente' ? 'text-amber-800' : 'text-gray-800'}`}>Quedo pendiente</p>
+                            <p className="text-xs text-gray-400 mt-0.5">El pago se realizara despues</p>
+                        </div>
+                        {opcion === 'pendiente' && <div className="ml-auto w-4 h-4 rounded-full bg-amber-500 shrink-0" />}
+                    </button>
+
+                    {opcion === 'pendiente' && (
+                        <div>
+                            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">
+                                Motivo <span className="text-red-400">*</span>
+                            </label>
+                            <input
+                                value={motivo}
+                                onChange={e => setMotivo(e.target.value)}
+                                placeholder="Ej: Residente, acuerdo de pago..."
+                                className="w-full px-3 py-2.5 text-sm rounded-lg border border-gray-200 focus:outline-none focus:border-gray-400 bg-white text-gray-900"
+                            />
+                        </div>
+                    )}
+
+                    <button
+                        onClick={handleConfirm}
+                        disabled={!opcion || loading || (opcion === 'pendiente' && !motivo.trim())}
+                        className="w-full py-3 bg-gray-900 text-white rounded-xl text-sm font-semibold hover:bg-gray-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                    >
+                        {loading
+                            ? <><div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> Registrando...</>
+                            : 'Confirmar salida'
+                        }
+                    </button>
+                </div>
+            </div>
         </div>
     )
 }
@@ -722,7 +872,6 @@ function PanelAdminQR() {
 
     useEffect(() => { cargar() }, [])
 
-    // Real-time: actualizar lista cuando cambie accesos_qr o codigos_qr
     const supabase = createClient()
     useEffect(() => {
         const ch = supabase.channel('admin_qr_rt')
@@ -947,8 +1096,7 @@ function ModalVerQR({ qr, onClose }: { qr: any; onClose: () => void }) {
 }
 
 // ════════════════════════════════════════════════════════════════
-// FORMULARIO QR PROPIETARIO — con selector de apartamento y
-// vista filtrada de vehículos (carros / motos / bicis)
+// FORMULARIO QR PROPIETARIO
 // ════════════════════════════════════════════════════════════════
 function FormNuevoQRPropietario({ onBack }: { onBack: () => void }) {
     const [torre, setTorre] = useState('')
@@ -994,7 +1142,6 @@ function FormNuevoQRPropietario({ onBack }: { onBack: () => void }) {
         filtroVehiculo === 'todos' ? true : v.tipo_vehiculo === filtroVehiculo
     )
 
-    // Conteos por tipo
     const conteoVeh = {
         todos: vehiculosDelApto.length,
         carro: vehiculosDelApto.filter(v => v.tipo_vehiculo === 'carro').length,
@@ -1071,8 +1218,6 @@ function FormNuevoQRPropietario({ onBack }: { onBack: () => void }) {
                 </div>
             </div>
             <form onSubmit={handleSubmit} className="p-5 space-y-5">
-
-                {/* Buscador de apartamento */}
                 <div>
                     <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">
                         Apartamento <span className="text-red-400">*</span>
@@ -1136,14 +1281,12 @@ function FormNuevoQRPropietario({ onBack }: { onBack: () => void }) {
                     )}
                 </div>
 
-                {/* Vehículos del apartamento seleccionado */}
                 {aptoSelec && vehiculosDelApto.length > 0 && (
                     <div>
                         <div className="flex items-center justify-between mb-2">
                             <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest">
                                 Vehículos registrados
                             </label>
-                            {/* Filtros por tipo */}
                             <div className="flex gap-1">
                                 {(['todos', 'carro', 'moto', 'bicicleta'] as const).map(tipo => (
                                     conteoVeh[tipo] > 0 || tipo === 'todos' ? (
@@ -1215,8 +1358,7 @@ function FormNuevoQRPropietario({ onBack }: { onBack: () => void }) {
 }
 
 // ════════════════════════════════════════════════════════════════
-// FORMULARIO QR VISITANTE — mismos pasos que registro manual
-// Apartamento (búsqueda), placa, celular, tipo vehículo, vigilante
+// FORMULARIO QR VISITANTE
 // ════════════════════════════════════════════════════════════════
 function FormNuevoQRVisitante({ onBack }: { onBack: () => void }) {
     const [nombre, setNombre] = useState('')
@@ -1233,7 +1375,6 @@ function FormNuevoQRVisitante({ onBack }: { onBack: () => void }) {
     const [qrGenerado, setQrGenerado] = useState<any>(null)
     const [apartamentos, setApartamentos] = useState<any[]>([])
     const [cargandoAptos, setCargandoAptos] = useState(true)
-    const supabase = createClient()
 
     useEffect(() => {
         getApartamentosConVehiculos()
@@ -1319,8 +1460,6 @@ function FormNuevoQRVisitante({ onBack }: { onBack: () => void }) {
                 </div>
             </div>
             <form onSubmit={handleSubmit} className="p-5 space-y-4">
-
-                {/* Apartamento al que visita */}
                 <div>
                     <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">
                         Apartamento que visita <span className="text-red-400">*</span>
@@ -1371,7 +1510,6 @@ function FormNuevoQRVisitante({ onBack }: { onBack: () => void }) {
                     )}
                 </div>
 
-                {/* Nombre del visitante */}
                 <div>
                     <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">
                         Nombre del visitante <span className="text-red-400">*</span>
@@ -1380,7 +1518,6 @@ function FormNuevoQRVisitante({ onBack }: { onBack: () => void }) {
                         className="w-full px-3 py-3 text-sm rounded-lg border border-gray-200 focus:outline-none focus:border-gray-400 bg-white placeholder:text-gray-300 text-gray-900" />
                 </div>
 
-                {/* Placa + Celular */}
                 <div className="grid grid-cols-2 gap-3">
                     <div>
                         <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">
@@ -1398,7 +1535,6 @@ function FormNuevoQRVisitante({ onBack }: { onBack: () => void }) {
                     </div>
                 </div>
 
-                {/* Tipo de vehículo */}
                 <div>
                     <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">
                         Tipo de vehículo <span className="text-red-400">*</span>
@@ -1421,7 +1557,6 @@ function FormNuevoQRVisitante({ onBack }: { onBack: () => void }) {
                     </div>
                 </div>
 
-                {/* Vencimiento + Notas */}
                 <div>
                     <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">Fecha de vencimiento (opcional)</label>
                     <input type="datetime-local" value={vencimiento} onChange={e => setVencimiento(e.target.value)}
@@ -1466,7 +1601,6 @@ function PanelHistorial({ isAdmin }: { isAdmin: boolean }) {
 
     useEffect(() => {
         fetchAccesos()
-        // Real-time: actualizar historial cuando lleguen nuevos accesos
         const ch = supabase.channel('historial_qr_rt')
             .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'accesos_qr' }, fetchAccesos)
             .subscribe()

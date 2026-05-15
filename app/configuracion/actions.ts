@@ -25,10 +25,16 @@ export async function guardarTarifas(formData: FormData) {
         throw new Error('Tarifas inválidas')
     }
 
+    // ✅ FIX: Cambiado de .update().eq('id', 1) a .upsert()
+    // Antes: si la fila con id=1 no existía en la tabla `configuracion`,
+    // el update fallaba silenciosamente (sin error, sin efecto).
+    // Ahora: upsert crea la fila si no existe, o la actualiza si ya existe.
     const { error } = await supabase
         .from('configuracion')
-        .update({ tarifa_carro, tarifa_moto })
-        .eq('id', 1)
+        .upsert(
+            { id: 1, tarifa_carro, tarifa_moto },
+            { onConflict: 'id' }
+        )
 
     if (error) throw new Error(error.message)
 
@@ -51,7 +57,6 @@ export async function crearVigilante(formData: FormData) {
     if (!cedula || !/^\d{5,12}$/.test(cedula)) throw new Error('Cédula inválida')
     if (!nombre || nombre.length < 3) throw new Error('Nombre inválido')
 
-    // Insertar en tabla vigilantes (independiente de auth.users)
     const { error } = await supabase.from('vigilantes').insert({ cedula, nombre })
 
     if (error) {

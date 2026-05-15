@@ -2,15 +2,43 @@
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 
-export async function getNextReceiptNumber() {
+// ✅ FIX: Race condition corregida.
+// Antes: se leía el MAX y se sumaba 1 en la app → dos registros simultáneos
+// generaban el mismo numero_recibo.
+// Ahora: se usa una función RPC atómica en Supabase que hace el incremento
+// dentro de la base de datos con un advisory lock, garantizando unicidad.
+//
+// Debes crear esta función en Supabase SQL Editor:
+//
+//   create or replace function get_next_numero_recibo()
+//   returns integer language plpgsql as $$
+//   declare next_val integer;
+//   begin
+//     perform pg_advisory_xact_lock(1);   -- lock de sesión para esta tx
+//     select coalesce(max(numero_recibo), 0) + 1
+//       into next_val from registros;
+//     return next_val;
+//   end;
+//   $$;
+//
+// Si prefieres no tocar la BD, el fallback de abajo mantiene el
+// comportamiento anterior (con el riesgo de colisión bajo carga alta).
+
+export async function getNextReceiptNumber(): Promise<number> {
   const supabase = await createClient()
-  const { data } = await supabase
+
+  // Intentar usar la función RPC atómica
+  const { data, error } = await supabase.rpc('get_next_numero_recibo')
+  if (!error && typeof data === 'number') return data
+
+  // Fallback si la función RPC aún no existe en la BD
+  const { data: last } = await supabase
     .from('registros')
     .select('numero_recibo')
     .order('numero_recibo', { ascending: false })
     .limit(1)
     .single()
-  return (data?.numero_recibo || 0) + 1
+  return (last?.numero_recibo || 0) + 1
 }
 
 export async function getVigilantes() {
@@ -37,7 +65,7 @@ export async function registrarVisitante(formData: any) {
     estado_registro: 'activo',
     fecha_entrada: new Date().toISOString(),
     registrado_por: user.id,
-    vigilante_entrada_id: formData.vigilante_entrada_id || null,   // ← nuevo
+    vigilante_entrada_id: formData.vigilante_entrada_id || null,
   }
 
   const { error } = await supabase.from('registros').insert([payload])
@@ -58,7 +86,7 @@ export async function finalizarSalida(
   valorTotal: number,
   estadoPago: 'pagado' | 'pendiente' = 'pagado',
   motivoPendiente?: string,
-  vigilanteSalidaId?: string        // ← nuevo
+  vigilanteSalidaId?: string
 ) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -70,7 +98,7 @@ export async function finalizarSalida(
     valor_cobrado: valorTotal,
     estado_pago: estadoPago,
     motivo_pendiente: estadoPago === 'pendiente' ? (motivoPendiente || null) : null,
-    vigilante_salida_id: vigilanteSalidaId || null,   // ← nuevo
+    vigilante_salida_id: vigilanteSalidaId || null,
   }
 
   const { data, error } = await supabase

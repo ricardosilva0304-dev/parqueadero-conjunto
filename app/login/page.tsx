@@ -1,14 +1,26 @@
-import { createClient } from '@/lib/supabase/server'
-import { redirect } from 'next/navigation'
+'use client'
+
+// ✅ FIX: Convertido a Client Component para poder mostrar los errores
+// que devuelve el server action login().
+// Antes: LoginForm era un Server Component con un inline server action
+// que ignoraba el objeto { error } devuelto por login() — el usuario
+// nunca veía mensajes de error al poner credenciales incorrectas.
+// Ahora: useActionState (React 19 / Next 15) captura la respuesta del
+// action y la renderiza en pantalla.
+
+import { useActionState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import { login } from './actions'
-import { Car } from 'lucide-react'
+import { Car, AlertCircle } from 'lucide-react'
 
-export default async function LoginPage() {
-  // Si ya tiene sesión, ir al dashboard
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (user) redirect('/')
+type ActionState = { error?: string } | null
 
+// Wrapper del server action compatible con useActionState
+async function loginAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  return login(formData) as Promise<ActionState>
+}
+
+export default function LoginPage() {
   return (
     <div className="min-h-dvh bg-[#0a0a0a] flex items-center justify-center p-4">
       {/* Fondo sutil */}
@@ -46,18 +58,12 @@ export default async function LoginPage() {
   )
 }
 
-// Separar el form en un componente cliente
+// ✅ FIX: Client Component con useActionState para mostrar errores al usuario
 function LoginForm() {
+  const [state, action, pending] = useActionState<ActionState, FormData>(loginAction, null)
+
   return (
-    <form
-      action={async (formData: FormData) => {
-        'use server'
-        const { login } = await import('./actions')
-        const result = await login(formData)
-        // Si hay error, se maneja en el cliente — por ahora redirect en actions
-      }}
-      className="space-y-4"
-    >
+    <form action={action} className="space-y-4">
       <div>
         <label className="block text-xs font-medium text-white/50 uppercase tracking-widest mb-2">
           Cédula
@@ -96,16 +102,30 @@ function LoginForm() {
         />
       </div>
 
+      {/* ✅ FIX: Mensaje de error visible para el usuario */}
+      {state?.error && (
+        <div className="flex items-center gap-2.5 px-4 py-3 bg-red-500/10 border border-red-500/20 rounded-xl">
+          <AlertCircle size={15} className="text-red-400 shrink-0" />
+          <p className="text-sm text-red-300">{state.error}</p>
+        </div>
+      )}
+
       <button
         type="submit"
+        disabled={pending}
         className="
           w-full mt-2 py-3 px-4 rounded-xl text-sm font-semibold
           bg-white text-black
           hover:bg-white/90 active:scale-[0.98]
           transition-all duration-150
+          disabled:opacity-60 disabled:cursor-not-allowed
+          flex items-center justify-center gap-2
         "
       >
-        Entrar
+        {pending
+          ? <><div className="w-4 h-4 border-2 border-black/20 border-t-black rounded-full animate-spin" /> Entrando...</>
+          : 'Entrar'
+        }
       </button>
     </form>
   )

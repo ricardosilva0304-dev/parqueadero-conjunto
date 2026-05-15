@@ -193,6 +193,9 @@ export async function registrarAccesoQR(payload: {
     tipo_vehiculo?: string
     info_snapshot?: any
     vigilante_id?: string
+    estado_pago?: 'pagado' | 'pendiente'
+    valor_cobrado?: number
+    motivo_pendiente?: string
 }) {
     const { supabase, user } = await verificarVigilante()
     let registro_id: string | undefined
@@ -229,10 +232,10 @@ export async function registrarAccesoQR(payload: {
             await supabase.from('registros').update({
                 estado_registro: 'finalizado',
                 fecha_salida: new Date().toISOString(),
-                valor_cobrado: 0,
-                estado_pago: 'pendiente',
+                valor_cobrado: payload.valor_cobrado ?? 0,
+                estado_pago: payload.estado_pago ?? 'pendiente',
                 vigilante_salida_id: payload.vigilante_id || null,
-                motivo_pendiente: 'Acceso por QR — sin cobro directo',
+                motivo_pendiente: payload.motivo_pendiente || null,
             }).eq('id', ultimaEntrada.registro_id)
         }
     }
