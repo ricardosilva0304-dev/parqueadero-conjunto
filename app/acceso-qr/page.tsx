@@ -302,6 +302,34 @@ function PanelEscaneo({ perfil }: { perfil: any }) {
     return (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
 
+            {/* En móvil: si hay resultado, mostrarlo primero (order-first) */}
+            {(resultado || procesando) && (
+                <div className="lg:hidden">
+                    {procesando && !resultado && (
+                        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 flex flex-col items-center gap-3">
+                            <div className="w-10 h-10 rounded-full border-2 border-gray-200 border-t-gray-700 animate-spin" />
+                            <p className="text-sm text-gray-500">Validando código QR…</p>
+                        </div>
+                    )}
+                    {resultado && !resultado.ok && (
+                        <ResultadoError resultado={resultado} onReset={() => { setResultado(null); setModo('idle') }} />
+                    )}
+                    {resultado?.ok && (
+                        <ResultadoOK
+                            resultado={resultado}
+                            accionHecha={accionHecha}
+                            placaSelec={placaSelec}
+                            onPlacaChange={setPlacaSelec}
+                            onRegistrar={registrarAcceso}
+                            procesando={procesando}
+                            vigilantes={vigilantes}
+                            vigilanteId={vigilanteId}
+                            onVigilanteChange={setVigilanteId}
+                        />
+                    )}
+                </div>
+            )}
+
             {/* Columna izquierda — cámara / acciones */}
             <div className="space-y-4">
                 <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
@@ -384,8 +412,8 @@ function PanelEscaneo({ perfil }: { perfil: any }) {
 
             </div>
 
-            {/* Columna derecha — resultado */}
-            <div>
+            {/* Columna derecha — resultado (oculta en móvil, se muestra arriba) */}
+            <div className="hidden lg:block">
                 {procesando && !resultado && (
                     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 flex flex-col items-center gap-3">
                         <div className="w-10 h-10 rounded-full border-2 border-gray-200 border-t-gray-700 animate-spin" />
