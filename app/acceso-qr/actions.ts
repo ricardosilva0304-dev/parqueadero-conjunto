@@ -199,11 +199,20 @@ export async function registrarAccesoQR(payload: {
 
     if (payload.info_snapshot?.tipo === 'visitante' && payload.tipo_acceso === 'entrada') {
         const snap = payload.info_snapshot
+        // Obtener el siguiente numero_recibo de la secuencia global
+        const { data: lastRecibo } = await supabase
+            .from('registros')
+            .select('numero_recibo')
+            .order('numero_recibo', { ascending: false })
+            .limit(1)
+            .single()
+        const numero_recibo = (lastRecibo?.numero_recibo || 0) + 1
         const { data: reg, error: regErr } = await supabase.from('registros').insert({
             placa: snap.placa || 'QR-VISIT',
             tipo_vehiculo: snap.tipo_vehiculo || 'carro',
             visita_a: snap.visita_a || null,
             celular: snap.celular || null,
+            numero_recibo,
             estado_registro: 'activo',
             fecha_entrada: new Date().toISOString(),
             registrado_por: user.id,
