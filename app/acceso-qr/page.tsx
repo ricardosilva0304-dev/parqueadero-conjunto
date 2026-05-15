@@ -382,17 +382,6 @@ function PanelEscaneo({ perfil }: { perfil: any }) {
                     </div>
                 </div>
 
-                {/* Selector de vigilante (siempre visible en panel escaneo) */}
-                {vigilantes.length > 0 && (
-                    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
-                        <SelectVigilante
-                            vigilantes={vigilantes}
-                            value={vigilanteId}
-                            onChange={setVigilanteId}
-                            label="Vigilante que registra"
-                        />
-                    </div>
-                )}
             </div>
 
             {/* Columna derecha — resultado */}
@@ -416,6 +405,9 @@ function PanelEscaneo({ perfil }: { perfil: any }) {
                         onPlacaChange={setPlacaSelec}
                         onRegistrar={registrarAcceso}
                         procesando={procesando}
+                        vigilantes={vigilantes}
+                        vigilanteId={vigilanteId}
+                        onVigilanteChange={setVigilanteId}
                     />
                 )}
 
@@ -494,13 +486,16 @@ function ResultadoError({ resultado, onReset }: { resultado: any; onReset: () =>
 }
 
 // ─── Resultado OK ─────────────────────────────────────────────
-function ResultadoOK({ resultado, accionHecha, placaSelec, onPlacaChange, onRegistrar, procesando }: {
+function ResultadoOK({ resultado, accionHecha, placaSelec, onPlacaChange, onRegistrar, procesando, vigilantes, vigilanteId, onVigilanteChange }: {
     resultado: ResultadoScanQR & { ok: true }
     accionHecha: 'entrada' | 'salida' | null
     placaSelec: string
     onPlacaChange: (p: string) => void
     onRegistrar: (tipo: 'entrada' | 'salida') => void
     procesando: boolean
+    vigilantes: { id: string; nombre: string }[]
+    vigilanteId: string
+    onVigilanteChange: (id: string) => void
 }) {
     const esPropietario = resultado.tipo === 'propietario'
     const ultimoTipo = resultado.ultimoAcceso?.tipo_acceso
@@ -609,10 +604,31 @@ function ResultadoOK({ resultado, accionHecha, placaSelec, onPlacaChange, onRegi
                     </div>
                 )}
 
+                {/* Selector de vigilante — obligatorio */}
+                <div className="border border-gray-200 rounded-xl p-3 bg-gray-50">
+                    <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">
+                        Vigilante que registra <span className="text-red-400">*</span>
+                    </label>
+                    <select
+                        value={vigilanteId}
+                        onChange={e => onVigilanteChange(e.target.value)}
+                        className={`w-full px-3 py-2.5 text-sm rounded-lg border focus:outline-none focus:border-gray-400 bg-white text-gray-900 transition-colors
+                            ${!vigilanteId ? 'border-red-300 bg-red-50' : 'border-gray-200'}`}
+                    >
+                        <option value="">-- Selecciona tu nombre --</option>
+                        {vigilantes.map(v => (
+                            <option key={v.id} value={v.id}>{v.nombre}</option>
+                        ))}
+                    </select>
+                    {!vigilanteId && (
+                        <p className="text-[10px] text-red-500 mt-1">Debes seleccionar tu nombre para continuar</p>
+                    )}
+                </div>
+
                 <div className="grid grid-cols-2 gap-2 pt-1">
                     <button
                         onClick={() => onRegistrar('entrada')}
-                        disabled={procesando || (esPropietario && resultado.vehiculos.length > 1 && !placaSelec)}
+                        disabled={procesando || !vigilanteId || (esPropietario && resultado.vehiculos.length > 1 && !placaSelec)}
                         className={`flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold transition-all
               ${sugerido === 'entrada'
                                 ? 'bg-emerald-500 text-white hover:bg-emerald-600 shadow-sm'
@@ -623,7 +639,7 @@ function ResultadoOK({ resultado, accionHecha, placaSelec, onPlacaChange, onRegi
                     </button>
                     <button
                         onClick={() => onRegistrar('salida')}
-                        disabled={procesando || (esPropietario && resultado.vehiculos.length > 1 && !placaSelec)}
+                        disabled={procesando || !vigilanteId || (esPropietario && resultado.vehiculos.length > 1 && !placaSelec)}
                         className={`flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold transition-all
               ${sugerido === 'salida'
                                 ? 'bg-gray-900 text-white hover:bg-gray-800 shadow-sm'
