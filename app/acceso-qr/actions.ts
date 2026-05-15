@@ -5,19 +5,11 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { randomBytes } from 'crypto'
 
-// ─────────────────────────────────────────────
-// Helper: audit log sin romper si falla
-// ─────────────────────────────────────────────
-
 async function auditLog(supabase: any, payload: object) {
     try {
         await supabase.from('audit_log').insert(payload)
-    } catch (_) { /* silencioso — el audit no debe romper el flujo principal */ }
+    } catch (_) { }
 }
-
-// ─────────────────────────────────────────────
-// Helpers de autenticación
-// ─────────────────────────────────────────────
 
 async function getUser() {
     const supabase = await createClient()
@@ -44,10 +36,36 @@ async function verificarVigilante() {
     return { supabase, user, perfil }
 }
 
-// ─────────────────────────────────────────────
-// ADMIN — Generar código QR para propietario
-// ─────────────────────────────────────────────
+// ── Vigilantes activos ──────────────────────────────────────
+export async function getVigilantesQR() {
+    const { supabase } = await getUser()
+    const { data, error } = await supabase
+        .from('vigilantes')
+        .select('id, nombre')
+        .eq('activo', true)
+        .order('nombre')
+    if (error) throw new Error(error.message)
+    return data || []
+}
 
+// ── Apartamentos con vehículos (para formulario QR propietario) ──
+export async function getApartamentosConVehiculos() {
+    const { supabase } = await getUser()
+    const { data: aptos, error: aptoError } = await supabase
+        .from('apartamentos')
+        .select('torre, numero, titular_nombre')
+        .order('torre').order('numero')
+    if (aptoError) throw new Error(aptoError.message)
+    const { data: vehiculos, error: vehError } = await supabase
+        .from('vehiculos_residentes')
+        .select('torre, numero, placa, tipo_vehiculo, descripcion, relacion')
+        .eq('activo', true)
+        .order('torre').order('numero').order('placa')
+    if (vehError) throw new Error(vehError.message)
+    return { apartamentos: aptos || [], vehiculos: vehiculos || [] }
+}
+
+// ── Generar QR propietario ────────────────────────────────────
 export async function generarQRPropietario(payload: {
     torre: string
     numero: string
@@ -55,18 +73,13 @@ export async function generarQRPropietario(payload: {
     notas?: string
 }) {
     const { supabase, user } = await verificarAdmin()
-
-    // Verificar que el apartamento existe
     const { data: apto } = await supabase
         .from('apartamentos')
         .select('id, titular_nombre')
         .eq('torre', payload.torre)
         .eq('numero', payload.numero)
         .single()
-
     if (!apto) throw new Error(`No se encontró el apartamento T${payload.torre}-${payload.numero}.`)
-
-    // Verificar que no tenga ya un QR activo
     const { data: existente } = await supabase
         .from('codigos_qr')
         .select('id')
@@ -75,143 +88,78 @@ export async function generarQRPropietario(payload: {
         .eq('tipo', 'propietario')
         .eq('activo', true)
         .maybeSingle()
-
-    if (existente) {
-        throw new Error(`El apartamento T${payload.torre}-${payload.numero} ya tiene un QR activo. Desactívelo primero.`)
-    }
-
+    if (existente) throw new Error(`El apartamento T${payload.torre}-${payload.numero} ya tiene un QR activo. Desactívelo primero.`)
     const codigo = randomBytes(24).toString('hex')
-
     const { data, error } = await supabase.from('codigos_qr').insert({
-        codigo,
-        tipo: 'propietario',
-        apartamento_torre: payload.torre,
-        apartamento_numero: payload.numero,
+        codigo, tipo: 'propietario',
+        apartamento_torre: payload.torre, apartamento_numero: payload.numero,
         generado_por: user.id,
         fecha_vencimiento: payload.fecha_vencimiento || null,
         notas: payload.notas || null,
     }).select().single()
-
     if (error) throw new Error(error.message)
-
-    await auditLog(supabase, {
-        usuario_id: user.id,
-        accion: 'generar_qr_propietario',
-        tabla: 'codigos_qr',
-        registro_id: data.id,
-        detalle: { torre: payload.torre, numero: payload.numero, titular: apto.titular_nombre }
-    })
-
+    await auditLog(supabase, { usuario_id: user.id, accion: 'generar_qr_propietario', tabla: 'codigos_qr', registro_id: data.id, detalle: { torre: payload.torre, numero: payload.numero, titular: apto.titular_nombre } })
     revalidatePath('/acceso-qr')
     return data
 }
 
-// ─────────────────────────────────────────────
-// ADMIN — Generar código QR para visitante
-// ─────────────────────────────────────────────
-
+// ── Generar QR visitante (con datos extendidos igual que registro manual) ──
 export async function generarQRVisitante(payload: {
     visitante_nombre: string
     visitante_celular?: string
     visita_a?: string
+    tipo_vehiculo?: string
+    placa?: string
     fecha_vencimiento?: string
     notas?: string
 }) {
     const { supabase, user } = await verificarAdmin()
-
     if (!payload.visitante_nombre?.trim()) throw new Error('El nombre del visitante es obligatorio.')
-
     const codigo = randomBytes(24).toString('hex')
-
     const { data, error } = await supabase.from('codigos_qr').insert({
-        codigo,
-        tipo: 'visitante',
+        codigo, tipo: 'visitante',
         visitante_nombre: payload.visitante_nombre.trim(),
         visitante_celular: payload.visitante_celular?.trim() || null,
         visita_a: payload.visita_a?.trim() || null,
+        tipo_vehiculo: payload.tipo_vehiculo || 'carro',
+        placa: payload.placa?.toUpperCase().trim() || null,
         generado_por: user.id,
         fecha_vencimiento: payload.fecha_vencimiento || null,
         notas: payload.notas || null,
     }).select().single()
-
     if (error) throw new Error(error.message)
-
-    await auditLog(supabase, {
-        usuario_id: user.id,
-        accion: 'generar_qr_visitante',
-        tabla: 'codigos_qr',
-        registro_id: data.id,
-        detalle: { nombre: payload.visitante_nombre, visita_a: payload.visita_a }
-    })
-
+    await auditLog(supabase, { usuario_id: user.id, accion: 'generar_qr_visitante', tabla: 'codigos_qr', registro_id: data.id, detalle: { nombre: payload.visitante_nombre, visita_a: payload.visita_a } })
     revalidatePath('/acceso-qr')
     return data
 }
 
-// ─────────────────────────────────────────────
-// ADMIN — Desactivar / Activar un QR
-// ─────────────────────────────────────────────
-
+// ── Toggle QR ─────────────────────────────────────────────────
 export async function toggleQR(id: string, activo: boolean) {
     const { supabase, user } = await verificarAdmin()
-
-    const { error } = await supabase
-        .from('codigos_qr')
-        .update({ activo, updated_at: new Date().toISOString() })
-        .eq('id', id)
-
+    const { error } = await supabase.from('codigos_qr').update({ activo, updated_at: new Date().toISOString() }).eq('id', id)
     if (error) throw new Error(error.message)
-
-    await auditLog(supabase, {
-        usuario_id: user.id,
-        accion: activo ? 'activar_qr' : 'desactivar_qr',
-        tabla: 'codigos_qr',
-        registro_id: id,
-    })
-
+    await auditLog(supabase, { usuario_id: user.id, accion: activo ? 'activar_qr' : 'desactivar_qr', tabla: 'codigos_qr', registro_id: id })
     revalidatePath('/acceso-qr')
 }
 
-// ─────────────────────────────────────────────
-// ADMIN — Eliminar un QR
-// ─────────────────────────────────────────────
-
+// ── Eliminar QR ───────────────────────────────────────────────
 export async function eliminarQR(id: string) {
     const { supabase, user } = await verificarAdmin()
-
     const { error } = await supabase.from('codigos_qr').delete().eq('id', id)
     if (error) throw new Error(error.message)
-
-    await auditLog(supabase, {
-        usuario_id: user.id,
-        accion: 'eliminar_qr',
-        tabla: 'codigos_qr',
-        registro_id: id,
-    })
-
+    await auditLog(supabase, { usuario_id: user.id, accion: 'eliminar_qr', tabla: 'codigos_qr', registro_id: id })
     revalidatePath('/acceso-qr')
 }
 
-// ─────────────────────────────────────────────
-// ADMIN — Listar todos los QRs
-// ─────────────────────────────────────────────
-
+// ── Listar QRs ────────────────────────────────────────────────
 export async function getCodigosQR() {
     const { supabase } = await getUser()
-
-    const { data, error } = await supabase
-        .from('codigos_qr')
-        .select('*')
-        .order('created_at', { ascending: false })
-
+    const { data, error } = await supabase.from('codigos_qr').select('*').order('created_at', { ascending: false })
     if (error) throw new Error(error.message)
     return data || []
 }
 
-// ─────────────────────────────────────────────
-// VIGILANTE — Validar y escanear un QR
-// ─────────────────────────────────────────────
-
+// ── Validar QR ────────────────────────────────────────────────
 export type ResultadoScanQR =
     | { ok: true; tipo: 'propietario'; qr: any; apartamento: any; vehiculos: any[]; ultimoAcceso: any | null }
     | { ok: true; tipo: 'visitante'; qr: any; ultimoAcceso: any | null }
@@ -220,90 +168,35 @@ export type ResultadoScanQR =
 export async function validarQR(codigo: string): Promise<ResultadoScanQR> {
     try {
         const { supabase } = await verificarVigilante()
-
-        // 1. Buscar el QR
-        const { data: qr, error } = await supabase
-            .from('codigos_qr')
-            .select('*')
-            .eq('codigo', codigo.trim())
-            .maybeSingle()
-
+        const { data: qr, error } = await supabase.from('codigos_qr').select('*').eq('codigo', codigo.trim()).maybeSingle()
         if (error) return { ok: false, error: 'Error al consultar la base de datos.', codigo_error: 'ERROR' }
         if (!qr) return { ok: false, error: 'Código QR no reconocido. No existe en el sistema.', codigo_error: 'INVALIDO' }
-
-        // 2. Verificar si está activo
-        if (!qr.activo) {
-            return { ok: false, error: 'Este código QR ha sido desactivado por el administrador.', codigo_error: 'INACTIVO' }
-        }
-
-        // 3. Verificar vencimiento
-        if (qr.fecha_vencimiento && new Date(qr.fecha_vencimiento) < new Date()) {
-            return { ok: false, error: 'Este código QR está vencido. Contacte al administrador.', codigo_error: 'VENCIDO' }
-        }
-
-        // 4. Obtener último acceso
-        const { data: ultimoAcceso } = await supabase
-            .from('accesos_qr')
-            .select('tipo_acceso, fecha_acceso')
-            .eq('codigo_qr_id', qr.id)
-            .order('fecha_acceso', { ascending: false })
-            .limit(1)
-            .maybeSingle()
-
-        // 5. Si es propietario, traer apartamento y vehículos
+        if (!qr.activo) return { ok: false, error: 'Este código QR ha sido desactivado por el administrador.', codigo_error: 'INACTIVO' }
+        if (qr.fecha_vencimiento && new Date(qr.fecha_vencimiento) < new Date()) return { ok: false, error: 'Este código QR está vencido. Contacte al administrador.', codigo_error: 'VENCIDO' }
+        const { data: ultimoAcceso } = await supabase.from('accesos_qr').select('tipo_acceso, fecha_acceso').eq('codigo_qr_id', qr.id).order('fecha_acceso', { ascending: false }).limit(1).maybeSingle()
         if (qr.tipo === 'propietario') {
-            const { data: apartamento } = await supabase
-                .from('apartamentos')
-                .select('torre, numero, titular_nombre, titular_telefono, miembros')
-                .eq('torre', qr.apartamento_torre)
-                .eq('numero', qr.apartamento_numero)
-                .maybeSingle()
-
-            const { data: vehiculos } = await supabase
-                .from('vehiculos_residentes')
-                .select('placa, tipo_vehiculo, descripcion, relacion')
-                .eq('torre', qr.apartamento_torre)
-                .eq('numero', qr.apartamento_numero)
-                .eq('activo', true)
-
-            return {
-                ok: true,
-                tipo: 'propietario',
-                qr,
-                apartamento: apartamento || null,
-                vehiculos: vehiculos || [],
-                ultimoAcceso: ultimoAcceso || null,
-            }
+            const { data: apartamento } = await supabase.from('apartamentos').select('torre, numero, titular_nombre, titular_telefono, miembros').eq('torre', qr.apartamento_torre).eq('numero', qr.apartamento_numero).maybeSingle()
+            const { data: vehiculos } = await supabase.from('vehiculos_residentes').select('placa, tipo_vehiculo, descripcion, relacion').eq('torre', qr.apartamento_torre).eq('numero', qr.apartamento_numero).eq('activo', true)
+            return { ok: true, tipo: 'propietario', qr, apartamento: apartamento || null, vehiculos: vehiculos || [], ultimoAcceso: ultimoAcceso || null }
         }
-
-        // 6. Si es visitante
-        return {
-            ok: true,
-            tipo: 'visitante',
-            qr,
-            ultimoAcceso: ultimoAcceso || null,
-        }
+        return { ok: true, tipo: 'visitante', qr, ultimoAcceso: ultimoAcceso || null }
     } catch (err: any) {
         return { ok: false, error: err.message || 'Error inesperado al validar el QR.', codigo_error: 'ERROR' }
     }
 }
 
-// ─────────────────────────────────────────────
-// VIGILANTE — Registrar acceso (entrada/salida)
-// ─────────────────────────────────────────────
-
+// ── Registrar acceso QR con vigilante ────────────────────────
 export async function registrarAccesoQR(payload: {
     codigo_qr_id: string
     tipo_acceso: 'entrada' | 'salida'
     placa?: string
     tipo_vehiculo?: string
     info_snapshot?: any
+    vigilante_id?: string
 }) {
     const { supabase, user } = await verificarVigilante()
-
     let registro_id: string | undefined
 
-    // Si es visitante con entrada, crear registro en tabla 'registros' existente
     if (payload.info_snapshot?.tipo === 'visitante' && payload.tipo_acceso === 'entrada') {
         const snap = payload.info_snapshot
         const { data: reg, error: regErr } = await supabase.from('registros').insert({
@@ -314,41 +207,32 @@ export async function registrarAccesoQR(payload: {
             estado_registro: 'activo',
             fecha_entrada: new Date().toISOString(),
             registrado_por: user.id,
+            vigilante_entrada_id: payload.vigilante_id || null,
             origen: 'qr',
             notas_internas: `Acceso por QR · Visitante: ${snap.visitante_nombre || ''}`,
         }).select('id').single()
-
         if (!regErr && reg) registro_id = reg.id
     }
 
-    // Si es visitante con salida, cerrar el registro activo vinculado al QR
     if (payload.info_snapshot?.tipo === 'visitante' && payload.tipo_acceso === 'salida') {
-        // Buscar el último acceso de entrada con su registro_id
-        const { data: ultimaEntrada } = await supabase
-            .from('accesos_qr')
-            .select('registro_id')
-            .eq('codigo_qr_id', payload.codigo_qr_id)
-            .eq('tipo_acceso', 'entrada')
-            .order('fecha_acceso', { ascending: false })
-            .limit(1)
-            .maybeSingle()
-
+        const { data: ultimaEntrada } = await supabase.from('accesos_qr').select('registro_id').eq('codigo_qr_id', payload.codigo_qr_id).eq('tipo_acceso', 'entrada').order('fecha_acceso', { ascending: false }).limit(1).maybeSingle()
         if (ultimaEntrada?.registro_id) {
             await supabase.from('registros').update({
                 estado_registro: 'finalizado',
                 fecha_salida: new Date().toISOString(),
                 valor_cobrado: 0,
                 estado_pago: 'pendiente',
+                vigilante_salida_id: payload.vigilante_id || null,
                 motivo_pendiente: 'Acceso por QR — sin cobro directo',
             }).eq('id', ultimaEntrada.registro_id)
         }
     }
 
-    // Insertar en accesos_qr
     const { data, error } = await supabase.from('accesos_qr').insert({
         codigo_qr_id: payload.codigo_qr_id,
         tipo_acceso: payload.tipo_acceso,
         escaneado_por: user.id,
+        vigilante_id: payload.vigilante_id || null,
         placa: payload.placa || null,
         tipo_vehiculo: payload.tipo_vehiculo || null,
         registro_id: registro_id || null,
@@ -358,14 +242,7 @@ export async function registrarAccesoQR(payload: {
 
     if (error) throw new Error(error.message)
 
-    // Audit log
-    await auditLog(supabase, {
-        usuario_id: user.id,
-        accion: `acceso_qr_${payload.tipo_acceso}`,
-        tabla: 'accesos_qr',
-        registro_id: data.id,
-        detalle: { tipo_acceso: payload.tipo_acceso, ...payload.info_snapshot }
-    })
+    await auditLog(supabase, { usuario_id: user.id, accion: `acceso_qr_${payload.tipo_acceso}`, tabla: 'accesos_qr', registro_id: data.id, detalle: { tipo_acceso: payload.tipo_acceso, vigilante_id: payload.vigilante_id, ...payload.info_snapshot } })
 
     revalidatePath('/acceso-qr')
     revalidatePath('/visitantes')
@@ -373,19 +250,14 @@ export async function registrarAccesoQR(payload: {
     return data
 }
 
-// ─────────────────────────────────────────────
-// Historial de accesos QR
-// ─────────────────────────────────────────────
-
+// ── Historial de accesos QR ───────────────────────────────────
 export async function getAccesosQR(limite = 100) {
     const { supabase } = await getUser()
-
     const { data, error } = await supabase
         .from('accesos_qr')
         .select('*, codigos_qr(tipo, visitante_nombre, apartamento_torre, apartamento_numero)')
         .order('fecha_acceso', { ascending: false })
         .limit(limite)
-
     if (error) throw new Error(error.message)
     return data || []
 }

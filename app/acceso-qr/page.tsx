@@ -9,12 +9,12 @@ import {
     QrCode, Camera, CheckCircle2, XCircle, AlertTriangle, Clock,
     Car, Users, ShieldOff, RefreshCw, ChevronRight, LogIn, LogOut,
     Building2, Phone, CreditCard, Plus, Trash2, ToggleLeft, ToggleRight,
-    User, BadgeCheck, Scan, X, History, Lock
+    User, BadgeCheck, Scan, X, History, Lock, Bike, Search
 } from 'lucide-react'
 import {
     validarQR, registrarAccesoQR, getCodigosQR,
     generarQRPropietario, generarQRVisitante, toggleQR, eliminarQR,
-    getAccesosQR
+    getAccesosQR, getVigilantesQR, getApartamentosConVehiculos
 } from './actions'
 import type { ResultadoScanQR } from './actions'
 import QRCode from 'qrcode'
@@ -64,6 +64,35 @@ function BadgeQR({ activo, vencido }: { activo: boolean; vencido: boolean }) {
         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-700">
             <BadgeCheck size={10} /> Activo
         </span>
+    )
+}
+
+// ─── Select de vigilante reutilizable ─────────────────────────
+function SelectVigilante({ vigilantes, value, onChange, label = 'Vigilante', required = false }: {
+    vigilantes: { id: string; nombre: string }[]
+    value: string
+    onChange: (v: string) => void
+    label?: string
+    required?: boolean
+}) {
+    return (
+        <div>
+            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">
+                {label} {required && <span className="text-red-400">*</span>}
+                {!required && <span className="text-gray-300 font-normal normal-case tracking-normal"> (opc.)</span>}
+            </label>
+            <select
+                value={value}
+                onChange={e => onChange(e.target.value)}
+                required={required}
+                className="w-full px-3 py-3 text-sm rounded-lg border border-gray-200 focus:outline-none focus:border-gray-400 bg-white text-gray-900"
+            >
+                <option value="">Sin asignar</option>
+                {vigilantes.map(v => (
+                    <option key={v.id} value={v.id}>{v.nombre}</option>
+                ))}
+            </select>
+        </div>
     )
 }
 
@@ -121,9 +150,8 @@ export default function AccesoQRPage() {
                         <TabBtn active={tab === 'historial'} onClick={() => setTab('historial')} icon={<History size={14} />} label="Historial" />
                     </div>
 
-                    {/* Contenido según tab */}
                     {tab === 'escanear' && isVigilante && <PanelEscaneo perfil={perfil} />}
-                    {tab === 'admin' && isAdmin && <PanelAdmin />}
+                    {tab === 'admin' && isAdmin && <PanelAdminQR />}
                     {tab === 'historial' && <PanelHistorial isAdmin={isAdmin} />}
                     {tab === 'escanear' && !isVigilante && <AccesoDenegado />}
                     {tab === 'admin' && !isAdmin && <AccesoDenegado />}
@@ -162,6 +190,7 @@ function AccesoDenegado() {
 
 // ════════════════════════════════════════════════════════════════
 // PANEL DE ESCANEO — Solo vigilantes
+// Ahora el vigilante selecciona su nombre al registrar entrada/salida
 // ════════════════════════════════════════════════════════════════
 function PanelEscaneo({ perfil }: { perfil: any }) {
     const [modo, setModo] = useState<'idle' | 'camara' | 'resultado'>('idle')
@@ -169,9 +198,15 @@ function PanelEscaneo({ perfil }: { perfil: any }) {
     const [procesando, setProcesando] = useState(false)
     const [accionHecha, setAccionHecha] = useState<'entrada' | 'salida' | null>(null)
     const [placaSelec, setPlacaSelec] = useState('')
+    const [vigilanteId, setVigilanteId] = useState('')
+    const [vigilantes, setVigilantes] = useState<{ id: string; nombre: string }[]>([])
     const videoRef = useRef<HTMLVideoElement>(null)
     const streamRef = useRef<MediaStream | null>(null)
     const scanIntervalRef = useRef<NodeJS.Timeout | null>(null)
+
+    useEffect(() => {
+        getVigilantesQR().then(setVigilantes).catch(() => { })
+    }, [])
 
     const detenerCamara = useCallback(() => {
         if (scanIntervalRef.current) clearInterval(scanIntervalRef.current)
@@ -195,7 +230,6 @@ function PanelEscaneo({ perfil }: { perfil: any }) {
                 videoRef.current.srcObject = stream
                 videoRef.current.play()
             }
-            // Iniciar detección de QR con BarcodeDetector si está disponible
             iniciarDeteccionQR()
         } catch {
             setModo('idle')
@@ -205,10 +239,7 @@ function PanelEscaneo({ perfil }: { perfil: any }) {
 
     const iniciarDeteccionQR = useCallback(() => {
         // @ts-ignore
-        if (!('BarcodeDetector' in window)) {
-            // Fallback: input manual
-            return
-        }
+        if (!('BarcodeDetector' in window)) return
         // @ts-ignore
         const detector = new BarcodeDetector({ formats: ['qr_code'] })
         scanIntervalRef.current = setInterval(async () => {
@@ -247,8 +278,8 @@ function PanelEscaneo({ perfil }: { perfil: any }) {
                 snap.visitante_nombre = resultado.qr.visitante_nombre
                 snap.celular = resultado.qr.visitante_celular
                 snap.visita_a = resultado.qr.visita_a
-                snap.placa = 'QR-VISIT'
-                snap.tipo_vehiculo = 'carro'
+                snap.placa = resultado.qr.placa || 'QR-VISIT'
+                snap.tipo_vehiculo = resultado.qr.tipo_vehiculo || 'carro'
             }
 
             await registrarAccesoQR({
@@ -257,6 +288,7 @@ function PanelEscaneo({ perfil }: { perfil: any }) {
                 placa: snap.placa,
                 tipo_vehiculo: snap.tipo_vehiculo,
                 info_snapshot: snap,
+                vigilante_id: vigilanteId || undefined,
             })
             setAccionHecha(tipoAcceso)
         } catch (err: any) {
@@ -286,7 +318,6 @@ function PanelEscaneo({ perfil }: { perfil: any }) {
                         )}
                     </div>
 
-                    {/* Área de cámara */}
                     <div className="p-5">
                         {modo === 'idle' && (
                             <div className="flex flex-col items-center gap-4 py-8">
@@ -300,8 +331,6 @@ function PanelEscaneo({ perfil }: { perfil: any }) {
                                 >
                                     <Camera size={16} /> Abrir cámara
                                 </button>
-
-                                {/* Entrada manual como respaldo */}
                                 <div className="w-full pt-4 border-t border-gray-100">
                                     <p className="text-[10px] text-gray-400 text-center mb-3 uppercase tracking-wider font-semibold">o ingresar código manualmente</p>
                                     <InputManual onSubmit={procesarCodigo} />
@@ -316,20 +345,17 @@ function PanelEscaneo({ perfil }: { perfil: any }) {
                                     className="w-full rounded-xl bg-black aspect-video object-cover"
                                     muted playsInline
                                 />
-                                {/* Marco de escaneo */}
                                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                                     <div className="w-48 h-48 relative">
                                         <div className="absolute top-0 left-0 w-8 h-8 border-t-4 border-l-4 border-white rounded-tl-lg" />
                                         <div className="absolute top-0 right-0 w-8 h-8 border-t-4 border-r-4 border-white rounded-tr-lg" />
                                         <div className="absolute bottom-0 left-0 w-8 h-8 border-b-4 border-l-4 border-white rounded-bl-lg" />
                                         <div className="absolute bottom-0 right-0 w-8 h-8 border-b-4 border-r-4 border-white rounded-br-lg" />
-                                        {/* Línea de escaneo animada */}
                                         <div className="absolute inset-x-4 top-1/2 h-0.5 bg-emerald-400/80 animate-pulse" />
                                     </div>
                                 </div>
                                 <p className="text-center text-xs text-white/70 mt-2">Apunta la cámara al código QR</p>
 
-                                {/* Si BarcodeDetector no disponible */}
                                 {!('BarcodeDetector' in (typeof window !== 'undefined' ? window : {})) && (
                                     <div className="mt-3 p-3 bg-amber-50 rounded-xl">
                                         <p className="text-xs text-amber-700 text-center font-medium">
@@ -355,6 +381,18 @@ function PanelEscaneo({ perfil }: { perfil: any }) {
                         )}
                     </div>
                 </div>
+
+                {/* Selector de vigilante (siempre visible en panel escaneo) */}
+                {vigilantes.length > 0 && (
+                    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
+                        <SelectVigilante
+                            vigilantes={vigilantes}
+                            value={vigilanteId}
+                            onChange={setVigilanteId}
+                            label="Vigilante que registra"
+                        />
+                    </div>
+                )}
             </div>
 
             {/* Columna derecha — resultado */}
@@ -466,8 +504,6 @@ function ResultadoOK({ resultado, accionHecha, placaSelec, onPlacaChange, onRegi
 }) {
     const esPropietario = resultado.tipo === 'propietario'
     const ultimoTipo = resultado.ultimoAcceso?.tipo_acceso
-
-    // Si el último fue entrada → sugerir salida, y viceversa
     const sugerido: 'entrada' | 'salida' = ultimoTipo === 'entrada' ? 'salida' : 'entrada'
 
     if (accionHecha) {
@@ -485,13 +521,15 @@ function ResultadoOK({ resultado, accionHecha, placaSelec, onPlacaChange, onRegi
                         : `Visitante: ${resultado.qr.visitante_nombre}`}
                 </p>
                 <p className="text-[10px] text-gray-400">{new Date().toLocaleString('es-CO')}</p>
+                <p className="text-[10px] text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full">
+                    ✓ Registro sincronizado en sección Visitantes
+                </p>
             </div>
         )
     }
 
     return (
         <div className="bg-white rounded-2xl border border-emerald-100 shadow-sm overflow-hidden">
-            {/* Header */}
             <div className={`px-5 py-4 flex items-center gap-3 ${esPropietario ? 'bg-blue-50 border-b border-blue-100' : 'bg-violet-50 border-b border-violet-100'}`}>
                 <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${esPropietario ? 'bg-blue-100' : 'bg-violet-100'}`}>
                     {esPropietario ? <Building2 size={18} className="text-blue-600" /> : <User size={18} className="text-violet-600" />}
@@ -508,7 +546,6 @@ function ResultadoOK({ resultado, accionHecha, placaSelec, onPlacaChange, onRegi
             </div>
 
             <div className="p-5 space-y-4">
-                {/* Info propietario */}
                 {esPropietario && (
                     <>
                         <div className="grid grid-cols-2 gap-2">
@@ -517,8 +554,6 @@ function ResultadoOK({ resultado, accionHecha, placaSelec, onPlacaChange, onRegi
                                 <InfoChip icon={<Phone size={12} />} label={resultado.apartamento.titular_telefono} />
                             )}
                         </div>
-
-                        {/* Vehículos */}
                         {resultado.vehiculos.length > 0 && (
                             <div>
                                 <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2">Vehículos registrados</p>
@@ -550,7 +585,6 @@ function ResultadoOK({ resultado, accionHecha, placaSelec, onPlacaChange, onRegi
                     </>
                 )}
 
-                {/* Info visitante */}
                 {!esPropietario && (
                     <div className="space-y-2">
                         {resultado.qr.visitante_celular && (
@@ -559,10 +593,15 @@ function ResultadoOK({ resultado, accionHecha, placaSelec, onPlacaChange, onRegi
                         {resultado.qr.visita_a && (
                             <InfoChip icon={<Building2 size={12} />} label={`Visita a: ${resultado.qr.visita_a}`} />
                         )}
+                        {resultado.qr.tipo_vehiculo && (
+                            <InfoChip
+                                icon={resultado.qr.tipo_vehiculo === 'moto' ? <Bike size={12} /> : <Car size={12} />}
+                                label={`${resultado.qr.tipo_vehiculo}${resultado.qr.placa ? ` · ${resultado.qr.placa}` : ''}`}
+                            />
+                        )}
                     </div>
                 )}
 
-                {/* Último acceso */}
                 {resultado.ultimoAcceso && (
                     <div className="flex items-center gap-2 text-[10px] text-gray-400 pt-1">
                         <Clock size={11} />
@@ -570,7 +609,6 @@ function ResultadoOK({ resultado, accionHecha, placaSelec, onPlacaChange, onRegi
                     </div>
                 )}
 
-                {/* Botones de acción */}
                 <div className="grid grid-cols-2 gap-2 pt-1">
                     <button
                         onClick={() => onRegistrar('entrada')}
@@ -606,7 +644,6 @@ function ResultadoOK({ resultado, accionHecha, placaSelec, onPlacaChange, onRegi
     )
 }
 
-// ─── Chip de info ─────────────────────────────────────────────
 function InfoChip({ icon, label, color }: { icon: React.ReactNode; label: string; color?: 'red' | 'amber' | 'gray' | 'blue' }) {
     const cls = {
         red: 'bg-red-50 text-red-700',
@@ -624,7 +661,7 @@ function InfoChip({ icon, label, color }: { icon: React.ReactNode; label: string
 // ════════════════════════════════════════════════════════════════
 // PANEL ADMIN — Gestión de QRs
 // ════════════════════════════════════════════════════════════════
-function PanelAdmin() {
+function PanelAdminQR() {
     const [panel, setPanel] = useState<PanelAdmin>('lista')
     const [qrs, setQrs] = useState<any[]>([])
     const [cargando, setCargando] = useState(true)
@@ -640,6 +677,15 @@ function PanelAdmin() {
     }
 
     useEffect(() => { cargar() }, [])
+
+    // Real-time: actualizar lista cuando cambie accesos_qr o codigos_qr
+    const supabase = createClient()
+    useEffect(() => {
+        const ch = supabase.channel('admin_qr_rt')
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'codigos_qr' }, cargar)
+            .subscribe()
+        return () => { supabase.removeChannel(ch) }
+    }, [])
 
     const handleToggle = async (id: string, activo: boolean) => {
         setToggling(id)
@@ -665,7 +711,6 @@ function PanelAdmin() {
 
     return (
         <div className="space-y-5">
-            {/* Botones de creación */}
             <div className="flex flex-wrap gap-3">
                 <button onClick={() => setPanel('nuevo-propietario')}
                     className="flex items-center gap-2 px-4 py-2.5 bg-gray-900 text-white rounded-xl text-sm font-semibold hover:bg-gray-800 transition-colors shadow-sm">
@@ -681,7 +726,6 @@ function PanelAdmin() {
                 </button>
             </div>
 
-            {/* Stats */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {[
                     { label: 'Total QRs', value: qrs.length, icon: <QrCode size={16} />, color: 'text-gray-600' },
@@ -699,27 +743,22 @@ function PanelAdmin() {
                 ))}
             </div>
 
-            {/* Lista de QRs */}
             {cargando ? (
                 <div className="bg-white rounded-2xl border border-gray-100 p-8 flex items-center justify-center">
                     <div className="w-6 h-6 border-2 border-gray-200 border-t-gray-700 rounded-full animate-spin" />
                 </div>
             ) : (
                 <div className="space-y-4">
-                    {/* Propietarios */}
                     {propietarios.length > 0 && (
                         <SeccionQR titulo="Propietarios" icon={<Building2 size={14} />}
                             items={propietarios} onToggle={handleToggle} toggling={toggling}
                             onVer={setQrSelec} onEliminar={setConfirmElim} />
                     )}
-
-                    {/* Visitantes */}
                     {visitantes.length > 0 && (
                         <SeccionQR titulo="Visitantes" icon={<User size={14} />}
                             items={visitantes} onToggle={handleToggle} toggling={toggling}
                             onVer={setQrSelec} onEliminar={setConfirmElim} />
                     )}
-
                     {qrs.length === 0 && (
                         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-10 flex flex-col items-center gap-3">
                             <QrCode size={32} className="text-gray-200" />
@@ -730,12 +769,8 @@ function PanelAdmin() {
                 </div>
             )}
 
-            {/* Modal ver QR */}
-            {qrSelec && (
-                <ModalVerQR qr={qrSelec} onClose={() => setQrSelec(null)} />
-            )}
+            {qrSelec && <ModalVerQR qr={qrSelec} onClose={() => setQrSelec(null)} />}
 
-            {/* Modal confirmar eliminación */}
             {confirmElim && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
                     <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setConfirmElim(null)} />
@@ -823,11 +858,8 @@ function SeccionQR({ titulo, icon, items, onToggle, toggling, onVer, onEliminar 
     )
 }
 
-// ─── Modal — ver QR ───────────────────────────────────────────
 function ModalVerQR({ qr, onClose }: { qr: any; onClose: () => void }) {
-    const baseUrl = typeof window !== 'undefined' ? window.location.origin : ''
     const codigoQR = qr.codigo
-
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
             <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
@@ -870,7 +902,10 @@ function ModalVerQR({ qr, onClose }: { qr: any; onClose: () => void }) {
     )
 }
 
-// ─── Formulario nuevo QR propietario ─────────────────────────
+// ════════════════════════════════════════════════════════════════
+// FORMULARIO QR PROPIETARIO — con selector de apartamento y
+// vista filtrada de vehículos (carros / motos / bicis)
+// ════════════════════════════════════════════════════════════════
 function FormNuevoQRPropietario({ onBack }: { onBack: () => void }) {
     const [torre, setTorre] = useState('')
     const [numero, setNumero] = useState('')
@@ -879,12 +914,61 @@ function FormNuevoQRPropietario({ onBack }: { onBack: () => void }) {
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState('')
     const [qrGenerado, setQrGenerado] = useState<any>(null)
+    const [busquedaApto, setBusquedaApto] = useState('')
+    const [apartamentos, setApartamentos] = useState<any[]>([])
+    const [vehiculos, setVehiculos] = useState<any[]>([])
+    const [filtroVehiculo, setFiltroVehiculo] = useState<'todos' | 'carro' | 'moto' | 'bicicleta'>('todos')
+    const [aptoSelec, setAptoSelec] = useState<any | null>(null)
+    const [cargandoDatos, setCargandoDatos] = useState(true)
 
-    const TORRES = ['5', '6', '7', '8']
+    useEffect(() => {
+        getApartamentosConVehiculos()
+            .then(({ apartamentos, vehiculos }) => {
+                setApartamentos(apartamentos)
+                setVehiculos(vehiculos)
+            })
+            .catch(() => { })
+            .finally(() => setCargandoDatos(false))
+    }, [])
+
+    const aptosFiltrados = apartamentos.filter(a => {
+        if (!busquedaApto.trim()) return true
+        const q = busquedaApto.toLowerCase()
+        return (
+            a.titular_nombre?.toLowerCase().includes(q) ||
+            `t${a.torre}-${a.numero}`.includes(q) ||
+            `${a.torre}${a.numero}`.includes(q) ||
+            `${a.torre}-${a.numero}`.includes(q)
+        )
+    })
+
+    const vehiculosDelApto = vehiculos.filter(v =>
+        aptoSelec && v.torre === aptoSelec.torre && v.numero === aptoSelec.numero
+    )
+
+    const vehiculosFiltrados = vehiculosDelApto.filter(v =>
+        filtroVehiculo === 'todos' ? true : v.tipo_vehiculo === filtroVehiculo
+    )
+
+    // Conteos por tipo
+    const conteoVeh = {
+        todos: vehiculosDelApto.length,
+        carro: vehiculosDelApto.filter(v => v.tipo_vehiculo === 'carro').length,
+        moto: vehiculosDelApto.filter(v => v.tipo_vehiculo === 'moto').length,
+        bicicleta: vehiculosDelApto.filter(v => v.tipo_vehiculo === 'bicicleta').length,
+    }
+
+    const seleccionarApto = (a: any) => {
+        setAptoSelec(a)
+        setTorre(a.torre)
+        setNumero(a.numero)
+        setBusquedaApto('')
+        setFiltroVehiculo('todos')
+    }
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
-        if (!torre || !numero.trim()) { setError('Torre y número de apartamento son obligatorios.'); return }
+        if (!torre || !numero.trim()) { setError('Selecciona un apartamento.'); return }
         setLoading(true); setError('')
         try {
             const data = await generarQRPropietario({ torre, numero: numero.trim(), fecha_vencimiento: vencimiento || undefined, notas: notas || undefined })
@@ -902,6 +986,7 @@ function FormNuevoQRPropietario({ onBack }: { onBack: () => void }) {
                 <div className="text-center">
                     <p className="font-bold text-gray-900 text-base">¡QR generado exitosamente!</p>
                     <p className="text-xs text-gray-500 mt-1">Torre {torre} · Apartamento {numero}</p>
+                    {aptoSelec?.titular_nombre && <p className="text-xs text-gray-400 mt-0.5">{aptoSelec.titular_nombre}</p>}
                 </div>
                 <div className="p-3 bg-white rounded-2xl shadow-inner border border-gray-100">
                     <QRImage codigo={qrGenerado.codigo} size={180} />
@@ -931,32 +1016,135 @@ function FormNuevoQRPropietario({ onBack }: { onBack: () => void }) {
     }
 
     return (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden max-w-lg">
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden max-w-2xl">
             <div className="flex items-center gap-3 px-5 py-4 border-b border-gray-50">
                 <button onClick={onBack} className="p-1.5 text-gray-400 hover:text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">
                     <ChevronRight size={16} className="rotate-180" />
                 </button>
                 <div>
                     <h2 className="font-semibold text-gray-900 text-sm">Nuevo QR — Propietario</h2>
-                    <p className="text-xs text-gray-400">Genera un código QR para un apartamento</p>
+                    <p className="text-xs text-gray-400">Selecciona el apartamento y genera el código QR</p>
                 </div>
             </div>
-            <form onSubmit={handleSubmit} className="p-5 space-y-4">
-                <div className="grid grid-cols-2 gap-3">
-                    <div>
-                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">Torre</label>
-                        <select value={torre} onChange={e => setTorre(e.target.value)} required
-                            className="w-full px-3 py-3 text-sm rounded-lg border border-gray-200 focus:outline-none focus:border-gray-400 bg-white text-gray-900">
-                            <option value="">Seleccionar</option>
-                            {TORRES.map(t => <option key={t} value={t}>Torre {t}</option>)}
-                        </select>
-                    </div>
-                    <div>
-                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">Apartamento</label>
-                        <input value={numero} onChange={e => setNumero(e.target.value)} placeholder="Ej: 101"
-                            className="w-full px-3 py-3 text-sm rounded-lg border border-gray-200 focus:outline-none focus:border-gray-400 bg-white text-gray-900 placeholder:text-gray-300" />
-                    </div>
+            <form onSubmit={handleSubmit} className="p-5 space-y-5">
+
+                {/* Buscador de apartamento */}
+                <div>
+                    <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">
+                        Apartamento <span className="text-red-400">*</span>
+                    </label>
+                    {aptoSelec ? (
+                        <div className="flex items-center gap-3 p-3 bg-emerald-50 border border-emerald-200 rounded-xl">
+                            <div className="w-8 h-8 rounded-lg bg-emerald-100 flex items-center justify-center shrink-0">
+                                <Building2 size={15} className="text-emerald-600" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                                <p className="font-semibold text-emerald-800 text-sm">{aptoSelec.titular_nombre}</p>
+                                <p className="text-xs text-emerald-600">Torre {aptoSelec.torre} · Apto {aptoSelec.numero}</p>
+                            </div>
+                            <button type="button" onClick={() => { setAptoSelec(null); setTorre(''); setNumero('') }}
+                                className="p-1.5 text-emerald-400 hover:text-emerald-700 rounded-lg hover:bg-emerald-100 transition-colors">
+                                <X size={14} />
+                            </button>
+                        </div>
+                    ) : (
+                        <div className="space-y-2">
+                            <div className="relative">
+                                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-300" />
+                                <input
+                                    value={busquedaApto}
+                                    onChange={e => setBusquedaApto(e.target.value)}
+                                    placeholder="Buscar por nombre o número de apto..."
+                                    className="w-full pl-9 pr-3 py-3 text-sm rounded-lg border border-gray-200 focus:outline-none focus:border-gray-400 bg-white text-gray-900"
+                                />
+                            </div>
+                            {cargandoDatos ? (
+                                <div className="flex items-center justify-center py-4">
+                                    <div className="w-5 h-5 border-2 border-gray-200 border-t-gray-500 rounded-full animate-spin" />
+                                </div>
+                            ) : (
+                                <div className="max-h-48 overflow-y-auto border border-gray-100 rounded-xl divide-y divide-gray-50">
+                                    {aptosFiltrados.slice(0, 20).map(a => (
+                                        <button
+                                            key={`${a.torre}-${a.numero}`}
+                                            type="button"
+                                            onClick={() => seleccionarApto(a)}
+                                            className="w-full flex items-center gap-3 px-4 py-3 hover:bg-gray-50 transition-colors text-left"
+                                        >
+                                            <div className="w-7 h-7 rounded-lg bg-gray-100 flex items-center justify-center shrink-0">
+                                                <Building2 size={13} className="text-gray-500" />
+                                            </div>
+                                            <div className="flex-1 min-w-0">
+                                                <p className="text-sm font-semibold text-gray-900 truncate">{a.titular_nombre || 'Sin propietario'}</p>
+                                                <p className="text-xs text-gray-400">Torre {a.torre} · Apto {a.numero}</p>
+                                            </div>
+                                            <span className="text-[10px] text-gray-300 shrink-0">
+                                                {vehiculos.filter(v => v.torre === a.torre && v.numero === a.numero).length} veh.
+                                            </span>
+                                        </button>
+                                    ))}
+                                    {aptosFiltrados.length === 0 && (
+                                        <div className="py-6 text-center text-xs text-gray-400">No se encontraron apartamentos</div>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                    )}
                 </div>
+
+                {/* Vehículos del apartamento seleccionado */}
+                {aptoSelec && vehiculosDelApto.length > 0 && (
+                    <div>
+                        <div className="flex items-center justify-between mb-2">
+                            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest">
+                                Vehículos registrados
+                            </label>
+                            {/* Filtros por tipo */}
+                            <div className="flex gap-1">
+                                {(['todos', 'carro', 'moto', 'bicicleta'] as const).map(tipo => (
+                                    conteoVeh[tipo] > 0 || tipo === 'todos' ? (
+                                        <button
+                                            key={tipo}
+                                            type="button"
+                                            onClick={() => setFiltroVehiculo(tipo)}
+                                            className={`px-2 py-1 rounded-lg text-[10px] font-semibold transition-all capitalize ${filtroVehiculo === tipo
+                                                ? 'bg-gray-900 text-white'
+                                                : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                                                }`}
+                                        >
+                                            {tipo === 'todos' ? `Todos (${conteoVeh.todos})` : `${tipo} (${conteoVeh[tipo]})`}
+                                        </button>
+                                    ) : null
+                                ))}
+                            </div>
+                        </div>
+                        <div className="space-y-1.5 max-h-48 overflow-y-auto">
+                            {vehiculosFiltrados.map(v => (
+                                <div key={v.placa} className="flex items-center gap-3 p-3 bg-gray-50 rounded-xl border border-gray-100">
+                                    <div className="w-7 h-7 rounded-lg bg-white border border-gray-200 flex items-center justify-center shrink-0">
+                                        {v.tipo_vehiculo === 'moto' ? <Bike size={13} className="text-gray-500" /> :
+                                            v.tipo_vehiculo === 'bicicleta' ? <Bike size={13} className="text-emerald-500" /> :
+                                                <Car size={13} className="text-gray-500" />}
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                        <p className="font-bold text-sm text-gray-900">{v.placa}</p>
+                                        <p className="text-[10px] text-gray-400 capitalize">{v.tipo_vehiculo} · {v.relacion}{v.descripcion ? ` · ${v.descripcion}` : ''}</p>
+                                    </div>
+                                </div>
+                            ))}
+                            {vehiculosFiltrados.length === 0 && (
+                                <div className="py-4 text-center text-xs text-gray-400">No hay vehículos de este tipo</div>
+                            )}
+                        </div>
+                    </div>
+                )}
+
+                {aptoSelec && vehiculosDelApto.length === 0 && (
+                    <div className="p-3 bg-amber-50 rounded-xl border border-amber-100">
+                        <p className="text-xs text-amber-700">Este apartamento no tiene vehículos registrados. El QR se generará sin vehículos asociados.</p>
+                    </div>
+                )}
+
                 <div>
                     <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">Fecha de vencimiento (opcional)</label>
                     <input type="datetime-local" value={vencimiento} onChange={e => setVencimiento(e.target.value)}
@@ -973,7 +1161,7 @@ function FormNuevoQRPropietario({ onBack }: { onBack: () => void }) {
                         <p className="text-xs text-red-600">{error}</p>
                     </div>
                 )}
-                <button type="submit" disabled={loading}
+                <button type="submit" disabled={loading || !aptoSelec}
                     className="w-full py-3 bg-gray-900 text-white rounded-xl text-sm font-semibold hover:bg-gray-800 transition-colors disabled:opacity-60 flex items-center justify-center gap-2">
                     {loading ? <><div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> Generando…</> : <><QrCode size={15} /> Generar QR</>}
                 </button>
@@ -982,23 +1170,65 @@ function FormNuevoQRPropietario({ onBack }: { onBack: () => void }) {
     )
 }
 
-// ─── Formulario nuevo QR visitante ───────────────────────────
+// ════════════════════════════════════════════════════════════════
+// FORMULARIO QR VISITANTE — mismos pasos que registro manual
+// Apartamento (búsqueda), placa, celular, tipo vehículo, vigilante
+// ════════════════════════════════════════════════════════════════
 function FormNuevoQRVisitante({ onBack }: { onBack: () => void }) {
     const [nombre, setNombre] = useState('')
     const [celular, setCelular] = useState('')
     const [visitaA, setVisitaA] = useState('')
+    const [busquedaApto, setBusquedaApto] = useState('')
+    const [aptoSelec, setAptoSelec] = useState<any | null>(null)
+    const [placa, setPlaca] = useState('')
+    const [tipoVehiculo, setTipoVehiculo] = useState<'carro' | 'moto' | 'bicicleta'>('carro')
     const [vencimiento, setVencimiento] = useState('')
     const [notas, setNotas] = useState('')
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState('')
     const [qrGenerado, setQrGenerado] = useState<any>(null)
+    const [apartamentos, setApartamentos] = useState<any[]>([])
+    const [cargandoAptos, setCargandoAptos] = useState(true)
+    const supabase = createClient()
+
+    useEffect(() => {
+        getApartamentosConVehiculos()
+            .then(({ apartamentos }) => setApartamentos(apartamentos))
+            .catch(() => { })
+            .finally(() => setCargandoAptos(false))
+    }, [])
+
+    const aptosFiltrados = apartamentos.filter(a => {
+        if (!busquedaApto.trim()) return true
+        const q = busquedaApto.toLowerCase()
+        return (
+            a.titular_nombre?.toLowerCase().includes(q) ||
+            `t${a.torre}-${a.numero}`.includes(q) ||
+            `${a.torre}${a.numero}`.includes(q) ||
+            `${a.torre}-${a.numero}`.includes(q)
+        )
+    })
+
+    const seleccionarApto = (a: any) => {
+        setAptoSelec(a)
+        setVisitaA(`T${a.torre} Apto ${a.numero} - ${a.titular_nombre}`)
+        setBusquedaApto('')
+    }
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
         if (!nombre.trim()) { setError('El nombre del visitante es obligatorio.'); return }
         setLoading(true); setError('')
         try {
-            const data = await generarQRVisitante({ visitante_nombre: nombre, visitante_celular: celular || undefined, visita_a: visitaA || undefined, fecha_vencimiento: vencimiento || undefined, notas: notas || undefined })
+            const data = await generarQRVisitante({
+                visitante_nombre: nombre,
+                visitante_celular: celular || undefined,
+                visita_a: visitaA || undefined,
+                tipo_vehiculo: tipoVehiculo,
+                placa: placa || undefined,
+                fecha_vencimiento: vencimiento || undefined,
+                notas: notas || undefined
+            })
             setQrGenerado(data)
         } catch (err: any) { setError(err.message) }
         setLoading(false)
@@ -1013,6 +1243,7 @@ function FormNuevoQRVisitante({ onBack }: { onBack: () => void }) {
                 <div className="text-center">
                     <p className="font-bold text-gray-900 text-base">¡QR de visitante generado!</p>
                     <p className="text-xs text-gray-500 mt-1">{nombre}</p>
+                    {visitaA && <p className="text-xs text-gray-400 mt-0.5">{visitaA}</p>}
                 </div>
                 <div className="p-3 bg-white rounded-2xl shadow-inner border border-gray-100">
                     <QRImage codigo={qrGenerado.codigo} size={180} />
@@ -1023,9 +1254,7 @@ function FormNuevoQRVisitante({ onBack }: { onBack: () => void }) {
                     <button
                         onClick={() => {
                             const canvas = document.querySelector('canvas') as HTMLCanvasElement
-                            if (canvas) {
-                                const a = document.createElement('a'); a.download = `qr-visitante-${nombre}.png`; a.href = canvas.toDataURL(); a.click()
-                            }
+                            if (canvas) { const a = document.createElement('a'); a.download = `qr-visitante-${nombre}.png`; a.href = canvas.toDataURL(); a.click() }
                         }}
                         className="flex-1 py-2.5 bg-gray-900 text-white rounded-xl text-sm font-semibold hover:bg-gray-800"
                     >Descargar QR</button>
@@ -1042,27 +1271,113 @@ function FormNuevoQRVisitante({ onBack }: { onBack: () => void }) {
                 </button>
                 <div>
                     <h2 className="font-semibold text-gray-900 text-sm">Nuevo QR — Visitante</h2>
-                    <p className="text-xs text-gray-400">Genera un código QR para un visitante autorizado</p>
+                    <p className="text-xs text-gray-400">Mismos datos que el registro manual de entrada</p>
                 </div>
             </div>
             <form onSubmit={handleSubmit} className="p-5 space-y-4">
+
+                {/* Apartamento al que visita */}
                 <div>
-                    <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">Nombre del visitante *</label>
+                    <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">
+                        Apartamento que visita <span className="text-red-400">*</span>
+                    </label>
+                    {aptoSelec ? (
+                        <div className="flex items-center gap-3 p-3 bg-emerald-50 border border-emerald-200 rounded-xl">
+                            <div className="w-8 h-8 rounded-lg bg-emerald-100 flex items-center justify-center shrink-0">
+                                <Building2 size={15} className="text-emerald-600" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                                <p className="font-semibold text-emerald-800 text-sm">{aptoSelec.titular_nombre}</p>
+                                <p className="text-xs text-emerald-600">Torre {aptoSelec.torre} · Apto {aptoSelec.numero}</p>
+                            </div>
+                            <button type="button" onClick={() => { setAptoSelec(null); setVisitaA(''); setBusquedaApto('') }}
+                                className="p-1.5 text-emerald-400 hover:text-emerald-700 rounded-lg hover:bg-emerald-100 transition-colors">
+                                <X size={14} />
+                            </button>
+                        </div>
+                    ) : (
+                        <div className="space-y-1.5">
+                            <div className="relative">
+                                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-300" />
+                                <input
+                                    value={busquedaApto}
+                                    onChange={e => setBusquedaApto(e.target.value)}
+                                    placeholder="Buscar por nombre o número..."
+                                    className="w-full pl-9 pr-3 py-3 text-sm rounded-lg border border-gray-200 focus:outline-none focus:border-gray-400 bg-white text-gray-900"
+                                />
+                            </div>
+                            {busquedaApto.trim() && (
+                                <div className="max-h-40 overflow-y-auto border border-gray-100 rounded-xl divide-y divide-gray-50">
+                                    {cargandoAptos ? (
+                                        <div className="py-4 flex justify-center"><div className="w-4 h-4 border-2 border-gray-200 border-t-gray-500 rounded-full animate-spin" /></div>
+                                    ) : aptosFiltrados.slice(0, 10).map(a => (
+                                        <button key={`${a.torre}-${a.numero}`} type="button" onClick={() => seleccionarApto(a)}
+                                            className="w-full flex items-center gap-3 px-4 py-3 hover:bg-gray-50 text-left transition-colors">
+                                            <Building2 size={13} className="text-gray-400 shrink-0" />
+                                            <div className="flex-1 min-w-0">
+                                                <p className="text-sm font-semibold text-gray-900 truncate">{a.titular_nombre || '—'}</p>
+                                                <p className="text-xs text-gray-400">Torre {a.torre} · Apto {a.numero}</p>
+                                            </div>
+                                        </button>
+                                    ))}
+                                    {aptosFiltrados.length === 0 && <div className="py-4 text-center text-xs text-gray-400">Sin resultados</div>}
+                                </div>
+                            )}
+                        </div>
+                    )}
+                </div>
+
+                {/* Nombre del visitante */}
+                <div>
+                    <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">
+                        Nombre del visitante <span className="text-red-400">*</span>
+                    </label>
                     <input value={nombre} onChange={e => setNombre(e.target.value)} required placeholder="Nombre completo"
                         className="w-full px-3 py-3 text-sm rounded-lg border border-gray-200 focus:outline-none focus:border-gray-400 bg-white placeholder:text-gray-300 text-gray-900" />
                 </div>
+
+                {/* Placa + Celular */}
                 <div className="grid grid-cols-2 gap-3">
                     <div>
-                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">Celular</label>
-                        <input value={celular} onChange={e => setCelular(e.target.value)} placeholder="3XX XXX XXXX"
-                            className="w-full px-3 py-3 text-sm rounded-lg border border-gray-200 focus:outline-none focus:border-gray-400 bg-white placeholder:text-gray-300 text-gray-900" />
+                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">
+                            Placa <span className="text-gray-300 font-normal normal-case tracking-normal">(opc.)</span>
+                        </label>
+                        <input value={placa} onChange={e => setPlaca(e.target.value.toUpperCase())} placeholder="ABC-123"
+                            className="w-full px-3 py-3 text-sm rounded-lg border border-gray-200 focus:outline-none focus:border-gray-400 bg-white placeholder:text-gray-300 text-gray-900 uppercase" />
                     </div>
                     <div>
-                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">Visita al apto</label>
-                        <input value={visitaA} onChange={e => setVisitaA(e.target.value)} placeholder="Ej: T5-101"
+                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">
+                            Celular <span className="text-gray-300 font-normal normal-case tracking-normal">(opc.)</span>
+                        </label>
+                        <input value={celular} onChange={e => setCelular(e.target.value)} placeholder="3XX XXX XXXX" type="tel"
                             className="w-full px-3 py-3 text-sm rounded-lg border border-gray-200 focus:outline-none focus:border-gray-400 bg-white placeholder:text-gray-300 text-gray-900" />
                     </div>
                 </div>
+
+                {/* Tipo de vehículo */}
+                <div>
+                    <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">
+                        Tipo de vehículo <span className="text-red-400">*</span>
+                    </label>
+                    <div className="grid grid-cols-3 gap-2">
+                        {(['carro', 'moto', 'bicicleta'] as const).map(tipo => (
+                            <button
+                                key={tipo}
+                                type="button"
+                                onClick={() => setTipoVehiculo(tipo)}
+                                className={`flex flex-col items-center justify-center gap-1.5 py-3 rounded-xl border-2 font-semibold text-xs transition-all capitalize
+                                    ${tipoVehiculo === tipo
+                                        ? 'border-gray-900 bg-gray-900 text-white shadow-md'
+                                        : 'border-gray-200 bg-white text-gray-400 hover:border-gray-300 hover:text-gray-600'}`}
+                            >
+                                {tipo === 'carro' ? <Car size={18} /> : <Bike size={18} />}
+                                <span>{tipo}</span>
+                            </button>
+                        ))}
+                    </div>
+                </div>
+
+                {/* Vencimiento + Notas */}
                 <div>
                     <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">Fecha de vencimiento (opcional)</label>
                     <input type="datetime-local" value={vencimiento} onChange={e => setVencimiento(e.target.value)}
@@ -1073,6 +1388,7 @@ function FormNuevoQRVisitante({ onBack }: { onBack: () => void }) {
                     <input value={notas} onChange={e => setNotas(e.target.value)} placeholder="Observaciones…"
                         className="w-full px-3 py-3 text-sm rounded-lg border border-gray-200 focus:outline-none focus:border-gray-400 bg-white placeholder:text-gray-300 text-gray-900" />
                 </div>
+
                 {error && (
                     <div className="flex items-center gap-2 p-3 bg-red-50 rounded-xl">
                         <XCircle size={14} className="text-red-400 shrink-0" />
@@ -1089,15 +1405,29 @@ function FormNuevoQRVisitante({ onBack }: { onBack: () => void }) {
 }
 
 // ════════════════════════════════════════════════════════════════
-// PANEL HISTORIAL
+// PANEL HISTORIAL — con tiempo real
 // ════════════════════════════════════════════════════════════════
 function PanelHistorial({ isAdmin }: { isAdmin: boolean }) {
     const [accesos, setAccesos] = useState<any[]>([])
     const [cargando, setCargando] = useState(true)
+    const supabase = createClient()
+
+    const fetchAccesos = useCallback(async () => {
+        try {
+            const data = await getAccesosQR(100)
+            setAccesos(data)
+        } catch { }
+        setCargando(false)
+    }, [])
 
     useEffect(() => {
-        getAccesosQR(100).then(data => { setAccesos(data); setCargando(false) }).catch(() => setCargando(false))
-    }, [])
+        fetchAccesos()
+        // Real-time: actualizar historial cuando lleguen nuevos accesos
+        const ch = supabase.channel('historial_qr_rt')
+            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'accesos_qr' }, fetchAccesos)
+            .subscribe()
+        return () => { supabase.removeChannel(ch) }
+    }, [fetchAccesos])
 
     if (cargando) return (
         <div className="bg-white rounded-2xl border border-gray-100 p-8 flex items-center justify-center">
@@ -1111,6 +1441,9 @@ function PanelHistorial({ isAdmin }: { isAdmin: boolean }) {
                 <History size={14} className="text-gray-400" />
                 <h2 className="font-semibold text-gray-900 text-sm">Historial de accesos QR</h2>
                 <span className="ml-auto text-xs text-gray-400 bg-gray-50 px-2 py-0.5 rounded-full">{accesos.length}</span>
+                <button onClick={fetchAccesos} className="p-1.5 text-gray-400 hover:text-gray-700 rounded-lg hover:bg-gray-50 transition-colors ml-1" title="Actualizar">
+                    <RefreshCw size={13} />
+                </button>
             </div>
 
             {accesos.length === 0 ? (
