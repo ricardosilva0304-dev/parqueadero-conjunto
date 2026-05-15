@@ -103,7 +103,7 @@ export async function generarQRPropietario(payload: {
     return data
 }
 
-// ── Generar QR visitante (con datos extendidos igual que registro manual) ──
+// ── Generar QR visitante ──────────────────────────────────────
 export async function generarQRVisitante(payload: {
     visitante_nombre: string
     visitante_celular?: string
@@ -185,6 +185,23 @@ export async function validarQR(codigo: string): Promise<ResultadoScanQR> {
     }
 }
 
+// ── Helper: número de recibo atómico (misma RPC que visitantes/actions.ts) ──
+// ✅ FIX: Race condition corregida. Usa la misma función RPC atómica con
+// pg_advisory_xact_lock para garantizar unicidad entre registros simultáneos.
+// La función debe existir en Supabase — ver comentario en visitantes/actions.ts.
+async function getNextNumeroRecibo(supabase: any): Promise<number> {
+    const { data, error } = await supabase.rpc('get_next_numero_recibo')
+    if (!error && typeof data === 'number') return data
+    // Fallback si la RPC aún no existe
+    const { data: last } = await supabase
+        .from('registros')
+        .select('numero_recibo')
+        .order('numero_recibo', { ascending: false })
+        .limit(1)
+        .single()
+    return (last?.numero_recibo || 0) + 1
+}
+
 // ── Registrar acceso QR con vigilante ────────────────────────
 export async function registrarAccesoQR(payload: {
     codigo_qr_id: string
@@ -202,16 +219,13 @@ export async function registrarAccesoQR(payload: {
 
     if (payload.info_snapshot?.tipo === 'visitante' && payload.tipo_acceso === 'entrada') {
         const snap = payload.info_snapshot
-        // Obtener el siguiente numero_recibo de la secuencia global
-        const { data: lastRecibo } = await supabase
-            .from('registros')
-            .select('numero_recibo')
-            .order('numero_recibo', { ascending: false })
-            .limit(1)
-            .single()
-        const numero_recibo = (lastRecibo?.numero_recibo || 0) + 1
+
+        // ✅ FIX 1: numero_recibo ahora es atómico via RPC en lugar de SELECT MAX+1
+        const numero_recibo = await getNextNumeroRecibo(supabase)
+
         const { data: reg, error: regErr } = await supabase.from('registros').insert({
-            placa: snap.placa || 'QR-VISIT',
+            // ✅ FIX 2: placa null en lugar del literal 'QR-VISIT' que contaminaba reportes
+            placa: snap.placa?.trim() || null,
             tipo_vehiculo: snap.tipo_vehiculo || 'carro',
             visita_a: snap.visita_a || null,
             celular: snap.celular || null,

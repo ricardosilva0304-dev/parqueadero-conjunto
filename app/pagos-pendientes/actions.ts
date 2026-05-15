@@ -25,7 +25,6 @@ export async function getPagosPendientes() {
 
     if (error) throw new Error(error.message)
 
-    // Obtener nombres de todos los vigilantes referenciados
     const ids = [...new Set([
         ...(data || []).map(r => r.registrado_por),
         ...(data || []).map(r => r.vigilante_entrada_id),
@@ -46,7 +45,16 @@ export async function getPagosPendientes() {
 }
 
 export async function marcarComoPagado(id: string) {
-    const { supabase } = await verificarAdmin()
+    // ✅ FIX: Cambiado de verificarAdmin() que sólo devolvía { supabase }
+    // a la versión que también devuelve { user }, necesario para el audit log.
+    const { supabase, user } = await verificarAdmin()
+
+    // Obtener datos del registro antes de actualizar para incluirlos en el log
+    const { data: registro } = await supabase
+        .from('registros')
+        .select('placa, valor_cobrado, motivo_pendiente')
+        .eq('id', id)
+        .single()
 
     const { error } = await supabase
         .from('registros')
@@ -57,5 +65,21 @@ export async function marcarComoPagado(id: string) {
         .eq('id', id)
 
     if (error) throw new Error(error.message)
+
+    // ✅ FIX: Audit log agregado — antes esta acción no dejaba ningún rastro
+    try {
+        await supabase.from('audit_log').insert({
+            usuario_id: user.id,
+            accion: 'marcar_pago_pagado',
+            tabla: 'registros',
+            registro_id: id,
+            detalle: {
+                placa: registro?.placa,
+                valor_cobrado: registro?.valor_cobrado,
+                motivo_pendiente_anterior: registro?.motivo_pendiente,
+            },
+        })
+    } catch (_) { }
+
     revalidatePath('/pagos-pendientes')
 }
