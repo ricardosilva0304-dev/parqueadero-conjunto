@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
+import { revalidatePath } from 'next/cache'
 
 export type FiltrosReporte = {
     desde: string
@@ -12,40 +13,33 @@ export type FiltrosReporte = {
     vigilante_id?: string
 }
 
-// ✅ FIX: Límite explícito para evitar traer miles de filas al cliente.
-// Si el rango de fecha es muy amplio puede haber cientos de miles de registros.
-// Se expone el límite como constante para que el cliente pueda mostrar aviso.
 export const REPORTE_MAX_REGISTROS = 1000
 
 export async function getVigilantes() {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return []
-
     const { data } = await supabase
-        .from('vigilantes')
-        .select('id, nombre')
-        .eq('activo', true)
-        .order('nombre')
-
+        .from('vigilantes').select('id, nombre').eq('activo', true).order('nombre')
     return data || []
 }
 
 export async function getReporteData(filtros: FiltrosReporte): Promise<{
     registros: any[]
     resumen: { totalRegistros: number; totalIngresos: number; carros: number; motos: number }
-    truncado: boolean   // ✅ FIX: indica si se alcanzó el límite y hay más registros
+    truncado: boolean
     total: number
+    esAdmin: boolean
 }> {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) redirect('/login')
 
-    // ✅ FIX: filtro sobre fecha_salida en lugar de fecha_entrada.
-    // Antes: un vehículo que entró el 31 de mayo y salió el 1 de junio no
-    // aparecía en el reporte del 1 de junio → discrepancias en cierre de caja.
-    // Ahora: el registro se asocia al día en que realmente se cobró (salida).
-    // Se excluyen registros activos (sin fecha_salida) del reporte de cobros.
+    // Detectar si es admin para que la página sepa si mostrar el botón eliminar
+    const { data: perfil } = await supabase
+        .from('perfiles').select('rol').eq('id', user.id).single()
+    const esAdmin = perfil?.rol === 'admin'
+
     let query = supabase
         .from('registros')
         .select('*', { count: 'exact' })
@@ -71,13 +65,12 @@ export async function getReporteData(filtros: FiltrosReporte): Promise<{
     const truncado = total > REPORTE_MAX_REGISTROS
 
     if (!registros || registros.length === 0)
-        return { registros: [], resumen: { totalRegistros: 0, totalIngresos: 0, carros: 0, motos: 0 }, truncado: false, total: 0 }
+        return { registros: [], resumen: { totalRegistros: 0, totalIngresos: 0, carros: 0, motos: 0 }, truncado: false, total: 0, esAdmin }
 
-    // Resolver nombres de vigilantes en una sola consulta
     const vigilanteIds = [...new Set([
-        ...registros.map(r => r.registrado_por),
-        ...registros.map(r => r.vigilante_entrada_id),
-        ...registros.map(r => r.vigilante_salida_id),
+        ...registros.map((r: any) => r.registrado_por),
+        ...registros.map((r: any) => r.vigilante_entrada_id),
+        ...registros.map((r: any) => r.vigilante_salida_id),
     ].filter(Boolean))]
 
     let vigilantesMap: Record<string, string> = {}
@@ -85,10 +78,10 @@ export async function getReporteData(filtros: FiltrosReporte): Promise<{
         const { data: perfilesData } = await supabase
             .from('vigilantes').select('id, nombre').in('id', vigilanteIds)
         if (perfilesData)
-            vigilantesMap = Object.fromEntries(perfilesData.map(p => [p.id, p.nombre]))
+            vigilantesMap = Object.fromEntries(perfilesData.map((p: any) => [p.id, p.nombre]))
     }
 
-    const registrosConNombre = registros.map(r => ({
+    const registrosConNombre = registros.map((r: any) => ({
         ...r,
         perfiles: r.registrado_por ? { nombre: vigilantesMap[r.registrado_por] || '—' } : null,
         vigilante_entrada_nombre: r.vigilante_entrada_id ? (vigilantesMap[r.vigilante_entrada_id] || '—') : null,
@@ -96,9 +89,59 @@ export async function getReporteData(filtros: FiltrosReporte): Promise<{
     }))
 
     const totalRegistros = registrosConNombre.length
-    const totalIngresos = registrosConNombre.reduce((sum, r) => sum + (r.valor_cobrado || 0), 0)
-    const carros = registrosConNombre.filter(r => r.tipo_vehiculo?.toLowerCase() === 'carro').length
-    const motos = registrosConNombre.filter(r => r.tipo_vehiculo?.toLowerCase() === 'moto').length
+    const totalIngresos = registrosConNombre.reduce((sum: number, r: any) => sum + (r.valor_cobrado || 0), 0)
+    const carros = registrosConNombre.filter((r: any) => r.tipo_vehiculo?.toLowerCase() === 'carro').length
+    const motos = registrosConNombre.filter((r: any) => r.tipo_vehiculo?.toLowerCase() === 'moto').length
 
-    return { registros: registrosConNombre, resumen: { totalRegistros, totalIngresos, carros, motos }, truncado, total }
+    return { registros: registrosConNombre, resumen: { totalRegistros, totalIngresos, carros, motos }, truncado, total, esAdmin }
+}
+
+// ✅ NUEVO: Eliminar registro — SOLO administradora.
+// - Verifica rol admin en el servidor (no se puede burlar desde el cliente)
+// - Lee los datos del registro ANTES de borrar para guardarlos en audit_log
+// - Al eliminar, el resumen del día/mes se recalcula solo porque
+//   getReporteData siempre consulta en vivo desde la BD
+export async function eliminarRegistro(id: string): Promise<{ ok: boolean; error?: string }> {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return { ok: false, error: 'No autenticado' }
+
+    const { data: perfil } = await supabase
+        .from('perfiles').select('rol').eq('id', user.id).single()
+    if (perfil?.rol !== 'admin')
+        return { ok: false, error: 'Solo la administradora puede eliminar registros.' }
+
+    // Leer datos antes de borrar para el audit log
+    const { data: reg, error: readErr } = await supabase
+        .from('registros')
+        .select('placa, tipo_vehiculo, valor_cobrado, numero_recibo, fecha_entrada, fecha_salida, visita_a')
+        .eq('id', id)
+        .single()
+
+    if (readErr || !reg) return { ok: false, error: 'Registro no encontrado.' }
+
+    const { error: delErr } = await supabase.from('registros').delete().eq('id', id)
+    if (delErr) return { ok: false, error: delErr.message }
+
+    try {
+        await supabase.from('audit_log').insert({
+            usuario_id: user.id,
+            accion: 'eliminar_registro',
+            tabla: 'registros',
+            registro_id: id,
+            detalle: {
+                placa: reg.placa,
+                tipo_vehiculo: reg.tipo_vehiculo,
+                valor_cobrado: reg.valor_cobrado,
+                numero_recibo: reg.numero_recibo,
+                fecha_entrada: reg.fecha_entrada,
+                fecha_salida: reg.fecha_salida,
+                visita_a: reg.visita_a,
+            },
+        })
+    } catch (_) { }
+
+    revalidatePath('/reportes')
+    revalidatePath('/historial')
+    return { ok: true }
 }
