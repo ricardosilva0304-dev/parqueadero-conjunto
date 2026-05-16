@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { TopBar } from '@/components/top-bar'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
@@ -29,7 +29,13 @@ export default function DashboardPage() {
   const [registrosHoy, setRegistrosHoy] = useState<any[]>([])
   const [listo, setListo] = useState(false)
   const router = useRouter()
-  const supabase = createClient()
+
+  // ✅ FIX: El cliente de Supabase se crea UNA sola vez con useRef.
+  // Antes: createClient() dentro del render creaba una nueva instancia en
+  // cada render, lo que hacía que los canales realtime se suscribieran
+  // múltiples veces acumulando listeners duplicados sin limpiarse.
+  const supabaseRef = useRef(createClient())
+  const supabase = supabaseRef.current
 
   useEffect(() => {
     const fetchParqueaderos = async () => {
@@ -47,47 +53,44 @@ export default function DashboardPage() {
       if (data) setRegistrosHoy(data)
     }
 
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      if (!session) { router.replace('/login'); return }
-
-      // Cargar vigilantes una sola vez (no cambian con frecuencia)
-      const { data: vigs } = await supabase
+    const fetchVigilantes = async () => {
+      const { data } = await supabase
         .from('vigilantes')
         .select('id, nombre')
         .eq('activo', true)
         .order('nombre')
-      if (vigs) setVigilantes(vigs)
+      if (data) setVigilantes(data)
+    }
 
-      fetchParqueaderos()
-      fetchRegistrosHoy()
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      if (!session) { router.replace('/login'); return }
+      await Promise.all([fetchParqueaderos(), fetchRegistrosHoy(), fetchVigilantes()])
       setListo(true)
     })
 
-    // Tiempo real — parqueaderos
+    // ✅ FIX: Los canales se crean dentro del useEffect y se guardan en
+    // variables locales para que el cleanup del return los limpie siempre,
+    // independientemente de re-renders o React Strict Mode.
     const chParq = supabase.channel('dashboard_parq')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'parqueaderos' }, fetchParqueaderos)
       .subscribe()
 
-    // Tiempo real — registros del día
     const chReg = supabase.channel('dashboard_reg')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'registros' }, fetchRegistrosHoy)
       .subscribe()
 
-    // Tiempo real — vigilantes (por si el admin crea/elimina uno)
     const chVigs = supabase.channel('dashboard_vigs')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'vigilantes' }, async () => {
-        const { data } = await supabase
-          .from('vigilantes').select('id, nombre').eq('activo', true).order('nombre')
-        if (data) setVigilantes(data)
-      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'vigilantes' }, fetchVigilantes)
       .subscribe()
 
+    // ✅ FIX: Cleanup garantizado — los 3 canales se desuscriben siempre
+    // al desmontar el componente o cuando el efecto se re-ejecuta.
     return () => {
       supabase.removeChannel(chParq)
       supabase.removeChannel(chReg)
       supabase.removeChannel(chVigs)
     }
-  }, [])
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!listo) return null
 
@@ -169,14 +172,12 @@ export default function DashboardPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-gray-50">
                 {statsVigilante.map(v => (
                   <div key={v.id} className="p-4 sm:p-5 space-y-3">
-                    {/* Nombre */}
                     <div className="flex items-center gap-2.5">
                       <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center shrink-0">
                         <span className="text-xs font-bold text-gray-500">{v.nombre.charAt(0).toUpperCase()}</span>
                       </div>
                       <p className="font-semibold text-gray-900 text-sm truncate">{v.nombre}</p>
                     </div>
-                    {/* Métricas */}
                     <div className="grid grid-cols-2 gap-2">
                       <div className="rounded-xl bg-gray-50 p-3">
                         <p className="text-[10px] text-gray-400 font-medium uppercase tracking-wider mb-1">Visitantes</p>
@@ -190,7 +191,6 @@ export default function DashboardPage() {
                   </div>
                 ))}
               </div>
-              {/* Fila sin actividad si todos en 0 */}
               {statsVigilante.every(v => v.visitantes === 0) && (
                 <div className="px-5 py-4 border-t border-gray-50">
                   <p className="text-xs text-gray-400 text-center">Sin registros hoy todavía</p>

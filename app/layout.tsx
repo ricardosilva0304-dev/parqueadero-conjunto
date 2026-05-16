@@ -1,4 +1,4 @@
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import { Geist, Geist_Mono } from "next/font/google"
 import "./globals.css"
 
@@ -8,7 +8,14 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 export const metadata: Metadata = {
   title: "Parqueadero Parque de las Flores",
   description: "Sistema de gestión de parqueadero residencial",
-  viewport: "width=device-width, initial-scale=1",
+  // ✅ FIX: 'viewport' eliminado de aquí — en Next.js 15 ya no va dentro
+  // de metadata. Se exporta por separado abajo como 'viewport'.
+}
+
+// ✅ FIX: Export separado requerido por Next.js 15+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

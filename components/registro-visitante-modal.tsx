@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { getNextReceiptNumber, registrarVisitante, getVigilantes } from '@/app/visitantes/actions'
 import { createClient } from '@/lib/supabase/client'
-import { Plus, Search, User, X, Car, Bike } from 'lucide-react'
+import { Plus, Search, User, X, Car, Bike, AlertCircle } from 'lucide-react'
 
 const inputClass = `w-full px-3 py-2.5 text-sm rounded-lg border border-gray-200
   focus:outline-none focus:border-gray-400 bg-white placeholder:text-gray-300 text-gray-900 transition-colors`
@@ -26,6 +26,9 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
   const [propietario, setPropietario] = useState<{ nombre: string; torre: string; numero: string } | null>(null)
   const [buscando, setBuscando] = useState(false)
   const [errorBusqueda, setErrorBusqueda] = useState('')
+  // ✅ FIX: error de submit separado del error de búsqueda para mostrarlo
+  // en el formulario en lugar de un alert() genérico inaccesible
+  const [errorSubmit, setErrorSubmit] = useState('')
   const [vigilantes, setVigilantes] = useState<{ id: string; nombre: string }[]>([])
   const [vigilanteId, setVigilanteId] = useState('')
   const [tipoVehiculo, setTipoVehiculo] = useState<'carro' | 'moto'>('carro')
@@ -39,6 +42,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
       setBusqueda('')
       setPropietario(null)
       setErrorBusqueda('')
+      setErrorSubmit('')
       setVigilanteId('')
       setTipoVehiculo('carro')
       setTimeout(() => busquedaRef.current?.focus(), 100)
@@ -84,6 +88,8 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
     e.preventDefault()
     if (!propietario) { setErrorBusqueda('Busca el propietario antes de registrar'); return }
     setLoading(true)
+    // ✅ FIX: limpiar error anterior al reintentar
+    setErrorSubmit('')
     try {
       const formData = new FormData(e.currentTarget)
       const data = Object.fromEntries(formData)
@@ -94,8 +100,13 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
       })
       setOpen(false)
       onSuccess?.()
-    } catch { alert('Error al registrar. Intenta de nuevo.') }
-    finally { setLoading(false) }
+    } catch (err: any) {
+      // ✅ FIX: mensaje de error real del servidor mostrado inline en el
+      // formulario, en lugar del alert() genérico que no daba información
+      setErrorSubmit(err?.message || 'Error al registrar. Intenta de nuevo.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -244,14 +255,26 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
             </div>
           </div>
 
+          {/* ✅ FIX: Error de submit inline en lugar de alert() genérico */}
+          {errorSubmit && (
+            <div className="flex items-center gap-2.5 px-4 py-3 mb-3 bg-red-50 border border-red-100 rounded-xl">
+              <AlertCircle size={14} className="text-red-400 shrink-0" />
+              <p className="text-xs text-red-600">{errorSubmit}</p>
+            </div>
+          )}
+
           <button
             type="submit"
             disabled={loading || !propietario}
             className="w-full py-2.5 rounded-xl bg-gray-900 text-white text-sm font-semibold
                        hover:bg-gray-800 active:scale-[0.98] transition-all
-                       disabled:opacity-40 disabled:cursor-not-allowed"
+                       disabled:opacity-40 disabled:cursor-not-allowed
+                       flex items-center justify-center gap-2"
           >
-            {loading ? 'Guardando...' : 'Guardar registro'}
+            {loading
+              ? <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Guardando...</>
+              : 'Guardar registro'
+            }
           </button>
         </form>
       </DialogContent>
