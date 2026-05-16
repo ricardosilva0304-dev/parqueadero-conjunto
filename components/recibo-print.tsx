@@ -23,17 +23,48 @@ function LogoRecibo({ src }: { src: string }) {
   )
 }
 
+// ✅ FIX: Los datos del condominio ahora vienen como props opcionales,
+// cargados desde la tabla `configuracion` en Supabase.
+// Si no se pasan (compatibilidad hacia atrás), se usan los valores
+// originales como fallback para no romper nada existente.
+export type InfoCondominio = {
+  nombre_condominio?: string | null
+  nombre_linea2?: string | null
+  nit?: string | null
+  direccion?: string | null
+  email_contacto?: string | null
+}
+
+const FALLBACK: Required<InfoCondominio> = {
+  nombre_condominio: 'Agrupación Residencial',
+  nombre_linea2: 'El Parque de las Flores',
+  nit: '832.011.421-3',
+  direccion: 'Diagonal 9 # 4B - 90 Soacha, Cundinamarca',
+  email_contacto: 'cr.parquedelasflores@gmail.com',
+}
+
 export const ReciboPrint = React.forwardRef(({
-  data, total, vigilanteEntrada, vigilanteSalida
+  data, total, vigilanteEntrada, vigilanteSalida, infoCondominio
 }: {
   data: any
   total: number
   vigilanteEntrada?: string | null
   vigilanteSalida?: string | null
+  // ✅ FIX: nuevo prop — pasar { nombre_condominio, nit, ... } desde la BD
+  infoCondominio?: InfoCondominio
 }, ref: any) => {
   if (!data) return null
   const ahora = new Date().toISOString()
   const esPendiente = data.estado_pago === 'pendiente'
+
+  // Merge con fallback: si el campo existe en BD lo usa, si no usa el hardcodeado
+  const info: Required<InfoCondominio> = {
+    nombre_condominio: infoCondominio?.nombre_condominio || FALLBACK.nombre_condominio,
+    nombre_linea2: infoCondominio?.nombre_linea2 || FALLBACK.nombre_linea2,
+    nit: infoCondominio?.nit || FALLBACK.nit,
+    direccion: infoCondominio?.direccion || FALLBACK.direccion,
+    email_contacto: infoCondominio?.email_contacto || FALLBACK.email_contacto,
+  }
 
   return (
     <>
@@ -50,7 +81,6 @@ export const ReciboPrint = React.forwardRef(({
             height: auto !important;
             overflow: visible !important;
           }
-          /* Forzar colores reales — sin esto el fondo negro de la placa no imprime */
           * {
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
@@ -174,17 +204,25 @@ export const ReciboPrint = React.forwardRef(({
 
         <LogoRecibo src="/logo-parque.png" />
 
-        {/* ENCABEZADO */}
+        {/* ✅ FIX: ENCABEZADO — datos desde BD con fallback a valores originales */}
         <div className="recibo-center">
           <div className="recibo-bold" style={{ fontSize: '12px', letterSpacing: '0.5px', textTransform: 'uppercase' }}>
-            Agrupación Residencial
+            {info.nombre_condominio}
           </div>
-          <div className="recibo-bold" style={{ fontSize: '13px', letterSpacing: '0.3px', textTransform: 'uppercase' }}>
-            El Parque de las Flores
-          </div>
-          <div style={{ fontSize: '11px', marginTop: '3px' }}>NIT 832.011.421-3</div>
-          <div style={{ fontSize: '11px' }}>Diagonal 9 # 4B - 90 Soacha, Cundinamarca</div>
-          <div style={{ fontSize: '11px' }}>cr.parquedelasflores@gmail.com</div>
+          {info.nombre_linea2 && (
+            <div className="recibo-bold" style={{ fontSize: '13px', letterSpacing: '0.3px', textTransform: 'uppercase' }}>
+              {info.nombre_linea2}
+            </div>
+          )}
+          {info.nit && (
+            <div style={{ fontSize: '11px', marginTop: '3px' }}>NIT {info.nit}</div>
+          )}
+          {info.direccion && (
+            <div style={{ fontSize: '11px' }}>{info.direccion}</div>
+          )}
+          {info.email_contacto && (
+            <div style={{ fontSize: '11px' }}>{info.email_contacto}</div>
+          )}
         </div>
 
         <hr className="recibo-hr-dashed" />
@@ -207,7 +245,7 @@ export const ReciboPrint = React.forwardRef(({
         {/* PLACA */}
         <div className="recibo-placa-box">
           <span className="recibo-placa-label">Placa vehículo</span>
-          <span className="recibo-placa-value">{data.placa.toUpperCase()}</span>
+          <span className="recibo-placa-value">{data.placa?.toUpperCase() ?? '—'}</span>
         </div>
 
         <hr className="recibo-hr-dashed" />

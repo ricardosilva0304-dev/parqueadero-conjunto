@@ -12,6 +12,11 @@ export type FiltrosReporte = {
     vigilante_id?: string
 }
 
+// ✅ FIX: Límite explícito para evitar traer miles de filas al cliente.
+// Si el rango de fecha es muy amplio puede haber cientos de miles de registros.
+// Se expone el límite como constante para que el cliente pueda mostrar aviso.
+export const REPORTE_MAX_REGISTROS = 1000
+
 export async function getVigilantes() {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
@@ -26,17 +31,29 @@ export async function getVigilantes() {
     return data || []
 }
 
-export async function getReporteData(filtros: FiltrosReporte) {
+export async function getReporteData(filtros: FiltrosReporte): Promise<{
+    registros: any[]
+    resumen: { totalRegistros: number; totalIngresos: number; carros: number; motos: number }
+    truncado: boolean   // ✅ FIX: indica si se alcanzó el límite y hay más registros
+    total: number
+}> {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) redirect('/login')
 
+    // ✅ FIX: filtro sobre fecha_salida en lugar de fecha_entrada.
+    // Antes: un vehículo que entró el 31 de mayo y salió el 1 de junio no
+    // aparecía en el reporte del 1 de junio → discrepancias en cierre de caja.
+    // Ahora: el registro se asocia al día en que realmente se cobró (salida).
+    // Se excluyen registros activos (sin fecha_salida) del reporte de cobros.
     let query = supabase
         .from('registros')
-        .select('*')
-        .gte('fecha_entrada', `${filtros.desde}T00:00:00`)
-        .lte('fecha_entrada', `${filtros.hasta}T23:59:59`)
-        .order('fecha_entrada', { ascending: false })
+        .select('*', { count: 'exact' })
+        .eq('estado_registro', 'finalizado')
+        .gte('fecha_salida', `${filtros.desde}T00:00:00`)
+        .lte('fecha_salida', `${filtros.hasta}T23:59:59`)
+        .order('fecha_salida', { ascending: false })
+        .limit(REPORTE_MAX_REGISTROS)
 
     if (filtros.tipo_vehiculo && filtros.tipo_vehiculo !== 'todos')
         query = query.eq('tipo_vehiculo', filtros.tipo_vehiculo)
@@ -47,13 +64,16 @@ export async function getReporteData(filtros: FiltrosReporte) {
     if (filtros.vigilante_id && filtros.vigilante_id !== 'todos')
         query = query.eq('vigilante_entrada_id', filtros.vigilante_id)
 
-    const { data: registros, error } = await query
+    const { data: registros, error, count } = await query
     if (error) throw new Error(error.message)
 
-    if (!registros || registros.length === 0)
-        return { registros: [], resumen: { totalRegistros: 0, totalIngresos: 0, carros: 0, motos: 0 } }
+    const total = count ?? 0
+    const truncado = total > REPORTE_MAX_REGISTROS
 
-    // Resolver todos los IDs de vigilantes en una sola consulta
+    if (!registros || registros.length === 0)
+        return { registros: [], resumen: { totalRegistros: 0, totalIngresos: 0, carros: 0, motos: 0 }, truncado: false, total: 0 }
+
+    // Resolver nombres de vigilantes en una sola consulta
     const vigilanteIds = [...new Set([
         ...registros.map(r => r.registrado_por),
         ...registros.map(r => r.vigilante_entrada_id),
@@ -80,5 +100,5 @@ export async function getReporteData(filtros: FiltrosReporte) {
     const carros = registrosConNombre.filter(r => r.tipo_vehiculo?.toLowerCase() === 'carro').length
     const motos = registrosConNombre.filter(r => r.tipo_vehiculo?.toLowerCase() === 'moto').length
 
-    return { registros: registrosConNombre, resumen: { totalRegistros, totalIngresos, carros, motos } }
+    return { registros: registrosConNombre, resumen: { totalRegistros, totalIngresos, carros, motos }, truncado, total }
 }

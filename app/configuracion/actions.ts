@@ -25,16 +25,10 @@ export async function guardarTarifas(formData: FormData) {
         throw new Error('Tarifas inválidas')
     }
 
-    // ✅ FIX: Cambiado de .update().eq('id', 1) a .upsert()
-    // Antes: si la fila con id=1 no existía en la tabla `configuracion`,
-    // el update fallaba silenciosamente (sin error, sin efecto).
-    // Ahora: upsert crea la fila si no existe, o la actualiza si ya existe.
+    // ✅ upsert en lugar de update para no fallar si la fila id=1 no existe
     const { error } = await supabase
         .from('configuracion')
-        .upsert(
-            { id: 1, tarifa_carro, tarifa_moto },
-            { onConflict: 'id' }
-        )
+        .upsert({ id: 1, tarifa_carro, tarifa_moto }, { onConflict: 'id' })
 
     if (error) throw new Error(error.message)
 
@@ -46,6 +40,57 @@ export async function guardarTarifas(formData: FormData) {
     })
 
     revalidatePath('/configuracion')
+}
+
+// ✅ FIX: Nueva función para guardar los datos del condominio que aparecen
+// en el recibo imprimible. Antes estaban hardcodeados en recibo-print.tsx.
+// Ahora el admin puede editarlos desde la interfaz de configuración.
+//
+// Requiere agregar estas columnas a la tabla `configuracion` en Supabase SQL Editor:
+//
+//   alter table configuracion
+//     add column if not exists nombre_condominio text,
+//     add column if not exists nombre_linea2     text,
+//     add column if not exists nit               text,
+//     add column if not exists direccion         text,
+//     add column if not exists email_contacto    text;
+//
+export async function guardarInfoCondominio(formData: FormData) {
+    const { supabase, user } = await verificarAdmin()
+
+    const nombre_condominio = (formData.get('nombre_condominio') as string)?.trim()
+    const nombre_linea2 = (formData.get('nombre_linea2') as string)?.trim() || null
+    const nit = (formData.get('nit') as string)?.trim() || null
+    const direccion = (formData.get('direccion') as string)?.trim() || null
+    const email_contacto = (formData.get('email_contacto') as string)?.trim() || null
+
+    if (!nombre_condominio || nombre_condominio.length < 3) {
+        throw new Error('El nombre del condominio es obligatorio.')
+    }
+
+    const { error } = await supabase
+        .from('configuracion')
+        .upsert({
+            id: 1,
+            nombre_condominio,
+            nombre_linea2,
+            nit,
+            direccion,
+            email_contacto,
+        }, { onConflict: 'id' })
+
+    if (error) throw new Error(error.message)
+
+    await supabase.from('audit_log').insert({
+        usuario_id: user.id,
+        accion: 'config_info_condominio',
+        tabla: 'configuracion',
+        detalle: { nombre_condominio, nit, direccion, email_contacto }
+    })
+
+    revalidatePath('/configuracion')
+    revalidatePath('/historial')
+    revalidatePath('/visitantes')
 }
 
 export async function crearVigilante(formData: FormData) {

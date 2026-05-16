@@ -18,6 +18,22 @@ function parsearApto(texto: string): { torre: string; numero: string } | null {
   return null
 }
 
+// ✅ FIX: Validación de formato de placa colombiana.
+// Formatos aceptados (sin guion):
+//   ABC123  — particular (3 letras + 3 dígitos)
+//   AB12C   — moto antigua (2 letras + 2 dígitos + 1 letra)
+//   ABCD12  — moto nueva (4 letras + 2 dígitos)
+// El campo es opcional: vacío es válido (visitante a pie o sin placa conocida).
+function validarPlaca(placa: string): { valida: boolean; mensaje: string } {
+  const p = placa.trim().toUpperCase().replace(/-/g, '')
+  if (p === '') return { valida: true, mensaje: '' }
+  if (/^[A-Z]{3}\d{3}$/.test(p)) return { valida: true, mensaje: '' }
+  if (/^[A-Z]{2}\d{2}[A-Z]$/.test(p)) return { valida: true, mensaje: '' }
+  if (/^[A-Z]{4}\d{2}$/.test(p)) return { valida: true, mensaje: '' }
+  if (p.length < 5) return { valida: false, mensaje: 'Placa muy corta' }
+  return { valida: false, mensaje: 'Formato inválido. Ej: ABC-123 o AB-12C' }
+}
+
 export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () => void }) {
   const [open, setOpen] = useState(false)
   const [recibo, setRecibo] = useState(0)
@@ -26,9 +42,9 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
   const [propietario, setPropietario] = useState<{ nombre: string; torre: string; numero: string } | null>(null)
   const [buscando, setBuscando] = useState(false)
   const [errorBusqueda, setErrorBusqueda] = useState('')
-  // ✅ FIX: error de submit separado del error de búsqueda para mostrarlo
-  // en el formulario en lugar de un alert() genérico inaccesible
   const [errorSubmit, setErrorSubmit] = useState('')
+  const [placa, setPlaca] = useState('')
+  const [errorPlaca, setErrorPlaca] = useState('')
   const [vigilantes, setVigilantes] = useState<{ id: string; nombre: string }[]>([])
   const [vigilanteId, setVigilanteId] = useState('')
   const [tipoVehiculo, setTipoVehiculo] = useState<'carro' | 'moto'>('carro')
@@ -39,36 +55,28 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
     if (open) {
       getNextReceiptNumber().then(setRecibo)
       getVigilantes().then(setVigilantes)
-      setBusqueda('')
-      setPropietario(null)
-      setErrorBusqueda('')
-      setErrorSubmit('')
-      setVigilanteId('')
-      setTipoVehiculo('carro')
+      setBusqueda(''); setPropietario(null); setErrorBusqueda('')
+      setErrorSubmit(''); setPlaca(''); setErrorPlaca('')
+      setVigilanteId(''); setTipoVehiculo('carro')
       setTimeout(() => busquedaRef.current?.focus(), 100)
     }
   }, [open])
 
+  const handlePlacaChange = (val: string) => {
+    const upper = val.toUpperCase().replace(/[^A-Z0-9-]/g, '')
+    setPlaca(upper)
+    const { valida, mensaje } = validarPlaca(upper)
+    setErrorPlaca(upper.trim() && !valida ? mensaje : '')
+  }
+
   const buscarPropietario = async () => {
     if (!busqueda.trim()) return
-    setBuscando(true)
-    setErrorBusqueda('')
-    setPropietario(null)
-
+    setBuscando(true); setErrorBusqueda(''); setPropietario(null)
     const parsed = parsearApto(busqueda)
-    if (!parsed) {
-      setErrorBusqueda('Formato inválido. Usa 5101 o 5-101')
-      setBuscando(false)
-      return
-    }
-
+    if (!parsed) { setErrorBusqueda('Formato inválido. Usa 5101 o 5-101'); setBuscando(false); return }
     const { data } = await supabase
-      .from('apartamentos')
-      .select('titular_nombre, torre, numero')
-      .eq('torre', parsed.torre)
-      .eq('numero', parsed.numero)
-      .single()
-
+      .from('apartamentos').select('titular_nombre, torre, numero')
+      .eq('torre', parsed.torre).eq('numero', parsed.numero).single()
     if (!data?.titular_nombre) {
       setErrorBusqueda(`No se encontró propietario en T${parsed.torre} Apto ${parsed.numero}`)
     } else {
@@ -78,31 +86,30 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
   }
 
   const limpiarPropietario = () => {
-    setPropietario(null)
-    setBusqueda('')
-    setErrorBusqueda('')
+    setPropietario(null); setBusqueda(''); setErrorBusqueda('')
     setTimeout(() => busquedaRef.current?.focus(), 50)
   }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (!propietario) { setErrorBusqueda('Busca el propietario antes de registrar'); return }
-    setLoading(true)
-    // ✅ FIX: limpiar error anterior al reintentar
-    setErrorSubmit('')
+    if (placa.trim()) {
+      const { valida, mensaje } = validarPlaca(placa)
+      if (!valida) { setErrorPlaca(mensaje); return }
+    }
+    setLoading(true); setErrorSubmit('')
     try {
       const formData = new FormData(e.currentTarget)
       const data = Object.fromEntries(formData)
       await registrarVisitante({
         ...data,
+        placa: placa.trim() || null,
         numero_recibo: recibo,
         vigilante_entrada_id: vigilanteId || null,
       })
       setOpen(false)
       onSuccess?.()
     } catch (err: any) {
-      // ✅ FIX: mensaje de error real del servidor mostrado inline en el
-      // formulario, en lugar del alert() genérico que no daba información
       setErrorSubmit(err?.message || 'Error al registrar. Intenta de nuevo.')
     } finally {
       setLoading(false)
@@ -113,8 +120,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <button className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 transition-colors">
-          <Plus size={15} />
-          Registrar
+          <Plus size={15} /> Registrar
         </button>
       </DialogTrigger>
 
@@ -126,8 +132,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
               <span className="text-xs text-gray-400">Recibo N°</span>
               <span className="text-xs font-mono font-bold text-gray-500">#</span>
               <input
-                type="number"
-                value={recibo}
+                type="number" value={recibo}
                 onChange={e => setRecibo(Math.max(1, parseInt(e.target.value) || 1))}
                 min={1}
                 className="w-20 px-2 py-0.5 text-sm font-mono font-bold text-gray-700
@@ -141,18 +146,15 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
 
         <form onSubmit={handleSubmit} className="px-5 py-4">
 
-          {/* FILA 1 — Apartamento (ancho completo) */}
+          {/* Apartamento */}
           <div className="mb-3">
             <label className={labelClass}>Apartamento <span className="text-red-400">*</span></label>
             <div className="flex gap-2">
               <input
-                ref={busquedaRef}
-                value={busqueda}
+                ref={busquedaRef} value={busqueda}
                 onChange={e => { setBusqueda(e.target.value); setErrorBusqueda(''); setPropietario(null) }}
                 onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), buscarPropietario())}
-                placeholder="5101 ó 5-101"
-                className={inputClass}
-                disabled={!!propietario}
+                placeholder="5101 ó 5-101" className={inputClass} disabled={!!propietario}
               />
               {propietario ? (
                 <button type="button" onClick={limpiarPropietario}
@@ -167,7 +169,6 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
                 </button>
               )}
             </div>
-
             {propietario && (
               <div className="mt-1.5 flex items-center gap-2.5 px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200">
                 <div className="w-6 h-6 rounded-full bg-emerald-100 flex items-center justify-center shrink-0">
@@ -181,9 +182,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
             )}
             {errorBusqueda && <p className="mt-1 text-xs text-red-500">{errorBusqueda}</p>}
             {!propietario && !errorBusqueda && (
-              <p className="mt-1 text-xs text-gray-400">
-                Torre + apartamento: <span className="font-mono">5101</span> o <span className="font-mono">5-101</span>
-              </p>
+              <p className="mt-1 text-xs text-gray-400">Torre + apartamento: <span className="font-mono">5101</span> o <span className="font-mono">5-101</span></p>
             )}
             {propietario && (
               <input type="hidden" name="visita_a"
@@ -191,71 +190,64 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
             )}
           </div>
 
-          {/* FILA 2 — Placa + Celular */}
+          {/* Placa + Celular */}
           <div className="grid grid-cols-2 gap-3 mb-3">
             <div>
-              <label className={labelClass}>Placa <span className="text-red-400">*</span></label>
-              <input name="placa" placeholder="ABC-123" required className={`${inputClass} uppercase`} />
+              <label className={labelClass}>
+                Placa <span className="text-gray-300 font-normal normal-case tracking-normal">(opc.)</span>
+              </label>
+              <input
+                value={placa}
+                onChange={e => handlePlacaChange(e.target.value)}
+                placeholder="ABC-123"
+                maxLength={8}
+                className={`${inputClass} uppercase ${errorPlaca ? 'border-red-300 focus:border-red-400' : ''}`}
+              />
+              {errorPlaca
+                ? <p className="mt-1 text-xs text-red-500">{errorPlaca}</p>
+                : placa && !errorPlaca
+                  ? <p className="mt-1 text-xs text-emerald-600">✓ Formato válido</p>
+                  : <p className="mt-1 text-xs text-gray-400">ABC-123 · AB-12C · ABCD12</p>
+              }
             </div>
             <div>
               <label className={labelClass}>
                 Celular <span className="text-gray-300 font-normal normal-case tracking-normal">(opc.)</span>
               </label>
-              <input name="celular" placeholder="300 000 0000" type="tel" className={inputClass} />
+              <input name="celular" placeholder="3XX XXX XXXX" type="tel" className={inputClass} />
             </div>
           </div>
 
-          {/* FILA 3 — Tipo + Vigilante */}
+          {/* Tipo + Vigilante */}
           <div className="grid grid-cols-2 gap-3 mb-4">
-            {/* Tipo de vehículo */}
             <div>
               <label className={labelClass}>Tipo <span className="text-red-400">*</span></label>
               <input type="hidden" name="tipo_vehiculo" value={tipoVehiculo} />
               <div className="grid grid-cols-2 gap-2 h-[72px]">
-                <button
-                  type="button"
-                  onClick={() => setTipoVehiculo('carro')}
-                  className={`flex flex-col items-center justify-center gap-1.5 rounded-xl border-2 font-semibold text-xs transition-all
-                    ${tipoVehiculo === 'carro'
-                      ? 'border-gray-900 bg-gray-900 text-white shadow-md'
-                      : 'border-gray-200 bg-white text-gray-400 hover:border-gray-300 hover:text-gray-600'}`}
-                >
-                  <Car size={20} />
-                  <span>Carro</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTipoVehiculo('moto')}
-                  className={`flex flex-col items-center justify-center gap-1.5 rounded-xl border-2 font-semibold text-xs transition-all
-                    ${tipoVehiculo === 'moto'
-                      ? 'border-gray-900 bg-gray-900 text-white shadow-md'
-                      : 'border-gray-200 bg-white text-gray-400 hover:border-gray-300 hover:text-gray-600'}`}
-                >
-                  <Bike size={20} />
-                  <span>Moto</span>
-                </button>
+                {(['carro', 'moto'] as const).map(tipo => (
+                  <button key={tipo} type="button" onClick={() => setTipoVehiculo(tipo)}
+                    className={`flex flex-col items-center justify-center gap-1.5 rounded-xl border-2 font-semibold text-xs transition-all capitalize
+                      ${tipoVehiculo === tipo
+                        ? 'border-gray-900 bg-gray-900 text-white shadow-md'
+                        : 'border-gray-200 bg-white text-gray-400 hover:border-gray-300 hover:text-gray-600'}`}>
+                    {tipo === 'carro' ? <Car size={20} /> : <Bike size={20} />}
+                    <span>{tipo}</span>
+                  </button>
+                ))}
               </div>
             </div>
-
-            {/* Vigilante */}
             <div>
               <label className={labelClass}>
                 Vigilante <span className="text-gray-300 font-normal normal-case tracking-normal">(opc.)</span>
               </label>
-              <select
-                value={vigilanteId}
-                onChange={e => setVigilanteId(e.target.value)}
-                className={`${inputClass} h-[72px] cursor-pointer`}
-              >
+              <select value={vigilanteId} onChange={e => setVigilanteId(e.target.value)}
+                className={`${inputClass} h-[72px] cursor-pointer`}>
                 <option value="">Sin asignar</option>
-                {vigilantes.map(v => (
-                  <option key={v.id} value={v.id}>{v.nombre}</option>
-                ))}
+                {vigilantes.map(v => <option key={v.id} value={v.id}>{v.nombre}</option>)}
               </select>
             </div>
           </div>
 
-          {/* ✅ FIX: Error de submit inline en lugar de alert() genérico */}
           {errorSubmit && (
             <div className="flex items-center gap-2.5 px-4 py-3 mb-3 bg-red-50 border border-red-100 rounded-xl">
               <AlertCircle size={14} className="text-red-400 shrink-0" />
@@ -263,18 +255,14 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
             </div>
           )}
 
-          <button
-            type="submit"
-            disabled={loading || !propietario}
+          <button type="submit" disabled={loading || !propietario || !!errorPlaca}
             className="w-full py-2.5 rounded-xl bg-gray-900 text-white text-sm font-semibold
                        hover:bg-gray-800 active:scale-[0.98] transition-all
                        disabled:opacity-40 disabled:cursor-not-allowed
-                       flex items-center justify-center gap-2"
-          >
+                       flex items-center justify-center gap-2">
             {loading
               ? <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Guardando...</>
-              : 'Guardar registro'
-            }
+              : 'Guardar registro'}
           </button>
         </form>
       </DialogContent>
