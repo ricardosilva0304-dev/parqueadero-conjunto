@@ -11,7 +11,7 @@ import {
     AlertCircle, SlidersHorizontal, X, Download, ChevronDown, ChevronUp, Calendar
 } from 'lucide-react'
 
-// ── Helpers ──────────────────────────────────────────────────
+// ── Helpers ───────────────────────────────────────────────────
 function hoy() { return new Date().toISOString().split('T')[0] }
 function primerDiaMes() { const d = new Date(); d.setDate(1); return d.toISOString().split('T')[0] }
 function fmt(iso: string) {
@@ -37,20 +37,40 @@ function fmtDiaGrupo(fechaISO: string): string {
 }
 function fechaLocal(iso: string) {
     const d = new Date(iso)
-    const y = d.getFullYear()
-    const m = String(d.getMonth() + 1).padStart(2, '0')
-    const day = String(d.getDate()).padStart(2, '0')
-    return `${y}-${m}-${day}`
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
 const inputCls = `w-full px-3 py-2.5 text-sm rounded-lg border border-gray-200
   focus:outline-none focus:border-gray-400 bg-white text-gray-900 transition-colors`
 
+// ✅ FIX: Tipo actualizado con vigilante_entrada_nombre y vigilante_salida_nombre
+// Antes solo existía vigilante_nombre (genérico) y siempre mostraba '—'
+// porque los registros nuevos usan los campos separados de entrada/salida.
 type Registro = {
-    id: string; placa: string; tipo_vehiculo: string; visita_a: string
-    fecha_entrada: string; fecha_salida: string; numero_recibo: number
-    valor_cobrado: number; estado_pago: string; motivo_pendiente: string | null
+    id: string
+    placa: string
+    tipo_vehiculo: string
+    visita_a: string
+    fecha_entrada: string
+    fecha_salida: string
+    numero_recibo: number
+    valor_cobrado: number
+    estado_pago: string
+    motivo_pendiente: string | null
+    // Campo legacy — puede venir de registros viejos
     vigilante_nombre: string
+    // ✅ Campos nuevos separados por rol
+    vigilante_entrada_nombre: string | null
+    vigilante_salida_nombre: string | null
+}
+
+// Helper: devuelve el texto a mostrar para vigilante de entrada o salida.
+// Si existe el campo específico lo usa; si no cae al campo legacy.
+function nomVigEntrada(r: Registro) {
+    return r.vigilante_entrada_nombre || r.vigilante_nombre || '—'
+}
+function nomVigSalida(r: Registro) {
+    return r.vigilante_salida_nombre || '—'
 }
 
 // ── Componente impresión por recibo ───────────────────────────
@@ -71,7 +91,12 @@ function ReciboWrapper({ registro }: { registro: Registro }) {
             </button>
             <div className="hidden">
                 <div ref={ref}>
-                    <ReciboPrint data={registro} total={registro.valor_cobrado || 0} />
+                    <ReciboPrint
+                        data={registro}
+                        total={registro.valor_cobrado || 0}
+                        vigilanteEntrada={nomVigEntrada(registro)}
+                        vigilanteSalida={nomVigSalida(registro)}
+                    />
                 </div>
             </div>
         </>
@@ -120,25 +145,29 @@ function GrupoDia({ fecha, registros, defaultOpen }: {
                 </div>
             </button>
 
-            {/* Contenido */}
             {open && (
                 <>
-                    {/* Tabla desktop */}
+                    {/* ── Tabla desktop ─────────────────────────────────── */}
                     <div className="hidden md:block border-t border-gray-100">
-                        <table className="w-full text-sm table-fixed">
+                        <table className="w-full text-sm">
                             <colgroup>
-                                <col style={{ width: '7%' }} />
-                                <col style={{ width: '13%' }} />
-                                <col style={{ width: '20%' }} />
-                                <col style={{ width: '18%' }} />
-                                <col style={{ width: '18%' }} />
-                                <col style={{ width: '17%' }} />
-                                <col style={{ width: '7%' }} />
+                                <col style={{ width: '6%' }} />
+                                <col style={{ width: '11%' }} />
+                                <col style={{ width: '16%' }} />
+                                <col style={{ width: '14%' }} />
+                                <col style={{ width: '14%' }} />
+                                {/* ✅ FIX: dos columnas de vigilante en desktop */}
+                                <col style={{ width: '11%' }} />
+                                <col style={{ width: '11%' }} />
+                                <col style={{ width: '11%' }} />
+                                <col style={{ width: '6%' }} />
                             </colgroup>
                             <thead>
                                 <tr className="bg-gray-50 border-b border-gray-100">
-                                    {['Recibo', 'Placa', 'Visita a', 'Entrada', 'Salida', 'Cobrado', ''].map(h => (
-                                        <th key={h} className="px-3 py-2.5 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider">{h}</th>
+                                    {['Recibo', 'Placa', 'Visita a', 'Entrada', 'Salida', 'Vig. entrada', 'Vig. salida', 'Cobrado', ''].map(h => (
+                                        <th key={h} className="px-3 py-2.5 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider whitespace-nowrap">
+                                            {h}
+                                        </th>
                                     ))}
                                 </tr>
                             </thead>
@@ -147,20 +176,28 @@ function GrupoDia({ fecha, registros, defaultOpen }: {
                                     <tr key={r.id} className="hover:bg-gray-50/60 transition-colors">
                                         <td className="px-3 py-3 font-mono font-bold text-gray-400 text-xs">#{r.numero_recibo}</td>
                                         <td className="px-3 py-3">
-                                            <p className="font-black text-gray-900 tracking-wider text-sm leading-none">{r.placa.toUpperCase()}</p>
+                                            <p className="font-black text-gray-900 tracking-wider text-sm leading-none">{r.placa?.toUpperCase() || '—'}</p>
                                             <p className="text-xs text-gray-400 capitalize mt-0.5">{r.tipo_vehiculo}</p>
                                         </td>
-                                        <td className="px-3 py-3 text-xs text-gray-500 truncate">{r.visita_a || '—'}</td>
-                                        <td className="px-3 py-3 text-xs text-gray-500">{fmt(r.fecha_entrada)}</td>
+                                        <td className="px-3 py-3 text-xs text-gray-500 truncate max-w-0">{r.visita_a || '—'}</td>
+                                        <td className="px-3 py-3 text-xs text-gray-500 whitespace-nowrap">{fmt(r.fecha_entrada)}</td>
                                         <td className="px-3 py-3">
-                                            <p className="text-xs text-gray-500">{fmt(r.fecha_salida)}</p>
+                                            <p className="text-xs text-gray-500 whitespace-nowrap">{fmt(r.fecha_salida)}</p>
                                             <span className="inline-flex items-center gap-1 text-xs text-gray-400 mt-0.5">
                                                 <Clock size={10} className="text-gray-300" />
                                                 {duracion(r.fecha_entrada, r.fecha_salida)}
                                             </span>
                                         </td>
+                                        {/* ✅ FIX: vigilante de entrada */}
+                                        <td className="px-3 py-3 text-xs text-gray-500 truncate max-w-0">
+                                            {nomVigEntrada(r)}
+                                        </td>
+                                        {/* ✅ FIX: vigilante de salida */}
+                                        <td className="px-3 py-3 text-xs text-gray-500 truncate max-w-0">
+                                            {nomVigSalida(r)}
+                                        </td>
                                         <td className="px-3 py-3">
-                                            <p className={`text-xs font-bold ${(r.valor_cobrado || 0) > 0 ? 'text-emerald-600' : 'text-gray-300'}`}>
+                                            <p className={`text-xs font-bold whitespace-nowrap ${(r.valor_cobrado || 0) > 0 ? 'text-emerald-600' : 'text-gray-300'}`}>
                                                 {(r.valor_cobrado || 0) > 0 ? fmtPesos(r.valor_cobrado) : 'Gratis'}
                                             </p>
                                             <span className={`inline-flex items-center gap-1 text-xs font-medium mt-0.5
@@ -177,7 +214,7 @@ function GrupoDia({ fecha, registros, defaultOpen }: {
                         </table>
                     </div>
 
-                    {/* Cards móvil */}
+                    {/* ── Cards móvil ───────────────────────────────────── */}
                     <div className="md:hidden divide-y divide-gray-50 border-t border-gray-100">
                         {registros.map(r => (
                             <div key={r.id}>
@@ -193,7 +230,7 @@ function GrupoDia({ fecha, registros, defaultOpen }: {
                                     </div>
                                     <div className="flex-1 min-w-0">
                                         <div className="flex items-center gap-2">
-                                            <span className="font-black text-gray-900 tracking-wider text-sm">{r.placa.toUpperCase()}</span>
+                                            <span className="font-black text-gray-900 tracking-wider text-sm">{r.placa?.toUpperCase() || '—'}</span>
                                             <span className="font-mono text-xs text-gray-400">#{r.numero_recibo}</span>
                                         </div>
                                         <div className="flex items-center gap-2 mt-0.5 text-xs text-gray-400">
@@ -211,15 +248,18 @@ function GrupoDia({ fecha, registros, defaultOpen }: {
                                             : <ChevronDown size={13} className="text-gray-400 ml-auto mt-0.5" />}
                                     </div>
                                 </button>
+
                                 {expandido === r.id && (
                                     <div className="px-4 pb-4 space-y-3 bg-gray-50/50 border-t border-gray-50">
                                         <div className="grid grid-cols-2 gap-2 pt-3">
+                                            {/* ✅ FIX: vigilante separado en entrada y salida en móvil */}
                                             {[
                                                 { label: 'Visita a', value: r.visita_a || '—' },
                                                 { label: 'Duración', value: duracion(r.fecha_entrada, r.fecha_salida) },
                                                 { label: 'Entrada', value: fmt(r.fecha_entrada) },
                                                 { label: 'Salida', value: fmt(r.fecha_salida) },
-                                                { label: 'Vigilante', value: r.vigilante_nombre },
+                                                { label: 'Vig. entrada', value: nomVigEntrada(r) },
+                                                { label: 'Vig. salida', value: nomVigSalida(r) },
                                                 { label: 'Estado pago', value: r.estado_pago === 'pendiente' ? 'Pendiente' : 'Pagado' },
                                             ].map(({ label, value }) => (
                                                 <div key={label} className="bg-white rounded-xl border border-gray-100 p-3">
@@ -271,20 +311,22 @@ export default function HistorialPage() {
     const buscar = useCallback(() => {
         startTransition(async () => {
             const data = await getHistorial(filtros)
-            setRegistros(data as Registro[])
+            setRegistros(data.registros as Registro[])
             setBuscado(true)
         })
     }, [filtros])
 
     const exportCSV = () => {
         if (!registros.length) return
-        const headers = ['Recibo', 'Placa', 'Tipo', 'Visita a', 'Entrada', 'Salida', 'Duración', 'Cobrado', 'Estado pago', 'Motivo', 'Vigilante']
+        const headers = ['Recibo', 'Placa', 'Tipo', 'Visita a', 'Entrada', 'Salida', 'Duración', 'Cobrado', 'Estado pago', 'Motivo', 'Vig. Entrada', 'Vig. Salida']
         const rows = registros.map(r => [
             `#${r.numero_recibo}`, r.placa, r.tipo_vehiculo, r.visita_a || '',
             fmt(r.fecha_entrada), fmt(r.fecha_salida),
             duracion(r.fecha_entrada, r.fecha_salida),
             r.valor_cobrado || 0, r.estado_pago || 'pagado',
-            r.motivo_pendiente || '', r.vigilante_nombre
+            r.motivo_pendiente || '',
+            nomVigEntrada(r),
+            nomVigSalida(r),
         ])
         const csv = [headers, ...rows].map(r => r.join(',')).join('\n')
         const a = document.createElement('a')
@@ -293,7 +335,6 @@ export default function HistorialPage() {
         a.click()
     }
 
-    // Agrupar por fecha local, más reciente primero
     const mapaFechas: Record<string, Registro[]> = {}
     for (const r of registros) {
         const key = fechaLocal(r.fecha_salida || r.fecha_entrada)
@@ -440,7 +481,7 @@ export default function HistorialPage() {
                             </div>
                         )}
 
-                        {/* Grupos por día */}
+                        {/* Grupos */}
                         {buscado && (
                             <div className="space-y-2.5">
                                 {isPending && grupos.length === 0 && (
@@ -448,7 +489,6 @@ export default function HistorialPage() {
                                         <span className="text-sm text-gray-400 animate-pulse">Cargando...</span>
                                     </div>
                                 )}
-
                                 {!isPending && grupos.length === 0 && (
                                     <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-100 flex flex-col items-center justify-center py-14 px-4">
                                         <History size={40} strokeWidth={1} className="mb-3 text-gray-300" />
@@ -457,7 +497,6 @@ export default function HistorialPage() {
                                         </p>
                                     </div>
                                 )}
-
                                 {grupos.map(({ fecha, registros: regs }) => (
                                     <GrupoDia
                                         key={fecha}

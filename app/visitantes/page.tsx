@@ -4,11 +4,17 @@ import { useState, useEffect, useRef } from 'react'
 import { TopBar } from '@/components/top-bar'
 import { useReactToPrint } from 'react-to-print'
 import { createClient } from '@/lib/supabase/client'
-import { finalizarSalida, getVigilantes } from './actions'
+import {
+  finalizarSalida, getVigilantes, editarRegistro,
+  eliminarRegistroAdmin, getRolUsuario
+} from './actions'
 import { Sidebar } from '@/components/sidebar'
 import { ReciboPrint } from '@/components/recibo-print'
 import RegistroVisitanteModal from '@/components/registro-visitante-modal'
-import { Car, Printer, LogOut, ChevronLeft, CheckCircle2, AlertCircle, X } from 'lucide-react'
+import {
+  Car, Printer, LogOut, ChevronLeft, CheckCircle2, AlertCircle,
+  X, Pencil, Trash2, Bike, AlertTriangle, Save
+} from 'lucide-react'
 
 function formatHora(iso: string) {
   return new Date(iso).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })
@@ -20,13 +26,14 @@ function formatPesos(n: number) {
   return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n)
 }
 
-const selectClass = `w-full px-3 py-3 text-sm rounded-lg border border-gray-200
+const inputCls = `w-full px-3 py-2.5 text-sm rounded-lg border border-gray-200
+  focus:outline-none focus:border-gray-400 bg-white text-gray-900 transition-colors placeholder:text-gray-300`
+const selectCls = `w-full px-3 py-2.5 text-sm rounded-lg border border-gray-200
   focus:outline-none focus:border-gray-400 bg-white text-gray-900 transition-colors`
+const labelCls = "block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5"
 
-// ── Modal de salida ──────────────────────────────────────────
-function ModalSalida({
-  placa, total, vigilantes, onConfirm, onClose
-}: {
+// ── Modal salida ──────────────────────────────────────────────
+function ModalSalida({ placa, total, vigilantes, onConfirm, onClose }: {
   placa: string
   total: number
   vigilantes: { id: string; nombre: string }[]
@@ -58,77 +65,237 @@ function ModalSalida({
               {total > 0 && <> · <span className="font-bold text-gray-700">{formatPesos(total)}</span></>}
             </p>
           </div>
-          <button onClick={onClose} className="p-2 text-gray-400 hover:text-gray-700 transition-colors">
-            <X size={18} />
-          </button>
+          <button onClick={onClose} className="p-2 text-gray-400 hover:text-gray-700 transition-colors"><X size={18} /></button>
         </div>
-
         <div className="px-5 py-5 space-y-3">
-          {/* Vigilante de salida */}
           <div>
-            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">
-              Vigilante que registra salida
-            </label>
-            <select value={vigilanteId} onChange={e => setVigilanteId(e.target.value)} className={selectClass}>
+            <label className={labelCls}>Vigilante que registra salida</label>
+            <select value={vigilanteId} onChange={e => setVigilanteId(e.target.value)} className={selectCls}>
               <option value="">Sin asignar</option>
-              {vigilantes.map(v => (
-                <option key={v.id} value={v.id}>{v.nombre}</option>
-              ))}
+              {vigilantes.map(v => <option key={v.id} value={v.id}>{v.nombre}</option>)}
             </select>
           </div>
-
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest pt-1">¿Cómo quedó el pago?</p>
-
-          <button onClick={() => setOpcion('pagado')}
-            className={`w-full flex items-center gap-4 p-4 rounded-xl border-2 transition-all text-left
-              ${opcion === 'pagado' ? 'border-emerald-400 bg-emerald-50' : 'border-gray-100 bg-white hover:border-gray-200'}`}>
-            <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0
-              ${opcion === 'pagado' ? 'bg-emerald-100' : 'bg-gray-100'}`}>
-              <CheckCircle2 size={20} className={opcion === 'pagado' ? 'text-emerald-600' : 'text-gray-400'} />
-            </div>
-            <div>
-              <p className={`font-semibold text-sm ${opcion === 'pagado' ? 'text-emerald-800' : 'text-gray-800'}`}>Pagó de inmediato</p>
-              <p className="text-xs text-gray-400 mt-0.5">El visitante canceló el valor al salir</p>
-            </div>
-            {opcion === 'pagado' && <div className="ml-auto w-4 h-4 rounded-full bg-emerald-500 shrink-0" />}
-          </button>
-
-          <button onClick={() => setOpcion('pendiente')}
-            className={`w-full flex items-center gap-4 p-4 rounded-xl border-2 transition-all text-left
-              ${opcion === 'pendiente' ? 'border-amber-400 bg-amber-50' : 'border-gray-100 bg-white hover:border-gray-200'}`}>
-            <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0
-              ${opcion === 'pendiente' ? 'bg-amber-100' : 'bg-gray-100'}`}>
-              <AlertCircle size={20} className={opcion === 'pendiente' ? 'text-amber-600' : 'text-gray-400'} />
-            </div>
-            <div>
-              <p className={`font-semibold text-sm ${opcion === 'pendiente' ? 'text-amber-800' : 'text-gray-800'}`}>Quedó pendiente</p>
-              <p className="text-xs text-gray-400 mt-0.5">El pago se realizará después</p>
-            </div>
-            {opcion === 'pendiente' && <div className="ml-auto w-4 h-4 rounded-full bg-amber-500 shrink-0" />}
-          </button>
-
+          {(['pagado', 'pendiente'] as const).map(op => (
+            <button key={op} onClick={() => setOpcion(op)}
+              className={`w-full flex items-center gap-4 p-4 rounded-xl border-2 transition-all text-left
+                ${opcion === op
+                  ? op === 'pagado' ? 'border-emerald-400 bg-emerald-50' : 'border-amber-400 bg-amber-50'
+                  : 'border-gray-100 bg-white hover:border-gray-200'}`}>
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0
+                ${opcion === op ? op === 'pagado' ? 'bg-emerald-100' : 'bg-amber-100' : 'bg-gray-100'}`}>
+                {op === 'pagado'
+                  ? <CheckCircle2 size={20} className={opcion === op ? 'text-emerald-600' : 'text-gray-400'} />
+                  : <AlertCircle size={20} className={opcion === op ? 'text-amber-600' : 'text-gray-400'} />}
+              </div>
+              <div>
+                <p className={`font-semibold text-sm ${opcion === op ? op === 'pagado' ? 'text-emerald-800' : 'text-amber-800' : 'text-gray-800'}`}>
+                  {op === 'pagado' ? 'Pagó de inmediato' : 'Quedó pendiente'}
+                </p>
+                <p className="text-xs text-gray-400 mt-0.5">
+                  {op === 'pagado' ? 'El visitante canceló el valor al salir' : 'El pago se realizará después'}
+                </p>
+              </div>
+              {opcion === op && <div className={`ml-auto w-4 h-4 rounded-full shrink-0 ${op === 'pagado' ? 'bg-emerald-500' : 'bg-amber-500'}`} />}
+            </button>
+          ))}
           {opcion === 'pendiente' && (
-            <div className="animate-in fade-in slide-in-from-top-2 duration-200">
-              <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">
-                Motivo del pendiente <span className="text-red-400">*</span>
-              </label>
+            <div>
+              <label className={labelCls}>Motivo <span className="text-red-400">*</span></label>
               <textarea value={motivo} onChange={e => setMotivo(e.target.value)}
-                placeholder="Ej: Residente avaló la deuda, se cobra el viernes..."
-                rows={3} autoFocus
-                className="w-full px-3 py-2.5 text-sm rounded-lg border border-gray-200
-                           focus:outline-none focus:border-amber-400 bg-white text-gray-900
-                           placeholder:text-gray-300 resize-none transition-colors" />
+                placeholder="Ej: Residente avaló la deuda, se cobra el viernes..." rows={3} autoFocus
+                className="w-full px-3 py-2.5 text-sm rounded-lg border border-gray-200 focus:outline-none focus:border-amber-400 bg-white text-gray-900 placeholder:text-gray-300 resize-none transition-colors" />
               {!motivo.trim() && <p className="text-xs text-amber-600 mt-1">Escribe el motivo para continuar</p>}
             </div>
           )}
-
-          <button onClick={handleConfirm}
-            disabled={!opcion || loading || (opcion === 'pendiente' && !motivo.trim())}
-            className="w-full py-3.5 rounded-xl text-sm font-semibold transition-all active:scale-[0.98]
-                       disabled:opacity-40 disabled:cursor-not-allowed mt-1
-                       bg-gray-900 text-white hover:bg-gray-800">
+          <button onClick={handleConfirm} disabled={!opcion || loading || (opcion === 'pendiente' && !motivo.trim())}
+            className="w-full py-3.5 rounded-xl text-sm font-semibold transition-all active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed mt-1 bg-gray-900 text-white hover:bg-gray-800">
             {loading ? 'Procesando...' : 'Confirmar salida'}
           </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ── Modal editar ──────────────────────────────────────────────
+function ModalEditar({ registro, vigilantes, onGuardar, onClose }: {
+  registro: any
+  vigilantes: { id: string; nombre: string }[]
+  onGuardar: (campos: any) => Promise<void>
+  onClose: () => void
+}) {
+  const [placa, setPlaca] = useState(registro.placa?.toUpperCase() || '')
+  const [tipoVehiculo, setTipoVehiculo] = useState(registro.tipo_vehiculo || 'carro')
+  const [visitaA, setVisitaA] = useState(registro.visita_a || '')
+  const [celular, setCelular] = useState(registro.celular || '')
+  const [vigilanteId, setVigilanteId] = useState(registro.vigilante_entrada_id || '')
+  const [notas, setNotas] = useState(registro.notas_internas || '')
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  const handleGuardar = async () => {
+    setLoading(true); setError('')
+    try {
+      await onGuardar({ placa, tipo_vehiculo: tipoVehiculo, visita_a: visitaA, celular, vigilante_entrada_id: vigilanteId || null, notas_internas: notas })
+    } catch (e: any) { setError(e.message) }
+    setLoading(false)
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative w-full sm:max-w-md bg-white sm:rounded-2xl rounded-t-2xl overflow-hidden shadow-2xl max-h-[92dvh] overflow-y-auto">
+        <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-gray-100 sticky top-0 bg-white z-10">
+          <div>
+            <h2 className="font-semibold text-gray-900 text-base flex items-center gap-2">
+              <Pencil size={15} className="text-gray-400" /> Editar registro
+            </h2>
+            <p className="text-xs text-gray-400 mt-0.5">Solo la administradora puede hacer cambios</p>
+          </div>
+          <button onClick={onClose} className="p-2 text-gray-400 hover:text-gray-700 transition-colors"><X size={18} /></button>
+        </div>
+        <div className="px-5 py-5 space-y-4">
+
+          {/* Placa */}
+          <div>
+            <label className={labelCls}>Placa</label>
+            <input value={placa} onChange={e => setPlaca(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ''))}
+              placeholder="ABC-123" maxLength={8}
+              className={`${inputCls} uppercase font-bold tracking-wider text-base`} />
+          </div>
+
+          {/* Tipo vehículo */}
+          <div>
+            <label className={labelCls}>Tipo de vehículo</label>
+            <div className="grid grid-cols-2 gap-2">
+              {(['carro', 'moto'] as const).map(tipo => (
+                <button key={tipo} type="button" onClick={() => setTipoVehiculo(tipo)}
+                  className={`flex items-center justify-center gap-2 py-3 rounded-xl border-2 font-semibold text-sm transition-all capitalize
+                    ${tipoVehiculo === tipo ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-200 bg-white text-gray-400 hover:border-gray-300'}`}>
+                  {tipo === 'carro' ? <Car size={16} /> : <Bike size={16} />} {tipo}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Visita a */}
+          <div>
+            <label className={labelCls}>Visita a (apartamento)</label>
+            <input value={visitaA} onChange={e => setVisitaA(e.target.value)}
+              placeholder="T7 Apto 302 - José..." className={inputCls} />
+          </div>
+
+          {/* Celular */}
+          <div>
+            <label className={labelCls}>Celular <span className="text-gray-300 font-normal normal-case">(opc.)</span></label>
+            <input value={celular} onChange={e => setCelular(e.target.value)}
+              placeholder="300 000 0000" type="tel" className={inputCls} />
+          </div>
+
+          {/* Vigilante de entrada */}
+          <div>
+            <label className={labelCls}>Vigilante de entrada</label>
+            <select value={vigilanteId} onChange={e => setVigilanteId(e.target.value)} className={selectCls}>
+              <option value="">Sin asignar</option>
+              {vigilantes.map(v => <option key={v.id} value={v.id}>{v.nombre}</option>)}
+            </select>
+          </div>
+
+          {/* Notas internas */}
+          <div>
+            <label className={labelCls}>Notas internas <span className="text-gray-300 font-normal normal-case">(opc.)</span></label>
+            <textarea value={notas} onChange={e => setNotas(e.target.value)}
+              placeholder="Ej: Error del sistema, registro duplicado corregido..."
+              rows={2}
+              className="w-full px-3 py-2.5 text-sm rounded-lg border border-gray-200 focus:outline-none focus:border-gray-400 bg-white text-gray-900 placeholder:text-gray-300 resize-none transition-colors" />
+          </div>
+
+          {error && (
+            <div className="flex items-center gap-2 px-3 py-2.5 bg-red-50 border border-red-100 rounded-xl">
+              <AlertTriangle size={13} className="text-red-400 shrink-0" />
+              <p className="text-xs text-red-600">{error}</p>
+            </div>
+          )}
+
+          <div className="flex gap-2 pt-1">
+            <button onClick={onClose} disabled={loading}
+              className="flex-1 py-2.5 rounded-xl border border-gray-200 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors disabled:opacity-50">
+              Cancelar
+            </button>
+            <button onClick={handleGuardar} disabled={loading}
+              className="flex-1 py-2.5 rounded-xl bg-gray-900 text-white text-sm font-semibold hover:bg-gray-800 transition-colors disabled:opacity-60 flex items-center justify-center gap-2">
+              {loading
+                ? <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Guardando...</>
+                : <><Save size={14} /> Guardar cambios</>}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ── Modal eliminar ────────────────────────────────────────────
+function ModalEliminar({ registro, onConfirmar, onClose, cargando }: {
+  registro: any
+  onConfirmar: () => void
+  onClose: () => void
+  cargando: boolean
+}) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative bg-white rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden">
+        <div className="bg-red-50 border-b border-red-100 px-5 py-4 flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center shrink-0">
+            <Trash2 size={18} className="text-red-600" />
+          </div>
+          <div>
+            <p className="font-semibold text-red-800 text-sm">Eliminar registro</p>
+            <p className="text-xs text-red-500 mt-0.5">Esta acción no se puede deshacer</p>
+          </div>
+          <button onClick={onClose} className="ml-auto p-1.5 text-red-300 hover:text-red-600"><X size={16} /></button>
+        </div>
+        <div className="px-5 py-4 space-y-3">
+          <div className="bg-gray-50 rounded-xl p-4 space-y-2">
+            <div className="flex justify-between">
+              <span className="text-xs text-gray-400">Recibo</span>
+              <span className="font-mono font-bold text-gray-800 text-sm">#{registro.numero_recibo}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-xs text-gray-400">Placa</span>
+              <span className="font-black text-gray-900 tracking-wider">{registro.placa?.toUpperCase() || '—'}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-xs text-gray-400">Entrada</span>
+              <span className="text-xs text-gray-600">{formatFecha(registro.fecha_entrada)} {formatHora(registro.fecha_entrada)}</span>
+            </div>
+            {registro.visita_a && (
+              <div className="flex justify-between gap-3">
+                <span className="text-xs text-gray-400 shrink-0">Visita a</span>
+                <span className="text-xs text-gray-600 text-right truncate">{registro.visita_a}</span>
+              </div>
+            )}
+          </div>
+          <div className="flex items-start gap-2 px-1">
+            <AlertTriangle size={13} className="text-amber-500 shrink-0 mt-0.5" />
+            <p className="text-xs text-gray-500">
+              El registro quedará en el <span className="font-semibold text-gray-700">historial de auditoría</span> con tu nombre, fecha y hora.
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <button onClick={onClose} disabled={cargando}
+              className="flex-1 py-2.5 rounded-xl border border-gray-200 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors disabled:opacity-50">
+              Cancelar
+            </button>
+            <button onClick={onConfirmar} disabled={cargando}
+              className="flex-1 py-2.5 rounded-xl bg-red-600 text-white text-sm font-semibold hover:bg-red-700 transition-colors disabled:opacity-60 flex items-center justify-center gap-2">
+              {cargando
+                ? <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Eliminando...</>
+                : <><Trash2 size={14} /> Sí, eliminar</>}
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -141,8 +308,13 @@ export default function VisitantesPage() {
   const [seleccionado, setSeleccionado] = useState<any>(null)
   const [config, setConfig] = useState<any>(null)
   const [modalSalida, setModalSalida] = useState(false)
+  const [modalEditar, setModalEditar] = useState(false)
+  const [modalEliminar, setModalEliminar] = useState(false)
+  const [eliminando, setEliminando] = useState(false)
+  const [errorAccion, setErrorAccion] = useState('')
   const [vistaMovil, setVistaMovil] = useState<'lista' | 'detalle'>('lista')
   const [vigilantes, setVigilantes] = useState<{ id: string; nombre: string }[]>([])
+  const [esAdmin, setEsAdmin] = useState(false)
   const [tick, setTick] = useState(0)
   const [datosImpresion, setDatosImpresion] = useState<{ vigilanteEntrada?: string; vigilanteSalida?: string } | null>(null)
   const [shouldPrint, setShouldPrint] = useState(false)
@@ -158,12 +330,14 @@ export default function VisitantesPage() {
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (!session) return
-      const [{ data: cfg }, vigs] = await Promise.all([
+      const [{ data: cfg }, vigs, rol] = await Promise.all([
         supabase.from('configuracion').select('*').single(),
-        getVigilantes()
+        getVigilantes(),
+        getRolUsuario(),
       ])
       if (cfg) setConfig(cfg)
       setVigilantes(vigs)
+      setEsAdmin(rol === 'admin')
     })
 
     const fetchV = async () => {
@@ -198,7 +372,6 @@ export default function VisitantesPage() {
     documentTitle: `Recibo_${seleccionado?.placa || ''}`,
   })
 
-  // Dispara la impresión solo después de que el DOM se actualice con los datos correctos
   useEffect(() => {
     if (shouldPrint) {
       handlePrint()
@@ -217,22 +390,40 @@ export default function VisitantesPage() {
     try {
       const { total } = calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo)
       await finalizarSalida(seleccionado.id, total, estadoPago, motivoPendiente, vigilanteId)
-
-      // Resolver nombres de vigilantes desde el array ya cargado
       const nombreEntrada = seleccionado.vigilante_entrada_id
-        ? vigilantes.find(v => v.id === seleccionado.vigilante_entrada_id)?.nombre ?? null
-        : null
+        ? vigilantes.find(v => v.id === seleccionado.vigilante_entrada_id)?.nombre ?? null : null
       const nombreSalida = vigilanteId
-        ? vigilantes.find(v => v.id === vigilanteId)?.nombre ?? null
-        : null
-
+        ? vigilantes.find(v => v.id === vigilanteId)?.nombre ?? null : null
       setDatosImpresion({ vigilanteEntrada: nombreEntrada ?? undefined, vigilanteSalida: nombreSalida ?? undefined })
       setModalSalida(false)
       setShouldPrint(true)
     } catch { alert('Error al procesar la salida.') }
   }
 
-  const seleccionar = (v: any) => { setSeleccionado(v); setVistaMovil('detalle') }
+  const handleGuardarEdicion = async (campos: any) => {
+    if (!seleccionado) return
+    const { ok, error } = await editarRegistro(seleccionado.id, campos)
+    if (!ok) throw new Error(error)
+    // Actualizar el registro seleccionado con los nuevos datos
+    const actualizado = { ...seleccionado, ...campos, placa: campos.placa?.toUpperCase() || seleccionado.placa }
+    setSeleccionado(actualizado)
+    setVisitantes(prev => prev.map(v => v.id === seleccionado.id ? actualizado : v))
+    setModalEditar(false)
+  }
+
+  const handleEliminar = async () => {
+    if (!seleccionado) return
+    setEliminando(true); setErrorAccion('')
+    const { ok, error } = await eliminarRegistroAdmin(seleccionado.id)
+    if (!ok) { setErrorAccion(error || 'Error al eliminar'); setEliminando(false); return }
+    setVisitantes(prev => prev.filter(v => v.id !== seleccionado.id))
+    setSeleccionado(null)
+    setVistaMovil('lista')
+    setModalEliminar(false)
+    setEliminando(false)
+  }
+
+  const seleccionar = (v: any) => { setSeleccionado(v); setVistaMovil('detalle'); setErrorAccion('') }
   const volver = () => { setSeleccionado(null); setVistaMovil('lista') }
 
   return (
@@ -279,7 +470,7 @@ export default function VisitantesPage() {
                         className={`w-full text-left px-4 py-3 border-b border-gray-50 transition-colors border-l-2 active:bg-gray-50
                           ${activo ? 'bg-gray-50 border-l-gray-900' : 'border-l-transparent hover:bg-gray-50/60'}`}>
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-black text-gray-900 text-base tracking-wider">{v.placa.toUpperCase()}</span>
+                          <span className="font-black text-gray-900 text-base tracking-wider">{v.placa?.toUpperCase() || '—'}</span>
                           <span className="text-xs font-mono text-gray-400 shrink-0">#{v.numero_recibo}</span>
                         </div>
                         <div className="flex items-center gap-2 mt-0.5 flex-wrap">
@@ -307,12 +498,13 @@ export default function VisitantesPage() {
                     <ChevronLeft size={16} /> Volver
                   </button>
 
+                  {/* Card principal */}
                   <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-100 p-4 sm:p-6">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1">Placa</p>
                         <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-gray-900 tracking-wider truncate">
-                          {seleccionado.placa.toUpperCase()}
+                          {seleccionado.placa?.toUpperCase() || '—'}
                         </h2>
                         <p className="text-xs sm:text-sm text-gray-400 mt-1.5 capitalize">{seleccionado.tipo_vehiculo}</p>
                       </div>
@@ -321,13 +513,38 @@ export default function VisitantesPage() {
                         <p className="text-xl sm:text-2xl font-mono font-black text-gray-900">#{seleccionado.numero_recibo}</p>
                       </div>
                     </div>
+
+                    {/* Botones de admin — editar y eliminar */}
+                    {esAdmin && (
+                      <div className="flex gap-2 mt-4 pt-4 border-t border-gray-100">
+                        <button onClick={() => { setErrorAccion(''); setModalEditar(true) }}
+                          className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-200 text-xs font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+                          <Pencil size={13} /> Editar
+                        </button>
+                        <button onClick={() => { setErrorAccion(''); setModalEliminar(true) }}
+                          className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-red-100 text-xs font-medium text-red-500 hover:bg-red-50 transition-colors">
+                          <Trash2 size={13} /> Eliminar
+                        </button>
+                        <span className="ml-auto text-[10px] text-gray-300 self-center">Solo admin</span>
+                      </div>
+                    )}
                   </div>
+
+                  {/* Error de acción admin */}
+                  {errorAccion && (
+                    <div className="flex items-center gap-2 px-4 py-3 bg-red-50 border border-red-100 rounded-xl">
+                      <AlertTriangle size={13} className="text-red-400 shrink-0" />
+                      <p className="text-xs text-red-600">{errorAccion}</p>
+                      <button onClick={() => setErrorAccion('')} className="ml-auto text-red-300 hover:text-red-500"><X size={13} /></button>
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-2 gap-2 sm:gap-3">
                     <InfoCard label="Visita a" value={seleccionado.visita_a || '—'} />
                     <InfoCard label="Entrada" value={`${formatFecha(seleccionado.fecha_entrada)} ${formatHora(seleccionado.fecha_entrada)}`} />
                   </div>
 
+                  {/* Cobro */}
                   <div className="bg-gray-900 rounded-xl sm:rounded-2xl p-4 sm:p-6 text-white">
                     <div className="flex justify-between items-center gap-4">
                       <div>
@@ -354,15 +571,11 @@ export default function VisitantesPage() {
 
                   <div className="flex gap-2 sm:gap-3 pb-4">
                     <button onClick={() => setModalSalida(true)}
-                      className="flex-1 flex items-center justify-center gap-2 py-3.5 sm:py-4 rounded-xl
-                                 bg-gray-900 text-white font-semibold text-sm sm:text-base
-                                 hover:bg-gray-800 active:scale-[0.98] transition-all">
-                      <LogOut size={17} />
-                      Registrar salida
+                      className="flex-1 flex items-center justify-center gap-2 py-3.5 sm:py-4 rounded-xl bg-gray-900 text-white font-semibold text-sm sm:text-base hover:bg-gray-800 active:scale-[0.98] transition-all">
+                      <LogOut size={17} /> Registrar salida
                     </button>
                     <button onClick={() => handlePrint()}
-                      className="px-4 sm:px-5 py-3.5 sm:py-4 rounded-xl border border-gray-200 bg-white
-                                 text-gray-600 hover:bg-gray-50 active:scale-[0.98] transition-all shrink-0">
+                      className="px-4 sm:px-5 py-3.5 sm:py-4 rounded-xl border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 active:scale-[0.98] transition-all shrink-0">
                       <Printer size={17} />
                     </button>
                   </div>
@@ -389,13 +602,32 @@ export default function VisitantesPage() {
         </div>
       </div>
 
+      {/* Modales */}
       {modalSalida && seleccionado && (
         <ModalSalida
-          placa={seleccionado.placa.toUpperCase()}
+          placa={seleccionado.placa?.toUpperCase() || '—'}
           total={calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo).total}
           vigilantes={vigilantes}
           onConfirm={handleConfirmarSalida}
           onClose={() => setModalSalida(false)}
+        />
+      )}
+
+      {modalEditar && seleccionado && (
+        <ModalEditar
+          registro={seleccionado}
+          vigilantes={vigilantes}
+          onGuardar={handleGuardarEdicion}
+          onClose={() => setModalEditar(false)}
+        />
+      )}
+
+      {modalEliminar && seleccionado && (
+        <ModalEliminar
+          registro={seleccionado}
+          onConfirmar={handleEliminar}
+          onClose={() => setModalEliminar(false)}
+          cargando={eliminando}
         />
       )}
     </>

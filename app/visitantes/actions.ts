@@ -2,62 +2,42 @@
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 
-// ✅ FIX: Race condition corregida.
-// Antes: se leía el MAX y se sumaba 1 en la app → dos registros simultáneos
-// generaban el mismo numero_recibo.
-// Ahora: se usa una función RPC atómica en Supabase que hace el incremento
-// dentro de la base de datos con un advisory lock, garantizando unicidad.
-//
-// Debes crear esta función en Supabase SQL Editor:
-//
-//   create or replace function get_next_numero_recibo()
-//   returns integer language plpgsql as $$
-//   declare next_val integer;
-//   begin
-//     perform pg_advisory_xact_lock(1);   -- lock de sesión para esta tx
-//     select coalesce(max(numero_recibo), 0) + 1
-//       into next_val from registros;
-//     return next_val;
-//   end;
-//   $$;
-//
-// Si prefieres no tocar la BD, el fallback de abajo mantiene el
-// comportamiento anterior (con el riesgo de colisión bajo carga alta).
+async function getAuthUser() {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error('No autenticado')
+  return { supabase, user }
+}
+
+async function verificarAdmin() {
+  const { supabase, user } = await getAuthUser()
+  const { data: perfil } = await supabase
+    .from('perfiles').select('rol').eq('id', user.id).single()
+  if (perfil?.rol !== 'admin') throw new Error('Solo la administradora puede realizar esta acción.')
+  return { supabase, user }
+}
 
 export async function getNextReceiptNumber(): Promise<number> {
   const supabase = await createClient()
-
-  // Intentar usar la función RPC atómica
   const { data, error } = await supabase.rpc('get_next_numero_recibo')
   if (!error && typeof data === 'number') return data
-
-  // Fallback si la función RPC aún no existe en la BD
   const { data: last } = await supabase
-    .from('registros')
-    .select('numero_recibo')
-    .order('numero_recibo', { ascending: false })
-    .limit(1)
-    .single()
+    .from('registros').select('numero_recibo')
+    .order('numero_recibo', { ascending: false }).limit(1).single()
   return (last?.numero_recibo || 0) + 1
 }
 
 export async function getVigilantes() {
   const supabase = await createClient()
   const { data } = await supabase
-    .from('vigilantes')
-    .select('id, nombre')
-    .eq('activo', true)
-    .order('nombre')
+    .from('vigilantes').select('id, nombre').eq('activo', true).order('nombre')
   return data || []
 }
 
 export async function registrarVisitante(formData: any) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) throw new Error('No autenticado')
-
+  const { supabase, user } = await getAuthUser()
   const payload: any = {
-    placa: (formData.placa as string)?.toUpperCase().trim(),
+    placa: (formData.placa as string)?.toUpperCase().trim() || null,
     tipo_vehiculo: formData.tipo_vehiculo?.toLowerCase(),
     visita_a: formData.visita_a || null,
     celular: formData.celular || null,
@@ -67,17 +47,14 @@ export async function registrarVisitante(formData: any) {
     registrado_por: user.id,
     vigilante_entrada_id: formData.vigilante_entrada_id || null,
   }
-
   const { error } = await supabase.from('registros').insert([payload])
   if (error) throw new Error(error.message)
-
   try {
     await supabase.from('audit_log').insert({
       usuario_id: user.id, accion: 'entrada_vehiculo', tabla: 'registros',
       detalle: { placa: formData.placa, tipo: formData.tipo_vehiculo }
     })
   } catch (_) { }
-
   revalidatePath('/visitantes')
 }
 
@@ -88,10 +65,7 @@ export async function finalizarSalida(
   motivoPendiente?: string,
   vigilanteSalidaId?: string
 ) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) throw new Error('No autenticado')
-
+  const { supabase, user } = await getAuthUser()
   const updatePayload: any = {
     estado_registro: 'finalizado',
     fecha_salida: new Date().toISOString(),
@@ -100,11 +74,9 @@ export async function finalizarSalida(
     motivo_pendiente: estadoPago === 'pendiente' ? (motivoPendiente || null) : null,
     vigilante_salida_id: vigilanteSalidaId || null,
   }
-
   const { data, error } = await supabase
     .from('registros').update(updatePayload).eq('id', id).select().single()
   if (error) throw new Error(error.message)
-
   try {
     await supabase.from('audit_log').insert({
       usuario_id: user.id, accion: 'salida_vehiculo', tabla: 'registros',
@@ -112,8 +84,106 @@ export async function finalizarSalida(
       detalle: { placa: data.placa, valor_cobrado: valorTotal, estado_pago: estadoPago }
     })
   } catch (_) { }
-
   revalidatePath('/visitantes')
   revalidatePath('/pagos-pendientes')
   return data
+}
+
+// ── NUEVO: Editar registro activo — SOLO ADMIN ────────────────
+// Corrige placa, tipo vehículo, apartamento, celular, vigilante de entrada
+// y notas. Guarda los valores anteriores y nuevos en audit_log.
+export async function editarRegistro(
+  id: string,
+  campos: {
+    placa?: string
+    tipo_vehiculo?: string
+    visita_a?: string
+    celular?: string
+    vigilante_entrada_id?: string | null
+    notas_internas?: string
+  }
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const { supabase, user } = await verificarAdmin()
+
+    const { data: antes } = await supabase
+      .from('registros')
+      .select('placa, tipo_vehiculo, visita_a, celular, vigilante_entrada_id, notas_internas')
+      .eq('id', id).single()
+
+    const update: any = {}
+    if (campos.placa !== undefined) update.placa = campos.placa?.toUpperCase().trim() || null
+    if (campos.tipo_vehiculo !== undefined) update.tipo_vehiculo = campos.tipo_vehiculo
+    if (campos.visita_a !== undefined) update.visita_a = campos.visita_a?.trim() || null
+    if (campos.celular !== undefined) update.celular = campos.celular?.trim() || null
+    if (campos.vigilante_entrada_id !== undefined) update.vigilante_entrada_id = campos.vigilante_entrada_id || null
+    if (campos.notas_internas !== undefined) update.notas_internas = campos.notas_internas?.trim() || null
+
+    const { error } = await supabase.from('registros').update(update).eq('id', id)
+    if (error) throw new Error(error.message)
+
+    try {
+      await supabase.from('audit_log').insert({
+        usuario_id: user.id,
+        accion: 'editar_registro',
+        tabla: 'registros',
+        registro_id: id,
+        detalle: { antes, despues: update },
+      })
+    } catch (_) { }
+
+    revalidatePath('/visitantes')
+    revalidatePath('/historial')
+    return { ok: true }
+  } catch (e: any) {
+    return { ok: false, error: e.message }
+  }
+}
+
+// ── NUEVO: Eliminar registro — SOLO ADMIN ─────────────────────
+// Para errores del vigilante o fallas del sistema.
+// Funciona tanto para registros activos como finalizados.
+// Guarda todos los datos del registro en audit_log antes de borrar.
+export async function eliminarRegistroAdmin(id: string): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const { supabase, user } = await verificarAdmin()
+
+    const { data: reg } = await supabase
+      .from('registros')
+      .select('placa, tipo_vehiculo, visita_a, celular, numero_recibo, fecha_entrada, fecha_salida, estado_registro, valor_cobrado, vigilante_entrada_id')
+      .eq('id', id).single()
+
+    if (!reg) return { ok: false, error: 'Registro no encontrado.' }
+
+    const { error } = await supabase.from('registros').delete().eq('id', id)
+    if (error) throw new Error(error.message)
+
+    try {
+      await supabase.from('audit_log').insert({
+        usuario_id: user.id,
+        accion: 'eliminar_registro_admin',
+        tabla: 'registros',
+        registro_id: id,
+        detalle: reg,
+      })
+    } catch (_) { }
+
+    revalidatePath('/visitantes')
+    revalidatePath('/historial')
+    revalidatePath('/pagos-pendientes')
+    return { ok: true }
+  } catch (e: any) {
+    return { ok: false, error: e.message }
+  }
+}
+
+// ── NUEVO: Rol del usuario actual ─────────────────────────────
+export async function getRolUsuario(): Promise<'admin' | 'vigilante' | null> {
+  try {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return null
+    const { data } = await supabase.from('perfiles').select('rol').eq('id', user.id).single()
+    return (data?.rol as 'admin' | 'vigilante') ?? null
+  } catch { return null }
 }
