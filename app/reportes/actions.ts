@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
+import { REPORTE_MAX_REGISTROS } from '@/lib/constants'
 
 export type FiltrosReporte = {
     desde: string
@@ -13,7 +14,6 @@ export type FiltrosReporte = {
     vigilante_id?: string
 }
 
-export const REPORTE_MAX_REGISTROS = 1000
 
 export async function getVigilantes() {
     const supabase = await createClient()

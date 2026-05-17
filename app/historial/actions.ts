@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
+import { HISTORIAL_PAGE_SIZE } from '@/lib/constants'
 
 export type FiltrosHistorial = {
     desde?: string
@@ -18,7 +19,6 @@ export type FiltrosHistorial = {
 // Antes: .limit(200) hardcodeado sin avisar al usuario que había más registros.
 // Ahora: se devuelve también el total real de registros que coinciden con los
 // filtros, para que el cliente pueda mostrar "Mostrando 1-50 de 342" y navegar.
-export const HISTORIAL_PAGE_SIZE = 50
 
 export async function getHistorial(filtros: FiltrosHistorial): Promise<{
     registros: any[]
