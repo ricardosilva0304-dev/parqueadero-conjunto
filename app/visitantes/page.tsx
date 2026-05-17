@@ -396,7 +396,8 @@ export default function VisitantesPage() {
         ? vigilantes.find(v => v.id === vigilanteId)?.nombre ?? null : null
       setDatosImpresion({ vigilanteEntrada: nombreEntrada ?? undefined, vigilanteSalida: nombreSalida ?? undefined })
       setModalSalida(false)
-      setShouldPrint(true)
+      if (total > 0) setShouldPrint(true)
+      else { setSeleccionado(null); setVistaMovil('lista') }
     } catch { alert('Error al procesar la salida.') }
   }
 
@@ -574,10 +575,12 @@ export default function VisitantesPage() {
                       className="flex-1 flex items-center justify-center gap-2 py-3.5 sm:py-4 rounded-xl bg-gray-900 text-white font-semibold text-sm sm:text-base hover:bg-gray-800 active:scale-[0.98] transition-all">
                       <LogOut size={17} /> Registrar salida
                     </button>
-                    <button onClick={() => handlePrint()}
-                      className="px-4 sm:px-5 py-3.5 sm:py-4 rounded-xl border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 active:scale-[0.98] transition-all shrink-0">
-                      <Printer size={17} />
-                    </button>
+                    {calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo).total > 0 && (
+                      <button onClick={() => handlePrint()}
+                        className="px-4 sm:px-5 py-3.5 sm:py-4 rounded-xl border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 active:scale-[0.98] transition-all shrink-0">
+                        <Printer size={17} />
+                      </button>
+                    )}
                   </div>
 
                   <div className="hidden">

@@ -175,7 +175,7 @@ export default function ReportesPage() {
 
     const [filtros, setFiltros] = useState<FiltrosReporte>({
         desde: hoy(), hasta: hoy(),
-        tipo_vehiculo: 'todos', placa: '', estado: 'todos', vigilante_id: 'todos',
+        tipo_vehiculo: 'todos', placa: '', estado_pago: 'todos', vigilante_id: 'todos',
     })
 
     const cargarDatos = (f: FiltrosReporte) => {
@@ -192,7 +192,7 @@ export default function ReportesPage() {
 
     useEffect(() => {
         getVigilantes().then(setVigilantes)
-        cargarDatos({ desde: hoy(), hasta: hoy(), tipo_vehiculo: 'todos', placa: '', estado: 'todos', vigilante_id: 'todos' })
+        cargarDatos({ desde: hoy(), hasta: hoy(), tipo_vehiculo: 'todos', placa: '', estado_pago: 'todos', vigilante_id: 'todos' })
     }, [])
 
     const handleBuscar = () => cargarDatos(filtros)
@@ -297,13 +297,13 @@ export default function ReportesPage() {
                                 </select>
                             </div>
                             <div>
-                                <label className="block text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1.5">Estado</label>
-                                <select value={filtros.estado}
-                                    onChange={e => setFiltros(f => ({ ...f, estado: e.target.value }))}
+                                <label className="block text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1.5">Pago</label>
+                                <select value={filtros.estado_pago}
+                                    onChange={e => setFiltros(f => ({ ...f, estado_pago: e.target.value }))}
                                     className={inputClass}>
                                     <option value="todos">Todos</option>
-                                    <option value="activo">Adentro</option>
-                                    <option value="finalizado">Salieron</option>
+                                    <option value="pagado">Pagado</option>
+                                    <option value="pendiente">Pendiente</option>
                                 </select>
                             </div>
                             <div>

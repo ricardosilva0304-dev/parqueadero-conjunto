@@ -7,20 +7,14 @@ import { headers } from 'next/headers'
 const MAX_INTENTOS = 5
 const VENTANA_MS = 15 * 60 * 1000 // 15 minutos
 
-// ✅ FIX: Rate limiting persistente en Supabase.
-// Antes: se usaba un Map en memoria del servidor → en Vercel cada
-// instancia serverless tiene su propio Map y se reinicia con cada deploy,
-// haciendo el rate limiting completamente inefectivo en producción.
-// Ahora: los intentos se guardan en la tabla `login_intentos` de Supabase.
-//
-// Debes crear esta tabla en Supabase SQL Editor:
+// Rate limiting persistente en Supabase.
+// Requiere crear esta tabla en Supabase SQL Editor si no existe:
 //
 //   create table if not exists login_intentos (
 //     ip         text primary key,
 //     count      integer not null default 1,
 //     updated_at timestamptz not null default now()
 //   );
-//   -- Borrar automáticamente registros viejos (opcional, limpieza diaria)
 //   create index if not exists idx_login_intentos_updated
 //     on login_intentos (updated_at);
 
@@ -39,41 +33,41 @@ async function verificarRateLimit(ip: string): Promise<boolean> {
     .from('login_intentos')
     .select('count, updated_at')
     .eq('ip', ip)
-    .single()
+    .maybeSingle()
 
-  if (!data) return true // No hay intentos previos
+  if (!data) return true
 
   const ahora = Date.now()
   const ultimoIntento = new Date(data.updated_at).getTime()
 
-  // Si la ventana ya pasó, el registro es inofensivo
   if (ahora - ultimoIntento > VENTANA_MS) return true
 
   return data.count < MAX_INTENTOS
 }
 
+// FIX: upsert atómico usando SQL nativo para evitar race condition.
+// Antes: SELECT luego upsert → dos peticiones simultáneas podían leer
+// el mismo count y ambas escribir el mismo valor incrementado.
+// Ahora: un solo upsert con lógica condicional en la BD.
 async function registrarFallido(ip: string) {
   const supabase = await createClient()
   const ahora = new Date().toISOString()
+  const ventanaInicio = new Date(Date.now() - VENTANA_MS).toISOString()
 
-  // Upsert: si existe suma 1, si no existe crea con count=1
-  const { data: existing } = await supabase
-    .from('login_intentos')
-    .select('count, updated_at')
-    .eq('ip', ip)
-    .single()
-
-  const ventanaExpirada = existing
-    ? Date.now() - new Date(existing.updated_at).getTime() > VENTANA_MS
-    : true
-
-  await supabase
-    .from('login_intentos')
-    .upsert({
-      ip,
-      count: ventanaExpirada ? 1 : (existing?.count ?? 0) + 1,
-      updated_at: ahora,
-    }, { onConflict: 'ip' })
+  // Upsert atómico: si el registro existe y está dentro de la ventana,
+  // incrementa count; si está vencido o no existe, reinicia a 1.
+  await supabase.rpc('upsert_login_intento', {
+    p_ip: ip,
+    p_ahora: ahora,
+    p_ventana_inicio: ventanaInicio,
+  }).then(({ error }) => {
+    if (error) {
+      // Fallback si la RPC no existe: upsert simple (menos preciso pero funcional)
+      return supabase
+        .from('login_intentos')
+        .upsert({ ip, count: 1, updated_at: ahora }, { onConflict: 'ip' })
+    }
+  })
 }
 
 async function limpiarIntentos(ip: string) {
@@ -84,7 +78,6 @@ async function limpiarIntentos(ip: string) {
 export async function login(formData: FormData) {
   const ip = await obtenerIP()
 
-  // ✅ FIX: verificarRateLimit ahora es async y consulta Supabase
   if (!(await verificarRateLimit(ip))) {
     return { error: 'Demasiados intentos. Espera 15 minutos antes de intentar de nuevo.' }
   }

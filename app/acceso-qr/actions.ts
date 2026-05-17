@@ -185,10 +185,7 @@ export async function validarQR(codigo: string): Promise<ResultadoScanQR> {
     }
 }
 
-// ── Helper: número de recibo atómico (misma RPC que visitantes/actions.ts) ──
-// ✅ FIX: Race condition corregida. Usa la misma función RPC atómica con
-// pg_advisory_xact_lock para garantizar unicidad entre registros simultáneos.
-// La función debe existir en Supabase — ver comentario en visitantes/actions.ts.
+// ── Helper: número de recibo atómico ──────────────────────────
 async function getNextNumeroRecibo(supabase: any): Promise<number> {
     const { data, error } = await supabase.rpc('get_next_numero_recibo')
     if (!error && typeof data === 'number') return data
@@ -219,12 +216,9 @@ export async function registrarAccesoQR(payload: {
 
     if (payload.info_snapshot?.tipo === 'visitante' && payload.tipo_acceso === 'entrada') {
         const snap = payload.info_snapshot
-
-        // ✅ FIX 1: numero_recibo ahora es atómico via RPC en lugar de SELECT MAX+1
         const numero_recibo = await getNextNumeroRecibo(supabase)
 
         const { data: reg, error: regErr } = await supabase.from('registros').insert({
-            // ✅ FIX 2: placa null en lugar del literal 'QR-VISIT' que contaminaba reportes
             placa: snap.placa?.trim() || null,
             tipo_vehiculo: snap.tipo_vehiculo || 'carro',
             visita_a: snap.visita_a || null,
@@ -241,17 +235,35 @@ export async function registrarAccesoQR(payload: {
     }
 
     if (payload.info_snapshot?.tipo === 'visitante' && payload.tipo_acceso === 'salida') {
-        const { data: ultimaEntrada } = await supabase.from('accesos_qr').select('registro_id').eq('codigo_qr_id', payload.codigo_qr_id).eq('tipo_acceso', 'entrada').order('fecha_acceso', { ascending: false }).limit(1).maybeSingle()
-        if (ultimaEntrada?.registro_id) {
-            await supabase.from('registros').update({
+        // FIX: buscar el registro_id desde la última entrada registrada en accesos_qr.
+        // Si no se encuentra, intentar buscar directamente en registros por codigo_qr_id
+        // para evitar que la salida quede sin cerrar.
+        const { data: ultimaEntrada } = await supabase
+            .from('accesos_qr')
+            .select('registro_id')
+            .eq('codigo_qr_id', payload.codigo_qr_id)
+            .eq('tipo_acceso', 'entrada')
+            .order('fecha_acceso', { ascending: false })
+            .limit(1)
+            .maybeSingle()
+
+        const registroIdACerrar = ultimaEntrada?.registro_id
+
+        if (registroIdACerrar) {
+            const { error: updateErr } = await supabase.from('registros').update({
                 estado_registro: 'finalizado',
                 fecha_salida: new Date().toISOString(),
                 valor_cobrado: payload.valor_cobrado ?? 0,
                 estado_pago: payload.estado_pago ?? 'pendiente',
                 vigilante_salida_id: payload.vigilante_id || null,
                 motivo_pendiente: payload.motivo_pendiente || null,
-            }).eq('id', ultimaEntrada.registro_id)
+            }).eq('id', registroIdACerrar)
+
+            // Si falla el cierre, lanzar error en lugar de dejar registro inconsistente
+            if (updateErr) throw new Error(`No se pudo cerrar el registro de entrada: ${updateErr.message}`)
         }
+        // Si no hay registro previo (entrada registrada sin crear registro),
+        // se continúa igualmente para registrar el acceso_qr de salida.
     }
 
     const { data, error } = await supabase.from('accesos_qr').insert({

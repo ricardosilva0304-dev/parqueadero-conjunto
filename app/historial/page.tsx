@@ -80,6 +80,7 @@ function ReciboWrapper({ registro }: { registro: Registro }) {
         contentRef: ref,
         documentTitle: `Recibo_${registro.placa}_${registro.numero_recibo}`,
     })
+    if ((registro.valor_cobrado || 0) === 0) return null
     return (
         <>
             <button

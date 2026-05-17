@@ -10,7 +10,9 @@ export type FiltrosReporte = {
     hasta: string
     tipo_vehiculo?: string
     placa?: string
-    estado?: string
+    // FIX: renombrado de 'estado' a 'estado_pago' para reflejar lo que
+    // realmente filtra. El campo estado_registro ya está fijo en 'finalizado'.
+    estado_pago?: string
     vigilante_id?: string
 }
 
@@ -35,7 +37,6 @@ export async function getReporteData(filtros: FiltrosReporte): Promise<{
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) redirect('/login')
 
-    // Detectar si es admin para que la página sepa si mostrar el botón eliminar
     const { data: perfil } = await supabase
         .from('perfiles').select('rol').eq('id', user.id).single()
     const esAdmin = perfil?.rol === 'admin'
@@ -53,8 +54,11 @@ export async function getReporteData(filtros: FiltrosReporte): Promise<{
         query = query.eq('tipo_vehiculo', filtros.tipo_vehiculo)
     if (filtros.placa?.trim())
         query = query.ilike('placa', `%${filtros.placa.trim()}%`)
-    if (filtros.estado && filtros.estado !== 'todos')
-        query = query.eq('estado_registro', filtros.estado)
+    // FIX: ahora filtra por estado_pago ('pagado' | 'pendiente'), no por
+    // estado_registro que ya está fijo en 'finalizado' y siempre daría 0 resultados
+    // si el usuario seleccionaba 'activo' o cualquier valor distinto.
+    if (filtros.estado_pago && filtros.estado_pago !== 'todos')
+        query = query.eq('estado_pago', filtros.estado_pago)
     if (filtros.vigilante_id && filtros.vigilante_id !== 'todos')
         query = query.eq('vigilante_entrada_id', filtros.vigilante_id)
 
@@ -96,11 +100,6 @@ export async function getReporteData(filtros: FiltrosReporte): Promise<{
     return { registros: registrosConNombre, resumen: { totalRegistros, totalIngresos, carros, motos }, truncado, total, esAdmin }
 }
 
-// ✅ NUEVO: Eliminar registro — SOLO administradora.
-// - Verifica rol admin en el servidor (no se puede burlar desde el cliente)
-// - Lee los datos del registro ANTES de borrar para guardarlos en audit_log
-// - Al eliminar, el resumen del día/mes se recalcula solo porque
-//   getReporteData siempre consulta en vivo desde la BD
 export async function eliminarRegistro(id: string): Promise<{ ok: boolean; error?: string }> {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
@@ -111,7 +110,6 @@ export async function eliminarRegistro(id: string): Promise<{ ok: boolean; error
     if (perfil?.rol !== 'admin')
         return { ok: false, error: 'Solo la administradora puede eliminar registros.' }
 
-    // Leer datos antes de borrar para el audit log
     const { data: reg, error: readErr } = await supabase
         .from('registros')
         .select('placa, tipo_vehiculo, valor_cobrado, numero_recibo, fecha_entrada, fecha_salida, visita_a')
