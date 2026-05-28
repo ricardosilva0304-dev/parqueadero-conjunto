@@ -123,7 +123,7 @@ export async function getVehiculos(filtros?: {
         .from('vehiculos_residentes')
         .select('*')
         .eq('activo', true)
-        .order('torre').order('numero').order('placa')
+        .order('created_at', { ascending: true })
 
     if (filtros?.torre) query = query.eq('torre', filtros.torre)
     if (filtros?.numero) query = query.eq('numero', filtros.numero)
