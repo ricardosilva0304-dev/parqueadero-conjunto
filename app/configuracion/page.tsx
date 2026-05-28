@@ -62,38 +62,32 @@ export default function ConfiguracionPage() {
         e.preventDefault()
         if (!editando) return
         setLoadingEdit(true); setError('')
-        try {
-            const fd = new FormData(e.currentTarget)
-            await editarVigilante(editando.id, fd)
-            setEditando(null)
-            await cargarDatos()
-        } catch (err: any) { setError(err.message) }
-        finally { setLoadingEdit(false) }
+        const fd = new FormData(e.currentTarget)
+        const res = await editarVigilante(editando.id, fd)
+        if (res?.error) { setError(res.error) }
+        else { setEditando(null); await cargarDatos() }
+        setLoadingEdit(false)
     }
 
     // Eliminar vigilante
     const handleEliminar = async () => {
         if (!eliminando) return
         setLoadingDel(true); setError('')
-        try {
-            await eliminarVigilante(eliminando.id)
-            setEliminando(null)
-            await cargarDatos()
-        } catch (err: any) { setError(err.message) }
-        finally { setLoadingDel(false) }
+        const res = await eliminarVigilante(eliminando.id)
+        if (res?.error) { setError(res.error) }
+        else { setEliminando(null); await cargarDatos() }
+        setLoadingDel(false)
     }
 
     // Crear vigilante
     const handleCrear = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault()
         setLoadingCrear(true); setErrorCrear('')
-        try {
-            const fd = new FormData(e.currentTarget)
-            await crearVigilante(fd)
-                ; (e.target as HTMLFormElement).reset()
-            await cargarDatos()
-        } catch (err: any) { setErrorCrear(err.message) }
-        finally { setLoadingCrear(false) }
+        const fd = new FormData(e.currentTarget)
+        const res = await crearVigilante(fd)
+        if (res?.error) { setErrorCrear(res.error) }
+        else { (e.target as HTMLFormElement).reset(); await cargarDatos() }
+        setLoadingCrear(false)
     }
 
     return (

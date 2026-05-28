@@ -93,78 +93,93 @@ export async function guardarInfoCondominio(formData: FormData) {
     revalidatePath('/visitantes')
 }
 
-export async function crearVigilante(formData: FormData) {
-    const { supabase, user } = await verificarAdmin()
+export async function crearVigilante(formData: FormData): Promise<{ error?: string }> {
+    try {
+        const { supabase, user } = await verificarAdmin()
 
-    const cedula = (formData.get('cedula') as string)?.trim()
-    const nombre = (formData.get('nombre') as string)?.trim()
+        const cedula = (formData.get('cedula') as string)?.trim()
+        const nombre = (formData.get('nombre') as string)?.trim()
 
-    if (!cedula || !/^\d{5,12}$/.test(cedula)) throw new Error('Cédula inválida')
-    if (!nombre || nombre.length < 3) throw new Error('Nombre inválido')
+        if (!cedula || cedula.length < 3) return { error: 'La cédula debe tener al menos 3 dígitos' }
+        if (!nombre || nombre.length < 3) return { error: 'El nombre debe tener al menos 3 caracteres' }
 
-    const { error } = await supabase.from('vigilantes').insert({ cedula, nombre })
+        const { error } = await supabase.from('vigilantes').insert({ cedula, nombre })
 
-    if (error) {
-        if (error.code === '23505') throw new Error('Ya existe un vigilante con esa cédula')
-        throw new Error(error.message)
+        if (error) {
+            if (error.code === '23505') return { error: 'Ya existe un vigilante con esa cédula' }
+            return { error: error.message }
+        }
+
+        await supabase.from('audit_log').insert({
+            usuario_id: user.id,
+            accion: 'crear_vigilante',
+            tabla: 'vigilantes',
+            detalle: { cedula, nombre }
+        })
+
+        revalidatePath('/configuracion')
+        return {}
+    } catch (err: any) {
+        return { error: err.message ?? 'Error inesperado al crear vigilante' }
     }
-
-    await supabase.from('audit_log').insert({
-        usuario_id: user.id,
-        accion: 'crear_vigilante',
-        tabla: 'vigilantes',
-        detalle: { cedula, nombre }
-    })
-
-    revalidatePath('/configuracion')
 }
 
-export async function editarVigilante(vigilanteId: string, formData: FormData) {
-    const { supabase, user } = await verificarAdmin()
+export async function editarVigilante(vigilanteId: string, formData: FormData): Promise<{ error?: string }> {
+    try {
+        const { supabase, user } = await verificarAdmin()
 
-    const nombre = (formData.get('nombre') as string)?.trim()
-    const cedula = (formData.get('cedula') as string)?.trim()
+        const nombre = (formData.get('nombre') as string)?.trim()
+        const cedula = (formData.get('cedula') as string)?.trim()
 
-    if (!nombre || nombre.length < 3) throw new Error('Nombre inválido')
-    if (!cedula || !/^\d{5,12}$/.test(cedula)) throw new Error('Cédula inválida')
+        if (!nombre || nombre.length < 3) return { error: 'El nombre debe tener al menos 3 caracteres' }
+        if (!cedula || cedula.length < 3) return { error: 'La cédula debe tener al menos 3 dígitos' }
 
-    const { error } = await supabase
-        .from('vigilantes')
-        .update({ nombre, cedula })
-        .eq('id', vigilanteId)
+        const { error } = await supabase
+            .from('vigilantes')
+            .update({ nombre, cedula })
+            .eq('id', vigilanteId)
 
-    if (error) {
-        if (error.code === '23505') throw new Error('Ya existe un vigilante con esa cédula')
-        throw new Error(error.message)
+        if (error) {
+            if (error.code === '23505') return { error: 'Ya existe un vigilante con esa cédula' }
+            return { error: error.message }
+        }
+
+        await supabase.from('audit_log').insert({
+            usuario_id: user.id,
+            accion: 'editar_vigilante',
+            tabla: 'vigilantes',
+            registro_id: vigilanteId,
+            detalle: { nombre, cedula }
+        })
+
+        revalidatePath('/configuracion')
+        return {}
+    } catch (err: any) {
+        return { error: err.message ?? 'Error inesperado al editar vigilante' }
     }
-
-    await supabase.from('audit_log').insert({
-        usuario_id: user.id,
-        accion: 'editar_vigilante',
-        tabla: 'vigilantes',
-        registro_id: vigilanteId,
-        detalle: { nombre, cedula }
-    })
-
-    revalidatePath('/configuracion')
 }
 
-export async function eliminarVigilante(vigilanteId: string) {
-    const { supabase, user } = await verificarAdmin()
+export async function eliminarVigilante(vigilanteId: string): Promise<{ error?: string }> {
+    try {
+        const { supabase, user } = await verificarAdmin()
 
-    const { error } = await supabase
-        .from('vigilantes')
-        .delete()
-        .eq('id', vigilanteId)
+        const { error } = await supabase
+            .from('vigilantes')
+            .delete()
+            .eq('id', vigilanteId)
 
-    if (error) throw new Error(error.message)
+        if (error) return { error: error.message }
 
-    await supabase.from('audit_log').insert({
-        usuario_id: user.id,
-        accion: 'eliminar_vigilante',
-        tabla: 'vigilantes',
-        registro_id: vigilanteId,
-    })
+        await supabase.from('audit_log').insert({
+            usuario_id: user.id,
+            accion: 'eliminar_vigilante',
+            tabla: 'vigilantes',
+            registro_id: vigilanteId,
+        })
 
-    revalidatePath('/configuracion')
+        revalidatePath('/configuracion')
+        return {}
+    } catch (err: any) {
+        return { error: err.message ?? 'Error inesperado al eliminar vigilante' }
+    }
 }
