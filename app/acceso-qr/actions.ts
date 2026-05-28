@@ -69,6 +69,7 @@ export async function getApartamentosConVehiculos() {
 export async function generarQRPropietario(payload: {
     torre: string
     numero: string
+    nombre_arrendatario?: string
     fecha_vencimiento?: string
     notas?: string
 }) {
@@ -96,9 +97,11 @@ export async function generarQRPropietario(payload: {
         generado_por: user.id,
         fecha_vencimiento: payload.fecha_vencimiento || null,
         notas: payload.notas || null,
+        // Si es arrendatario, se guarda su nombre en visitante_nombre para mostrarlo al escanear
+        visitante_nombre: payload.nombre_arrendatario?.trim() || null,
     }).select().single()
     if (error) throw new Error(error.message)
-    await auditLog(supabase, { usuario_id: user.id, accion: 'generar_qr_propietario', tabla: 'codigos_qr', registro_id: data.id, detalle: { torre: payload.torre, numero: payload.numero, titular: apto.titular_nombre } })
+    await auditLog(supabase, { usuario_id: user.id, accion: 'generar_qr_propietario', tabla: 'codigos_qr', registro_id: data.id, detalle: { torre: payload.torre, numero: payload.numero, titular: apto.titular_nombre, arrendatario: payload.nombre_arrendatario || null } })
     revalidatePath('/acceso-qr')
     return data
 }

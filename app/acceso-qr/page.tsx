@@ -272,6 +272,7 @@ function PanelEscaneo({ perfil }: { perfil: any }) {
         const snap: any = { tipo: resultado.tipo }
         if (resultado.tipo === 'propietario') {
             snap.titular = resultado.apartamento?.titular_nombre
+            snap.arrendatario = resultado.qr.visitante_nombre || null
             snap.torre = resultado.qr.apartamento_torre
             snap.numero = resultado.qr.apartamento_numero
             snap.placa = placaSelec || resultado.vehiculos[0]?.placa
@@ -727,6 +728,12 @@ function ResultadoOK({ resultado, accionHecha, placaSelec, onPlacaChange, onRegi
                                 <InfoChip icon={<Phone size={12} />} label={resultado.apartamento.titular_telefono} />
                             )}
                         </div>
+                        {resultado.qr.visitante_nombre && (
+                            <div className="flex items-center gap-2 px-3 py-2 bg-amber-50 border border-amber-100 rounded-xl">
+                                <User size={13} className="text-amber-500 shrink-0" />
+                                <p className="text-xs text-amber-700"><span className="font-semibold">Arrendatario:</span> {resultado.qr.visitante_nombre}</p>
+                            </div>
+                        )}
                         {resultado.vehiculos.length > 0 && (
                             <div>
                                 <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2">Vehículos registrados</p>
@@ -1020,7 +1027,7 @@ function SeccionQR({ titulo, icon, items, onToggle, toggling, onVer, onEliminar 
                                     <BadgeQR activo={q.activo} vencido={!!vencido} />
                                 </div>
                                 <p className="text-[10px] text-gray-400 mt-0.5">
-                                    {q.tipo === 'propietario' && q.visitante_nombre ? q.visitante_nombre : ''}
+                                    {q.tipo === 'propietario' && q.visitante_nombre ? `Arrendatario: ${q.visitante_nombre}` : ''}
                                     {q.tipo === 'visitante' && q.visita_a ? `Visita: ${q.visita_a}` : ''}
                                     {' '}· Creado {fmtCorto(q.created_at)}
                                 </p>
@@ -1112,6 +1119,8 @@ function FormNuevoQRPropietario({ onBack }: { onBack: () => void }) {
     const [filtroVehiculo, setFiltroVehiculo] = useState<'todos' | 'carro' | 'moto' | 'bicicleta'>('todos')
     const [aptoSelec, setAptoSelec] = useState<any | null>(null)
     const [cargandoDatos, setCargandoDatos] = useState(true)
+    const [nombreArrendatario, setNombreArrendatario] = useState('')
+    const [hayArrendatario, setHayArrendatario] = useState(false)
 
     useEffect(() => {
         getApartamentosConVehiculos()
@@ -1155,6 +1164,10 @@ function FormNuevoQRPropietario({ onBack }: { onBack: () => void }) {
         setNumero(a.numero)
         setBusquedaApto('')
         setFiltroVehiculo('todos')
+        // Detectar si algún vehículo del apto es de arrendatario
+        const vehs = vehiculos.filter(v => v.torre === a.torre && v.numero === a.numero)
+        setHayArrendatario(vehs.some((v: any) => v.relacion === 'arrendatario'))
+        setNombreArrendatario('')
     }
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -1162,7 +1175,7 @@ function FormNuevoQRPropietario({ onBack }: { onBack: () => void }) {
         if (!torre || !numero.trim()) { setError('Selecciona un apartamento.'); return }
         setLoading(true); setError('')
         try {
-            const data = await generarQRPropietario({ torre, numero: numero.trim(), fecha_vencimiento: vencimiento || undefined, notas: notas || undefined })
+            const data = await generarQRPropietario({ torre, numero: numero.trim(), nombre_arrendatario: nombreArrendatario || undefined, fecha_vencimiento: vencimiento || undefined, notas: notas || undefined })
             setQrGenerado(data)
         } catch (err: any) { setError(err.message) }
         setLoading(false)
@@ -1178,6 +1191,7 @@ function FormNuevoQRPropietario({ onBack }: { onBack: () => void }) {
                     <p className="font-bold text-gray-900 text-base">¡QR generado exitosamente!</p>
                     <p className="text-xs text-gray-500 mt-1">Torre {torre} · Apartamento {numero}</p>
                     {aptoSelec?.titular_nombre && <p className="text-xs text-gray-400 mt-0.5">{aptoSelec.titular_nombre}</p>}
+                    {nombreArrendatario && <p className="text-xs text-amber-600 mt-0.5">Arrendatario: {nombreArrendatario}</p>}
                 </div>
                 <div className="p-3 bg-white rounded-2xl shadow-inner border border-gray-100">
                     <QRImage codigo={qrGenerado.codigo} size={180} />
@@ -1329,6 +1343,23 @@ function FormNuevoQRPropietario({ onBack }: { onBack: () => void }) {
                 {aptoSelec && vehiculosDelApto.length === 0 && (
                     <div className="p-3 bg-amber-50 rounded-xl border border-amber-100">
                         <p className="text-xs text-amber-700">Este apartamento no tiene vehículos registrados. El QR se generará sin vehículos asociados.</p>
+                    </div>
+                )}
+
+                {hayArrendatario && (
+                    <div>
+                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">
+                            Nombre del arrendatario <span className="text-amber-500">*</span>
+                        </label>
+                        <p className="text-[11px] text-amber-600 mb-2">
+                            Este apartamento tiene vehículos de arrendatario. Ingresa el nombre de quien usará el QR.
+                        </p>
+                        <input
+                            value={nombreArrendatario}
+                            onChange={e => setNombreArrendatario(e.target.value)}
+                            placeholder="Ej: Juan Pérez"
+                            className="w-full px-3 py-3 text-sm rounded-lg border border-amber-200 focus:outline-none focus:border-amber-400 bg-amber-50 placeholder:text-amber-300 text-gray-900"
+                        />
                     </div>
                 )}
 
