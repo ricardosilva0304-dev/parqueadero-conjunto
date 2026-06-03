@@ -38,17 +38,21 @@ async function conectar(): Promise<void> {
     const qz = window.qz
     if (qz.websocket.isActive()) return
 
-    // ── Sin certificado firmado (modo red local / desarrollo) ──
-    // En QZ Tray 2.2.x los callbacks reciben (resolve, reject) en ese orden.
-    // setCertificatePromise: resolver con cadena vacía = sin certificado
+    // ── Forzar Promises nativas (requerido en QZ Tray 2.1+) ───
+    qz.api.setPromiseType((resolver: any) => new Promise(resolver))
+
+    // ── Sin certificado firmado (modo red local / sin firma) ──
+    // setCertificatePromise: recibe función(resolve, reject) → resolve() sin args
+    // = modo anónimo. QZ Tray mostrará un diálogo de advertencia la primera
+    // vez; el vigilante hace clic en "Permitir" y no vuelve a aparecer.
     qz.security.setCertificatePromise((resolve: any, _reject: any) => {
-        resolve('')
+        resolve()
     })
-    // setSignaturePromise: resolver con cadena vacía = sin firma
-    // QZ Tray aceptará la conexión mostrando un diálogo de "sitio no verificado"
-    // → el vigilante debe hacer clic en "Permitir" (solo la primera vez).
+
+    // setSignaturePromise en 2.1+: recibe función(toSign) que debe RETORNAR
+    // otra función(resolve, reject). Resolver sin valor = sin firma digital.
     qz.security.setSignaturePromise((_toSign: any) => {
-        return Promise.resolve('')
+        return (resolve: any, _reject: any) => resolve()
     })
 
     await qz.websocket.connect({ retries: 2, delay: 1 })
@@ -129,4 +133,4 @@ export async function imprimirRecibo(
         }
         throw err
     }
-} 
+}
