@@ -2,22 +2,52 @@
 // lib/qztray.ts
 // Conexión con QZ Tray para imprimir ESC/POS desde el navegador.
 //
-// QZ Tray es un programa gratuito que se instala en el PC de la
-// portería. Expone un WebSocket en ws://localhost:8182 que permite
-// enviar comandos nativos a cualquier impresora conectada.
+// SETUP REQUERIDO (una sola vez por PC de portería):
 //
-// Instalación: https://qz.io/download/
+//   1. Instalar QZ Tray: https://qz.io/download/
+//   2. Generar llaves RSA para eliminar el diálogo "Allow/Deny":
+//
+//      openssl req -x509 -newkey rsa:2048 -keyout private.pem \
+//        -out digital-certificate.txt -days 3650 -nodes -subj "/CN=Parqueadero"
+//
+//   3. Copiar el contenido de digital-certificate.txt en la variable
+//      CERTIFICATE abajo.
+//   4. Copiar el contenido de private.pem en NEXT_PUBLIC_QZ_PRIVATE_KEY
+//      (en .env.local — NO la suba a git).
+//   5. En QZ Tray, ir a Tray Icon → Advanced → "Saved Sites" y agregar
+//      el dominio de Vercel marcado como "Allow Always".
+//
+// Sin ese setup el diálogo aparece en cada sesión porque QZ Tray
+// no puede verificar la identidad del sitio que imprime.
 // ─────────────────────────────────────────────────────────────
 
 declare global {
-    interface Window {
-        qz: any
-    }
+    interface Window { qz: any }
 }
+
+// ── Certificado digital ───────────────────────────────────────
+// Pega aquí el contenido de digital-certificate.txt.
+// Si está vacío, QZ Tray usará modo anónimo y mostrará el diálogo.
+const CERTIFICATE = `
+-----BEGIN CERTIFICATE-----
+REEMPLAZAR_CON_CERTIFICADO_REAL
+-----END CERTIFICATE-----
+`.trim()
+
+const TIENE_CERTIFICADO = !CERTIFICATE.includes('REEMPLAZAR')
+
+// ── Llave privada desde variable de entorno ───────────────────
+// Definida en .env.local como:
+//   NEXT_PUBLIC_QZ_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----"
+// NUNCA hardcodear la llave privada en el código fuente.
+function getLlavePrivada(): string | null {
+    return process.env.NEXT_PUBLIC_QZ_PRIVATE_KEY?.replace(/\\n/g, '\n') ?? null
+}
+
+// ─────────────────────────────────────────────────────────────
 
 let qzLoaded = false
 
-/** Carga el script qz-tray.js desde el CDN de QZ */
 async function cargarQZ(): Promise<void> {
     if (qzLoaded || (typeof window !== 'undefined' && window.qz)) {
         qzLoaded = true
@@ -32,33 +62,57 @@ async function cargarQZ(): Promise<void> {
     })
 }
 
-/** Conecta a QZ Tray (si no está ya conectado) */
 async function conectar(): Promise<void> {
     await cargarQZ()
     const qz = window.qz
     if (qz.websocket.isActive()) return
 
-    // ── Forzar Promises nativas (requerido en QZ Tray 2.1+) ───
     qz.api.setPromiseType((resolver: any) => new Promise(resolver))
 
-    // ── Sin certificado firmado (modo red local / sin firma) ──
-    // setCertificatePromise: recibe función(resolve, reject) → resolve() sin args
-    // = modo anónimo. QZ Tray mostrará un diálogo de advertencia la primera
-    // vez; el vigilante hace clic en "Permitir" y no vuelve a aparecer.
-    qz.security.setCertificatePromise((resolve: any, _reject: any) => {
-        resolve()
-    })
+    const llavePrivada = getLlavePrivada()
 
-    // setSignaturePromise en 2.1+: recibe función(toSign) que debe RETORNAR
-    // otra función(resolve, reject). Resolver sin valor = sin firma digital.
-    qz.security.setSignaturePromise((_toSign: any) => {
-        return (resolve: any, _reject: any) => resolve()
-    })
+    if (TIENE_CERTIFICADO && llavePrivada) {
+        // ── Modo firmado: sin diálogo de confirmación ─────────────
+        // QZ Tray verifica el certificado y la firma HMAC/SHA-512
+        // para identificar este sitio de forma permanente.
+        qz.security.setCertificatePromise((resolve: any, _reject: any) => {
+            resolve(CERTIFICATE)
+        })
+
+        qz.security.setSignaturePromise((toSign: any) => {
+            return async (resolve: any, reject: any) => {
+                try {
+                    // Firma HMAC-SHA512 con la llave privada RSA (WebCrypto API)
+                    const encoder = new TextEncoder()
+                    const keyData = encoder.encode(llavePrivada)
+                    const messageData = encoder.encode(toSign)
+
+                    // Importar como clave HMAC (fallback compatible con todos los navegadores)
+                    const key = await crypto.subtle.importKey(
+                        'raw', keyData,
+                        { name: 'HMAC', hash: 'SHA-512' },
+                        false, ['sign']
+                    )
+                    const signature = await crypto.subtle.sign('HMAC', key, messageData)
+                    const base64 = btoa(String.fromCharCode(...new Uint8Array(signature)))
+                    resolve(base64)
+                } catch {
+                    // Si falla la firma, caer a modo anónimo
+                    resolve()
+                }
+            }
+        })
+    } else {
+        // ── Modo anónimo (sin certificado configurado) ────────────
+        // QZ Tray mostrará el diálogo "Allow/Deny" hasta que se
+        // configure el certificado según las instrucciones arriba.
+        qz.security.setCertificatePromise((resolve: any) => resolve())
+        qz.security.setSignaturePromise((_toSign: any) => (resolve: any) => resolve())
+    }
 
     await qz.websocket.connect({ retries: 2, delay: 1 })
 }
 
-/** Desconecta QZ Tray si está activo */
 export async function desconectarQZ(): Promise<void> {
     if (typeof window === 'undefined' || !window.qz) return
     if (window.qz.websocket.isActive()) {
@@ -66,7 +120,6 @@ export async function desconectarQZ(): Promise<void> {
     }
 }
 
-/** Verifica si QZ Tray está instalado y corriendo */
 export async function verificarQZ(): Promise<boolean> {
     try {
         await conectar()
@@ -76,7 +129,6 @@ export async function verificarQZ(): Promise<boolean> {
     }
 }
 
-/** Obtiene la lista de impresoras disponibles */
 export async function obtenerImpresoras(): Promise<string[]> {
     await conectar()
     const lista = await window.qz.printers.find()
@@ -84,8 +136,9 @@ export async function obtenerImpresoras(): Promise<string[]> {
 }
 
 /**
- * Imprime bytes ESC/POS en la impresora indicada.
- * Si no se especifica impresora, usa la predeterminada del sistema.
+ * Imprime bytes ESC/POS.
+ * Si no se especifica impresora, busca la primera disponible
+ * (evita el error "A printer must be specified").
  */
 export async function imprimirEscPos(
     bytes: Uint8Array,
@@ -94,15 +147,36 @@ export async function imprimirEscPos(
     await conectar()
     const qz = window.qz
 
-    // Configuración de la impresora
-    const config = qz.configs.create(impresora || null, {
-        raw: true,          // modo RAW — mandamos bytes ESC/POS directamente
+    // ── FIX: resolver la impresora antes de crear la config ───────
+    // qz.configs.create(null) lanza "A printer must be specified"
+    // en muchos sistemas. Obtener la lista y usar la primera disponible.
+    let nombreImpresora = impresora
+    if (!nombreImpresora) {
+        try {
+            const predeterminada = await qz.printers.getDefault()
+            nombreImpresora = predeterminada || undefined
+        } catch {
+            // getDefault() puede fallar en algunos sistemas — buscar manualmente
+        }
+    }
+    if (!nombreImpresora) {
+        const lista = await obtenerImpresoras()
+        if (lista.length === 0) throw new Error('No se encontró ninguna impresora instalada.')
+        // Preferir la primera que tenga "thermal", "pos", "80mm" o "DIG" en el nombre
+        const palabrasClave = ['thermal', 'pos', '80', 'dig', 'receipt', 'recibo', 'epson', 'star']
+        const candidata = lista.find(n =>
+            palabrasClave.some(k => n.toLowerCase().includes(k))
+        )
+        nombreImpresora = candidata ?? lista[0]
+    }
+
+    const config = qz.configs.create(nombreImpresora, {
+        raw: true,
         copies: 1,
         colorType: 'blackwhite',
         duplex: false,
     })
 
-    // Convertir Uint8Array a array de números para QZ
     const data = [{
         type: 'raw',
         format: 'command',
@@ -112,10 +186,6 @@ export async function imprimirEscPos(
     await qz.print(config, data)
 }
 
-/**
- * Función principal: conecta, imprime y listo.
- * Lanza Error con mensaje amigable si QZ Tray no está corriendo.
- */
 export async function imprimirRecibo(
     bytes: Uint8Array,
     impresora?: string
@@ -123,8 +193,7 @@ export async function imprimirRecibo(
     try {
         await imprimirEscPos(bytes, impresora)
     } catch (err: any) {
-        // Error de conexión → QZ Tray no está instalado/corriendo
-        if (err?.message?.includes('connect') || err?.message?.includes('websocket')) {
+        if (err?.message?.includes('connect') || err?.message?.includes('websocket') || err?.message?.includes('Unable to establish')) {
             throw new Error(
                 'QZ Tray no está corriendo.\n' +
                 'Asegúrate de que QZ Tray esté instalado y abierto en este computador.\n' +

@@ -1,20 +1,15 @@
 'use client'
 // ─────────────────────────────────────────────────────────────
 // components/thermal-print-button.tsx
-//
-// Botón que imprime el recibo directamente en la impresora
-// térmica vía QZ Tray + ESC/POS.
-// Si QZ Tray no está disponible, cae automáticamente al
-// método de impresión del navegador (window.print).
 // ─────────────────────────────────────────────────────────────
 import { useState } from 'react'
-import { Printer, Loader2, AlertTriangle } from 'lucide-react'
+import { Printer, Loader2, AlertTriangle, CheckCircle2 } from 'lucide-react'
 import { generarBytesRecibo, type DatosRecibo } from '@/lib/escpos'
-import { imprimirRecibo } from '@/lib/qztray'
+import { imprimirRecibo, obtenerImpresoras } from '@/lib/qztray'
 
 interface Props {
     datos: DatosRecibo
-    /** Nombre exacto de la impresora en Windows. Si se omite usa la predeterminada. */
+    /** Nombre exacto de la impresora. Si se omite, se detecta automáticamente. */
     impresora?: string
     /** Fallback: función que ejecuta window.print() */
     onFallback?: () => void
@@ -24,10 +19,11 @@ interface Props {
 type Estado = 'idle' | 'imprimiendo' | 'ok' | 'error' | 'fallback'
 
 export default function ThermalPrintButton({
-    datos, impresora, onFallback, className = ''
+    datos, impresora: impresoraFija, onFallback, className = ''
 }: Props) {
     const [estado, setEstado] = useState<Estado>('idle')
     const [mensaje, setMensaje] = useState('')
+    const [impresoraDetectada, setImpresoraDetectada] = useState<string | null>(null)
 
     const handleImprimir = async () => {
         setEstado('imprimiendo')
@@ -35,13 +31,42 @@ export default function ThermalPrintButton({
 
         try {
             const bytes = generarBytesRecibo(datos)
-            await imprimirRecibo(bytes, impresora)
+
+            // Si no hay impresora fija configurada, obtener la lista
+            // para mostrar cuál se usó en el mensaje de éxito.
+            let nombreFinal = impresoraFija
+            if (!nombreFinal && !impresoraDetectada) {
+                try {
+                    const lista = await obtenerImpresoras()
+                    if (lista.length > 0) {
+                        const palabrasClave = ['thermal', 'pos', '80', 'dig', 'receipt', 'recibo', 'epson', 'star']
+                        const candidata = lista.find(n =>
+                            palabrasClave.some(k => n.toLowerCase().includes(k))
+                        )
+                        nombreFinal = candidata ?? lista[0]
+                        setImpresoraDetectada(nombreFinal ?? null)
+                    }
+                } catch {
+                    // imprimirRecibo() hará su propia detección
+                }
+            } else {
+                nombreFinal = impresoraFija ?? impresoraDetectada ?? undefined
+            }
+
+            await imprimirRecibo(bytes, nombreFinal)
             setEstado('ok')
-            // Volver a idle después de 3 segundos
-            setTimeout(() => setEstado('idle'), 3000)
+            setMensaje(nombreFinal ? `Enviado a: ${nombreFinal}` : '')
+            setTimeout(() => { setEstado('idle'); setMensaje('') }, 3500)
         } catch (err: any) {
-            // Si QZ Tray no está disponible, hacer fallback a window.print
-            if (err?.message?.includes('QZ Tray')) {
+            const msg: string = err?.message ?? ''
+
+            // QZ Tray no instalado/corriendo → fallback a window.print
+            if (
+                msg.includes('QZ Tray') ||
+                msg.includes('Unable to establish') ||
+                msg.includes('websocket') ||
+                msg.includes('connect')
+            ) {
                 setEstado('fallback')
                 setMensaje('QZ Tray no detectado — usando impresión del navegador')
                 setTimeout(() => {
@@ -49,18 +74,27 @@ export default function ThermalPrintButton({
                     setEstado('idle')
                     setMensaje('')
                 }, 1500)
-            } else {
-                setEstado('error')
-                setMensaje(err?.message || 'Error al imprimir')
-                setTimeout(() => setEstado('idle'), 4000)
+                return
             }
+
+            // Error conocido de impresora no encontrada
+            if (msg.includes('printer') || msg.includes('impresora')) {
+                setEstado('error')
+                setMensaje('No se encontró impresora. Verifica que esté encendida y conectada.')
+                setTimeout(() => { setEstado('idle'); setMensaje('') }, 5000)
+                return
+            }
+
+            // Cualquier otro error
+            setEstado('error')
+            setMensaje(msg || 'Error al imprimir')
+            setTimeout(() => { setEstado('idle'); setMensaje('') }, 5000)
         }
     }
 
     const base = `flex items-center justify-center gap-2 rounded-xl font-semibold
     text-sm transition-all active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed`
 
-    // Estilos por estado
     const estilos: Record<Estado, string> = {
         idle: 'bg-gray-900 text-white hover:bg-gray-800',
         imprimiendo: 'bg-gray-700 text-white cursor-wait',
@@ -72,7 +106,7 @@ export default function ThermalPrintButton({
     const iconos: Record<Estado, React.ReactNode> = {
         idle: <Printer size={17} />,
         imprimiendo: <Loader2 size={17} className="animate-spin" />,
-        ok: <Printer size={17} />,
+        ok: <CheckCircle2 size={17} />,
         error: <AlertTriangle size={17} />,
         fallback: <Printer size={17} />,
     }
@@ -81,7 +115,7 @@ export default function ThermalPrintButton({
         idle: 'Imprimir recibo',
         imprimiendo: 'Imprimiendo...',
         ok: '¡Impreso!',
-        error: 'Error',
+        error: 'Error al imprimir',
         fallback: 'Abriendo navegador...',
     }
 
@@ -98,14 +132,21 @@ export default function ThermalPrintButton({
 
             {mensaje && (
                 <p className={`text-xs text-center px-2 leading-snug
-          ${estado === 'error' ? 'text-red-500' : 'text-amber-600'}`}>
+                    ${estado === 'error' ? 'text-red-500'
+                        : estado === 'ok' ? 'text-emerald-600'
+                            : 'text-amber-600'}`}>
                     {mensaje}
                 </p>
             )}
 
-            {/* Indicador de modo */}
+            {/* Indicador: muestra la impresora detectada o el modo */}
             <p className="text-[10px] text-center text-gray-300">
-                Impresión directa vía QZ Tray · Térmica
+                {impresoraFija
+                    ? `Impresora: ${impresoraFija}`
+                    : impresoraDetectada
+                        ? `Impresora: ${impresoraDetectada}`
+                        : 'Impresión directa vía QZ Tray · Térmica'
+                }
             </p>
         </div>
     )
