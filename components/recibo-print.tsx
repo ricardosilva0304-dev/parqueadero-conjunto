@@ -67,7 +67,7 @@ export const ReciboPrint = React.forwardRef(({
         .recibo-wrap {
           width: 72mm;
           margin: 0 auto;
-          padding: 4mm 0;
+          padding: 4mm 2mm;
           font-family: 'Courier New', Courier, monospace;
           font-size: 8pt;
           color: #000;
@@ -105,7 +105,7 @@ export const ReciboPrint = React.forwardRef(({
             width: 72mm !important;
             max-width: 72mm !important;
             margin: 0 auto !important;
-            padding: 3mm 0 6mm !important;
+            padding: 3mm 3mm 6mm !important;
             font-size: 8pt !important;
             line-height: 1.45 !important;
             page-break-inside: avoid;
