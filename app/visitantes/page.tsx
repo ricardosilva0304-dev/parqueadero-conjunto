@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { TopBar } from '@/components/top-bar'
 import { useReactToPrint } from 'react-to-print'
+import ThermalPrintButton from '@/components/thermal-print-button'
 import { createClient } from '@/lib/supabase/client'
 import {
   finalizarSalida, getVigilantes, editarRegistro,
@@ -570,16 +571,31 @@ export default function VisitantesPage() {
                     )}
                   </div>
 
-                  <div className="flex gap-2 sm:gap-3 pb-4">
-                    <button onClick={() => setModalSalida(true)}
-                      className="flex-1 flex items-center justify-center gap-2 py-3.5 sm:py-4 rounded-xl bg-gray-900 text-white font-semibold text-sm sm:text-base hover:bg-gray-800 active:scale-[0.98] transition-all">
+                  <div className="flex flex-col gap-2 sm:gap-3 pb-4">
+                    <button
+                      onClick={() => setModalSalida(true)}
+                      className="w-full flex items-center justify-center gap-2 py-3.5 sm:py-4 rounded-xl bg-gray-900 text-white font-semibold text-sm sm:text-base hover:bg-gray-800 active:scale-[0.98] transition-all"
+                    >
                       <LogOut size={17} /> Registrar salida
                     </button>
+
                     {calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo).total > 0 && (
-                      <button onClick={() => handlePrint()}
-                        className="px-4 sm:px-5 py-3.5 sm:py-4 rounded-xl border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 active:scale-[0.98] transition-all shrink-0">
-                        <Printer size={17} />
-                      </button>
+                      <ThermalPrintButton
+                        datos={{
+                          placa: seleccionado.placa || '',
+                          tipo_vehiculo: seleccionado.tipo_vehiculo || '',
+                          visita_a: seleccionado.visita_a,
+                          fecha_entrada: seleccionado.fecha_entrada,
+                          fecha_salida: seleccionado.fecha_salida,
+                          numero_recibo: seleccionado.numero_recibo,
+                          total: calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo).total,
+                          estado_pago: seleccionado.estado_pago,
+                          motivo_pendiente: seleccionado.motivo_pendiente,
+                          vigilanteEntrada: datosImpresion?.vigilanteEntrada,
+                          vigilanteSalida: datosImpresion?.vigilanteSalida,
+                        }}
+                        onFallback={() => handlePrint()}
+                      />
                     )}
                   </div>
 
