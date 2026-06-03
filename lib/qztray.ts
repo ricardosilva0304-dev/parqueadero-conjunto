@@ -37,10 +37,20 @@ async function conectar(): Promise<void> {
     await cargarQZ()
     const qz = window.qz
     if (qz.websocket.isActive()) return
-    // Sin certificado firmado — modo desarrollo / red local
-    qz.security.setCertificatePromise((_resolve: any, resolve: any) => resolve())
-    qz.security.setSignatureAlgorithm('SHA512')
-    qz.security.setSignaturePromise((_toSign: any, resolve: any) => resolve())
+
+    // ── Sin certificado firmado (modo red local / desarrollo) ──
+    // En QZ Tray 2.2.x los callbacks reciben (resolve, reject) en ese orden.
+    // setCertificatePromise: resolver con cadena vacía = sin certificado
+    qz.security.setCertificatePromise((resolve: any, _reject: any) => {
+        resolve('')
+    })
+    // setSignaturePromise: resolver con cadena vacía = sin firma
+    // QZ Tray aceptará la conexión mostrando un diálogo de "sitio no verificado"
+    // → el vigilante debe hacer clic en "Permitir" (solo la primera vez).
+    qz.security.setSignaturePromise((_toSign: any) => {
+        return Promise.resolve('')
+    })
+
     await qz.websocket.connect({ retries: 2, delay: 1 })
 }
 
@@ -119,4 +129,4 @@ export async function imprimirRecibo(
         }
         throw err
     }
-}
+} 
