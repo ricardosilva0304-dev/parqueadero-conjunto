@@ -1,51 +1,35 @@
 // ─────────────────────────────────────────────────────────────
 // lib/escpos.ts
-// Comandos ESC/POS para impresora térmica DigitalPos DIG-D861H
-// Papel 80mm · área imprimible ≈ 72mm · 42 chars por línea
+// Comandos ESC/POS — DigitalPos DIG-D861H — papel 80mm
+//
+// Fuentes:
+//   Font A (normal):     42 chars/línea — encabezado, placa, total
+//   Font B (condensada): 56 chars/línea — datos (tipo, visita, fechas)
 // ─────────────────────────────────────────────────────────────
 
 const ESC = 0x1b
 const GS = 0x1d
 const LF = 0x0a
 
-const COLS = 42
+const COLS_A = 42   // Font A — encabezado / placa / total
+const COLS_B = 56   // Font B — sección de datos (fuente pequeña)
 
-// ─────────────────────────────────────────────────────────────
-// ENCODING
-// La impresora usa CP858 (variante de CP850 para Europa occidental).
-// Los caracteres acentuados tienen posiciones distintas a UTF-8.
-// El símbolo $ es 0x24 — NO usar Intl.NumberFormat con currency: 'COP'
-// porque en algunas builds de V8 produce el carácter Unicode $  (U+FF04)
-// o genera prefijos extra; en su lugar construimos el string manualmente.
-// ─────────────────────────────────────────────────────────────
-
-/** Convierte string UTF-8 → bytes CP858 */
+// ─── ENCODING CP858 ───────────────────────────────────────────
 function strBytes(s: string): number[] {
     return Array.from(s).map(c => {
-        // CP858: mapa de caracteres especiales usados en recibos colombianos
         const map: Record<string, number> = {
-            // Vocales minúsculas con tilde → CP858
             'á': 0xa0, 'é': 0x82, 'í': 0xa1, 'ó': 0xa2, 'ú': 0xa3,
-            // Vocales mayúsculas con tilde → ASCII simple (sin tilde)
-            // CP858 no tiene Á/É/Í/Ó/Ú en posición usable; se simplifican
             'Á': 0x41, 'É': 0x45, 'Í': 0x49, 'Ó': 0x4f, 'Ú': 0x55,
-            // Eñe
             'ñ': 0xa4, 'Ñ': 0xa5,
-            // Otros
             'ü': 0x81, 'Ü': 0x9a,
             '¡': 0xad, '¿': 0xa8, '°': 0xf8,
-            // CRÍTICO: signo peso colombiano — usar $ ASCII estándar
-            // Intl.NumberFormat en algunos entornos emite U+FF04 ($ fullwidth)
-            // que en CP858 no existe → la impresora lo imprime como 'á' (0xa0).
-            // Nunca llega aquí si usamos fmtPesos() que ya usa '$' literal.
             '$': 0x24,
         }
         const code = c.charCodeAt(0)
-        return map[c] ?? (code < 256 ? code : 0x3f) // '?' para no soportados
+        return map[c] ?? (code < 256 ? code : 0x3f)
     })
 }
 
-/** Pad/trunca a width chars */
 function pad(s: string, width: number, align: 'left' | 'right' | 'center' = 'left'): string {
     const str = s.slice(0, width)
     const spaces = width - str.length
@@ -55,26 +39,23 @@ function pad(s: string, width: number, align: 'left' | 'right' | 'center' = 'lef
 }
 
 /**
- * Fila label-valor en una sola línea.
- * Si el VALOR es demasiado largo se parte en líneas extra sangradas a la derecha.
- * El LABEL siempre queda en la primera línea.
+ * Fila "Label:   Valor" alineada en `cols` caracteres.
+ * Si el valor no cabe en una línea se parte en continuaciones
+ * sangradas bajo el valor.
  */
-function rowBytes(label: string, value: string, cols = COLS): number[] {
-    const gap = 1                           // espacio mínimo entre label y valor
-    const maxV = cols - label.length - gap   // chars disponibles para el valor
+function rowBytes(label: string, value: string, cols = COLS_A): number[] {
+    const gap = 1
+    const maxV = cols - label.length - gap
 
     if (value.length <= maxV) {
-        // Todo cabe en una línea
         const spaces = cols - label.length - value.length
         return strBytes(label + ' '.repeat(spaces) + value + '\n')
     }
 
-    // Primera línea: label + primer trozo del valor (alineado a la derecha)
     const lines: number[] = []
     const first = value.slice(0, maxV)
-    lines.push(...strBytes(label + ' '.repeat(cols - label.length - first.length) + first + '\n'))
+    lines.push(...strBytes(label + ' '.repeat(gap) + first + '\n'))
 
-    // Líneas de continuación: sangradas debajo del valor (sin repetir el label)
     let rest = value.slice(maxV)
     const indent = ' '.repeat(label.length + gap)
     const wRest = cols - indent.length
@@ -86,43 +67,40 @@ function rowBytes(label: string, value: string, cols = COLS): number[] {
     return lines
 }
 
-/** Línea de separación */
-function divider(char = '-', cols = COLS): number[] {
+function divider(char = '-', cols = COLS_A): number[] {
     return strBytes(char.repeat(cols) + '\n')
 }
 
 // ─── COMANDOS ESC/POS ─────────────────────────────────────────
 const CMD_INIT: number[] = [ESC, 0x40]
 const CMD_LF: number[] = [LF]
-const CMD_CUT: number[] = [GS, 0x56, 0x42, 0x00]   // corte parcial
+const CMD_CUT: number[] = [GS, 0x56, 0x42, 0x00]
 
 const CMD_LEFT: number[] = [ESC, 0x61, 0x00]
 const CMD_CENTER: number[] = [ESC, 0x61, 0x01]
 const CMD_RIGHT: number[] = [ESC, 0x61, 0x02]
 
-const CMD_NORMAL: number[] = [GS, 0x21, 0x00]  // 1×1
-const CMD_DOUBLE_HEIGHT: number[] = [GS, 0x21, 0x01]  // 1×2 alto
+// Tamaño de fuente (GS !)
+const CMD_NORMAL: number[] = [GS, 0x21, 0x00]  // 1×1 Font A
+const CMD_DOUBLE_HEIGHT: number[] = [GS, 0x21, 0x01]  // 1×2
 const CMD_DOUBLE: number[] = [GS, 0x21, 0x11]  // 2×2
-const CMD_TRIPLE: number[] = [GS, 0x21, 0x22]  // 3×3 — placa y total
+const CMD_TRIPLE: number[] = [GS, 0x21, 0x22]  // 3×3
+
+// Selección de fuente (ESC M)
+// Font A: 12×24 puntos → 42 chars/línea en 80mm
+// Font B:  9×17 puntos → 56 chars/línea en 80mm  ← más pequeña y compacta
+const CMD_FONT_A: number[] = [ESC, 0x4d, 0x00]
+const CMD_FONT_B: number[] = [ESC, 0x4d, 0x01]
 
 const CMD_BOLD_ON: number[] = [ESC, 0x45, 0x01]
 const CMD_BOLD_OFF: number[] = [ESC, 0x45, 0x00]
 const CMD_DENSITY: number[] = [GS, 0x28, 0x45, 0x03, 0x00, 0x02, 0x06, 0x06]
 
 // ─────────────────────────────────────────────────────────────
-// HELPERS DE FORMATO
+// FORMATO DE FECHAS
+// toLocaleString('es-CO') emite U+202F y U+00A0 que CP858 no tiene
+// → trunca la hora. Formateamos manualmente.
 // ─────────────────────────────────────────────────────────────
-
-/**
- * Formatea fecha ISO → "02/06/2026, 07:38 p. m."
- *
- * Problema original: toLocaleString('es-CO') en el entorno V8 de Next.js
- * produce "02/06/2026, 07:38\u202fp.\u00a0m." con espacios de no-separación
- * (U+202F, U+00A0) que en CP858 no existen → la impresora los trunca o
- * los convierte en caracteres basura, cortando la hora.
- *
- * Solución: formatear manualmente con valores numéricos directos.
- */
 function fmtFecha(iso: string): string {
     const d = new Date(iso)
     const dd = String(d.getDate()).padStart(2, '0')
@@ -132,28 +110,30 @@ function fmtFecha(iso: string): string {
     const min = String(d.getMinutes()).padStart(2, '0')
     const ampm = h >= 12 ? 'p.m.' : 'a.m.'
     h = h % 12 || 12
+    // "02/06/2026 7:38 p.m." = 21 chars — cabe holgado en Font B
     return `${dd}/${mm}/${yyyy} ${h}:${min} ${ampm}`
-    // Resultado: "02/06/2026 7:38 p.m." — 20 chars, sin caracteres especiales
 }
 
-/**
- * Formatea pesos colombianos → "$15.000"
- *
- * NO usar Intl.NumberFormat con style:'currency' y currency:'COP' porque
- * en V8 de Node/Edge emite el signo $ como U+FF04 ($ fullwidth) que en
- * CP858 → byte 0xa0 → la impresora imprime 'á'.
- * Construimos el string manualmente con $ ASCII (0x24).
- */
+// Pesos sin Intl.NumberFormat (evita U+FF04 → 'á')
 function fmtPesos(n: number): string {
-    // Separador de miles con punto (estilo Colombia)
     const miles = Math.round(n).toLocaleString('es-CO').replace(/,/g, '.')
     return '$' + miles
 }
 
-// ─────────────────────────────────────────────────────────────
-// INTERFAZ PÚBLICA
-// ─────────────────────────────────────────────────────────────
+/**
+ * Extrae solo "Torre X Apto YYY" de un string tipo
+ * "T7 Apto 302 - JOSE ARISTIDES RISCANEVO"
+ * Patrón: todo hasta el primer " - " o hasta que empiece el nombre.
+ */
+function soloUbicacion(visita: string): string {
+    // Cortar en " - " si existe (separador entre ubicación y nombre)
+    const separador = visita.indexOf(' - ')
+    if (separador !== -1) return visita.slice(0, separador).trim()
+    // Si no hay separador, devolver como está (ya es solo ubicación)
+    return visita.trim()
+}
 
+// ─────────────────────────────────────────────────────────────
 export interface DatosRecibo {
     placa: string
     tipo_vehiculo: string
@@ -174,9 +154,6 @@ export interface DatosRecibo {
 }
 
 // ─────────────────────────────────────────────────────────────
-// GENERADOR PRINCIPAL
-// ─────────────────────────────────────────────────────────────
-
 export function generarBytesRecibo(d: DatosRecibo): Uint8Array {
     const bytes: number[] = []
     const push = (...b: number[][]) => b.forEach(a => bytes.push(...a))
@@ -189,8 +166,11 @@ export function generarBytesRecibo(d: DatosRecibo): Uint8Array {
     const email = d.email_contacto ?? 'cr.parquedelasflores@gmail.com'
     const ahora = new Date().toISOString()
 
-    // ── INICIO ───────────────────────────────────────────────────
-    push(CMD_INIT, CMD_DENSITY)
+    // Visita: solo torre/apto, sin nombre del propietario
+    const ubicacion = d.visita_a ? soloUbicacion(d.visita_a) : '-'
+
+    // ── INICIO (Font A) ──────────────────────────────────────────
+    push(CMD_INIT, CMD_DENSITY, CMD_FONT_A)
 
     // ── ENCABEZADO ───────────────────────────────────────────────
     push(CMD_CENTER, CMD_BOLD_ON, CMD_DOUBLE_HEIGHT)
@@ -209,13 +189,11 @@ export function generarBytesRecibo(d: DatosRecibo): Uint8Array {
 
     // ── NÚMERO DE RECIBO ─────────────────────────────────────────
     push(CMD_LEFT)
-    push(divider('-'))
-    // Número en doble altura, todo en una línea usando rowBytes
-    // para que quede alineado label izquierda / valor derecha
+    push(divider('-', COLS_A))
     push(CMD_BOLD_ON, CMD_DOUBLE_HEIGHT)
-    push(rowBytes('No. RECIBO', '#' + d.numero_recibo))
+    push(rowBytes('No. RECIBO', '#' + d.numero_recibo, COLS_A))
     push(CMD_NORMAL, CMD_BOLD_OFF)
-    push(divider('-'))
+    push(divider('-', COLS_A))
 
     // ── PLACA ─────────────────────────────────────────────────────
     push(CMD_CENTER)
@@ -223,24 +201,26 @@ export function generarBytesRecibo(d: DatosRecibo): Uint8Array {
     push(CMD_TRIPLE, CMD_BOLD_ON)
     push(txt(d.placa.toUpperCase() + '\n'))
     push(CMD_NORMAL, CMD_BOLD_OFF)
-    push(divider('-'))
+    push(divider('-', COLS_A))
 
-    // ── DATOS ────────────────────────────────────────────────────
-    push(CMD_LEFT)
-    // Tipo en una sola fila (rowBytes garantiza label + valor en la misma línea)
-    push(rowBytes('Tipo:', d.tipo_vehiculo))
-    push(rowBytes('Visita a:', d.visita_a || '-'))
-    push(rowBytes('Entrada:', fmtFecha(d.fecha_entrada)))
-    push(rowBytes('Salida:', fmtFecha(d.fecha_salida || ahora)))
+    // ── DATOS en Font B (más pequeña y compacta) ──────────────────
+    // ESC M 1 → Font B: 56 chars/línea, todo cabe sin partirse
+    push(CMD_FONT_B, CMD_LEFT)
+    push(rowBytes('Tipo:', d.tipo_vehiculo, COLS_B))
+    push(rowBytes('Visita a:', ubicacion, COLS_B))
+    push(rowBytes('Entrada:', fmtFecha(d.fecha_entrada), COLS_B))
+    push(rowBytes('Salida:', fmtFecha(d.fecha_salida || ahora), COLS_B))
 
     // ── VIGILANTES ───────────────────────────────────────────────
     if (d.vigilanteEntrada || d.vigilanteSalida) {
-        push(divider('.'))
-        if (d.vigilanteEntrada) push(rowBytes('Vig. entrada:', d.vigilanteEntrada))
-        if (d.vigilanteSalida) push(rowBytes('Vig. salida:', d.vigilanteSalida))
+        push(divider('-', COLS_B))
+        if (d.vigilanteEntrada) push(rowBytes('Vig. entrada:', d.vigilanteEntrada, COLS_B))
+        if (d.vigilanteSalida) push(rowBytes('Vig. salida:', d.vigilanteSalida, COLS_B))
     }
 
-    push(divider('='))
+    // Volver a Font A para el total
+    push(CMD_FONT_A)
+    push(divider('=', COLS_A))
 
     // ── TOTAL ────────────────────────────────────────────────────
     push(CMD_CENTER, CMD_BOLD_ON)
@@ -261,26 +241,27 @@ export function generarBytesRecibo(d: DatosRecibo): Uint8Array {
     // ── PAGO PENDIENTE ───────────────────────────────────────────
     if (d.estado_pago === 'pendiente') {
         push(CMD_LF)
-        push(divider('*'))
+        push(divider('*', COLS_A))
         push(CMD_CENTER, CMD_BOLD_ON)
         push(txt('*** PAGO PENDIENTE ***\n'))
         push(CMD_BOLD_OFF)
         if (d.motivo_pendiente) {
-            push(CMD_LEFT)
+            push(CMD_FONT_B, CMD_LEFT)
             push(txt(d.motivo_pendiente + '\n'))
+            push(CMD_FONT_A)
         }
-        push(divider('*'))
+        push(divider('*', COLS_A))
     }
 
     // ── PIE ──────────────────────────────────────────────────────
-    push(divider('-'))
+    push(divider('-', COLS_A))
     push(CMD_CENTER)
     push(txt('Gracias por su visita!\n'))
     push(txt('Conserve este recibo.\n'))
     push(CMD_LF)
-    push(CMD_BOLD_ON)
+    push(CMD_FONT_B, CMD_BOLD_ON)
     push(txt(fmtFecha(ahora) + '\n'))
-    push(CMD_BOLD_OFF)
+    push(CMD_BOLD_OFF, CMD_FONT_A)
 
     // ── AVANCE Y CORTE ───────────────────────────────────────────
     push([LF, LF, LF, LF])
