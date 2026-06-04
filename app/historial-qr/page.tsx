@@ -10,7 +10,12 @@ import {
 } from 'lucide-react'
 
 // ── Helpers ───────────────────────────────────────────────────
-function hoy() { return new Date().toISOString().split('T')[0] }
+function hoy() {
+    // Fecha en hora Colombia (UTC-5) para evitar que después de las 7 PM
+    // el "hoy" muestre el día siguiente en UTC
+    const ahora = new Date()
+    return new Date(ahora.getTime() - 5 * 60 * 60 * 1000).toISOString().split('T')[0]
+}
 
 function fmtHora(iso: string) {
     return new Date(iso).toLocaleTimeString('es-CO', {
@@ -21,7 +26,12 @@ function fmtHora(iso: string) {
 function fmtFechaLarga(fecha: string) {
     const d = new Date(fecha + 'T12:00:00')
     const hoyStr = hoy()
-    const ayerStr = (() => { const a = new Date(); a.setDate(a.getDate() - 1); return a.toISOString().split('T')[0] })()
+    const ayerStr = (() => {
+        const ahora = new Date()
+        const col = new Date(ahora.getTime() - 5 * 60 * 60 * 1000)
+        col.setUTCDate(col.getUTCDate() - 1)
+        return col.toISOString().split('T')[0]
+    })()
     if (fecha === hoyStr) return 'Hoy'
     if (fecha === ayerStr) return 'Ayer'
     return d.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })

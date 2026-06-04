@@ -49,7 +49,8 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
   const [vigilanteId, setVigilanteId] = useState('')
   const [tipoVehiculo, setTipoVehiculo] = useState<'carro' | 'moto'>('carro')
   const busquedaRef = useRef<HTMLInputElement>(null)
-  const supabase = createClient()
+  const supabaseRef = useRef(createClient())
+  const supabase = supabaseRef.current
 
   useEffect(() => {
     if (open) {

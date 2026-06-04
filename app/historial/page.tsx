@@ -4,6 +4,7 @@ import { useState, useEffect, useTransition, useRef, useCallback } from 'react'
 import { TopBar } from '@/components/top-bar'
 import { useReactToPrint } from 'react-to-print'
 import { getHistorial, getVigilantesHistorial, type FiltrosHistorial } from './actions'
+import { hoyCol, primerDiaMesCol } from '@/lib/utils'
 import { Sidebar } from '@/components/sidebar'
 import { ReciboPrint } from '@/components/recibo-print'
 import {
@@ -12,8 +13,8 @@ import {
 } from 'lucide-react'
 
 // ── Helpers ───────────────────────────────────────────────────
-function hoy() { return new Date().toISOString().split('T')[0] }
-function primerDiaMes() { const d = new Date(); d.setDate(1); return d.toISOString().split('T')[0] }
+function hoy() { return hoyCol() }
+function primerDiaMes() { return primerDiaMesCol() }
 function fmt(iso: string) {
     return new Date(iso).toLocaleString('es-CO', {
         day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit'

@@ -440,6 +440,7 @@ export default function VisitantesPage() {
     return () => clearInterval(t)
   }, [])
 
+  // Init: sesión + config + vigilantes + rol — solo una vez
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (!session) return
@@ -452,7 +453,10 @@ export default function VisitantesPage() {
       setVigilantes(vigs)
       setEsAdmin(rol === 'admin')
     })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Fetch de visitantes activos + realtime — usa un nombre de canal único por montaje
+  useEffect(() => {
     const fetchV = async () => {
       const { data } = await supabase
         .from('registros').select('*')
@@ -462,11 +466,11 @@ export default function VisitantesPage() {
     }
     fetchV()
 
-    const ch = supabase.channel('visitantes_rt')
+    const ch = supabase.channel(`visitantes_rt_${refreshKey}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'registros' }, fetchV)
       .subscribe()
     return () => { supabase.removeChannel(ch) }
-  }, [refreshKey])
+  }, [refreshKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const calcularCobro = (entrada: string, tipo: string) => {
     const mins = Math.floor((Date.now() - new Date(entrada).getTime()) / 60000)
@@ -520,8 +524,9 @@ export default function VisitantesPage() {
 
       // Mostrar panel de recibo (en móvil ir a detalle)
       setVistaMovil('detalle')
-    } catch {
-      alert('Error al procesar la salida.')
+    } catch (e: any) {
+      setErrorAccion(e?.message || 'Error al procesar la salida. Intenta de nuevo.')
+      setModalSalida(false)
     }
   }
 
@@ -660,6 +665,7 @@ export default function VisitantesPage() {
                         total={totalFinalizado}
                         vigilanteEntrada={vigEntradaNombre}
                         vigilanteSalida={vigSalidaNombre}
+                        infoCondominio={config}
                       />
                     </div>
                   </div>

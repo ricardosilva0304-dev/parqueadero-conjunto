@@ -48,10 +48,14 @@ export async function getHistorialQR(filtros: FiltrosHistorialQR): Promise<{
         .from('perfiles').select('rol').eq('id', user.id).single()
     if (perfil?.rol !== 'admin') redirect('/')
 
-    const fecha = filtros.fecha || new Date().toISOString().split('T')[0]
-    const desde = `${fecha}T00:00:00.000Z`
-    // Extender hasta para cubrir zona horaria colombia (UTC-5)
-    const hasta = `${fecha}T23:59:59.999Z`
+    // Fecha en hora Colombia (UTC-5)
+    const ahora = new Date()
+    const fechaColombiaHoy = new Date(ahora.getTime() - 5 * 60 * 60 * 1000)
+        .toISOString().split('T')[0]
+    const fecha = filtros.fecha || fechaColombiaHoy
+    const desde = `${fecha}T00:00:00-05:00`
+    // Fin del día en hora Colombia (UTC-5)
+    const hasta = `${fecha}T23:59:59-05:00`
 
     let query = supabase
         .from('accesos_qr')

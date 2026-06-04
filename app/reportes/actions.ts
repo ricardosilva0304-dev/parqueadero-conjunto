@@ -45,8 +45,8 @@ export async function getReporteData(filtros: FiltrosReporte): Promise<{
         .from('registros')
         .select('*', { count: 'exact' })
         .eq('estado_registro', 'finalizado')
-        .gte('fecha_salida', `${filtros.desde}T00:00:00`)
-        .lte('fecha_salida', `${filtros.hasta}T23:59:59`)
+        .gte('fecha_salida', `${filtros.desde}T00:00:00-05:00`)
+        .lte('fecha_salida', `${filtros.hasta}T23:59:59-05:00`)
         .order('fecha_salida', { ascending: false })
         .limit(REPORTE_MAX_REGISTROS)
 

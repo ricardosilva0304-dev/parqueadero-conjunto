@@ -16,7 +16,7 @@ const NAV = [
   { href: '/residentes', label: 'Propietarios', icon: Users },
   { href: '/vehiculos', label: 'Vehículos', icon: ParkingSquare },
   { href: '/acceso-qr', label: 'Acceso QR', icon: QrCode },
-  { href: '/historial-qr', label: 'Historial QR', icon: QrCode },
+  { href: '/historial-qr', label: 'Historial QR', icon: History },
   { href: '/historial', label: 'Historial', icon: History },
   { href: '/reportes', label: 'Reportes', icon: BarChart3 },
 ]

@@ -60,12 +60,19 @@ async function registrarFallido(ip: string) {
     p_ip: ip,
     p_ahora: ahora,
     p_ventana_inicio: ventanaInicio,
-  }).then(({ error }) => {
+  }).then(async ({ error }) => {
     if (error) {
-      // Fallback si la RPC no existe: upsert simple (menos preciso pero funcional)
+      // Fallback si la RPC no existe: leer count actual e incrementar
+      const { data: actual } = await supabase
+        .from('login_intentos')
+        .select('count, updated_at')
+        .eq('ip', ip)
+        .maybeSingle()
+      const dentroDeVentana = actual && (Date.now() - new Date(actual.updated_at).getTime() < VENTANA_MS)
+      const nuevoCount = dentroDeVentana ? (actual.count + 1) : 1
       return supabase
         .from('login_intentos')
-        .upsert({ ip, count: 1, updated_at: ahora }, { onConflict: 'ip' })
+        .upsert({ ip, count: nuevoCount, updated_at: ahora }, { onConflict: 'ip' })
     }
   })
 }

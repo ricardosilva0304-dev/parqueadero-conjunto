@@ -46,8 +46,8 @@ export async function getHistorial(filtros: FiltrosHistorial): Promise<{
     // ✅ FIX: filtro de fecha sobre fecha_salida (no fecha_entrada) para que
     // los registros aparezcan en el día en que realmente cerraron, evitando
     // discrepancias en cierres de caja cuando un vehículo entra y sale en días distintos.
-    if (filtros.desde) query = query.gte('fecha_salida', `${filtros.desde}T00:00:00`)
-    if (filtros.hasta) query = query.lte('fecha_salida', `${filtros.hasta}T23:59:59`)
+    if (filtros.desde) query = query.gte('fecha_salida', `${filtros.desde}T00:00:00-05:00`)
+    if (filtros.hasta) query = query.lte('fecha_salida', `${filtros.hasta}T23:59:59-05:00`)
     if (filtros.placa?.trim()) query = query.ilike('placa', `%${filtros.placa.trim()}%`)
     if (filtros.tipo_vehiculo && filtros.tipo_vehiculo !== 'todos') query = query.eq('tipo_vehiculo', filtros.tipo_vehiculo)
     if (filtros.estado_pago && filtros.estado_pago !== 'todos') query = query.eq('estado_pago', filtros.estado_pago)

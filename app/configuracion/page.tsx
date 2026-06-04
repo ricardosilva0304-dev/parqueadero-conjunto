@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef, useCallback } from 'react'
 import { TopBar } from '@/components/top-bar'
 import { createClient } from '@/lib/supabase/client'
 import { guardarTarifas, crearVigilante, editarVigilante, eliminarVigilante } from './actions'
@@ -26,9 +26,10 @@ export default function ConfiguracionPage() {
     const [error, setError] = useState('')
     const [loadingCrear, setLoadingCrear] = useState(false)
     const [errorCrear, setErrorCrear] = useState('')
-    const supabase = createClient()
+    const supabaseRef = useRef(createClient())
+    const supabase = supabaseRef.current
 
-    const cargarDatos = async () => {
+    const cargarDatos = useCallback(async () => {
         const [{ data: cfg }, { data: vigs }] = await Promise.all([
             supabase.from('configuracion').select('*').single(),
             // ← Cambio clave: ahora lee de la tabla 'vigilantes'
@@ -36,7 +37,7 @@ export default function ConfiguracionPage() {
         ])
         if (cfg) setConfig(cfg)
         if (vigs) setVigilantes(vigs)
-    }
+    }, [supabase])
 
     useEffect(() => {
         cargarDatos()
@@ -55,7 +56,7 @@ export default function ConfiguracionPage() {
             supabase.removeChannel(chVigs)
             supabase.removeChannel(chCfg)
         }
-    }, [])
+    }, [cargarDatos, supabase])
 
     // Editar vigilante
     const handleEditar = async (e: React.FormEvent<HTMLFormElement>) => {

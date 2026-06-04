@@ -7,12 +7,17 @@ import { useRouter } from 'next/navigation'
 import { Sidebar } from '@/components/sidebar'
 import { Car, CheckCircle2, XCircle, Users, TrendingUp, ShieldCheck } from 'lucide-react'
 import ParkingGrid from '@/components/parking-grid'
+import { hoyCol } from '@/lib/utils'
 
 function hoyRango() {
-  const hoy = new Date()
-  const inicio = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate(), 0, 0, 0).toISOString()
-  const fin = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate(), 23, 59, 59).toISOString()
-  return { inicio, fin }
+  // Colombia es UTC-5 fijo (sin horario de verano).
+  // Con el offset en la cadena ISO, Supabase/Postgres interpreta correctamente
+  // el rango 00:00–23:59 en hora colombiana.
+  const hoy = hoyCol()
+  return {
+    inicio: `${hoy}T00:00:00-05:00`,
+    fin: `${hoy}T23:59:59-05:00`,
+  }
 }
 
 function formatPesos(n: number) {

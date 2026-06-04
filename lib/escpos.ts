@@ -100,14 +100,18 @@ const CMD_DENSITY: number[] = [GS, 0x28, 0x45, 0x03, 0x00, 0x02, 0x06, 0x06]
 // FORMATO DE FECHAS
 // toLocaleString('es-CO') emite U+202F y U+00A0 que CP858 no tiene
 // → trunca la hora. Formateamos manualmente.
+// Colombia es UTC-5 fijo; usamos UTC methods para evitar depender
+// de la zona horaria del proceso Node/Vercel (que corre en UTC).
 // ─────────────────────────────────────────────────────────────
+const COL_OFFSET_MS = -5 * 60 * 60 * 1000
+
 function fmtFecha(iso: string): string {
-    const d = new Date(iso)
-    const dd = String(d.getDate()).padStart(2, '0')
-    const mm = String(d.getMonth() + 1).padStart(2, '0')
-    const yyyy = d.getFullYear()
-    let h = d.getHours()
-    const min = String(d.getMinutes()).padStart(2, '0')
+    const d = new Date(new Date(iso).getTime() - COL_OFFSET_MS)
+    const dd = String(d.getUTCDate()).padStart(2, '0')
+    const mm = String(d.getUTCMonth() + 1).padStart(2, '0')
+    const yyyy = d.getUTCFullYear()
+    let h = d.getUTCHours()
+    const min = String(d.getUTCMinutes()).padStart(2, '0')
     const ampm = h >= 12 ? 'p.m.' : 'a.m.'
     h = h % 12 || 12
     // "02/06/2026 7:38 p.m." = 21 chars — cabe holgado en Font B
@@ -164,7 +168,8 @@ export function generarBytesRecibo(d: DatosRecibo): Uint8Array {
     const nit = d.nit ?? '832.011.421-3'
     const dir = d.direccion ?? 'Diagonal 9 # 4B-90 Soacha'
     const email = d.email_contacto ?? 'cr.parquedelasflores@gmail.com'
-    const ahora = new Date().toISOString()
+    // Timestamp en hora Colombia para el pie del recibo
+    const ahoraCol = new Date(Date.now() - COL_OFFSET_MS).toISOString()
 
     // Visita: solo torre/apto, sin nombre del propietario
     const ubicacion = d.visita_a ? soloUbicacion(d.visita_a) : '-'
@@ -209,7 +214,7 @@ export function generarBytesRecibo(d: DatosRecibo): Uint8Array {
     push(rowBytes('Tipo:', d.tipo_vehiculo, COLS_B))
     push(rowBytes('Visita a:', ubicacion, COLS_B))
     push(rowBytes('Entrada:', fmtFecha(d.fecha_entrada), COLS_B))
-    push(rowBytes('Salida:', fmtFecha(d.fecha_salida || ahora), COLS_B))
+    push(rowBytes('Salida:', fmtFecha(d.fecha_salida || ahoraCol), COLS_B))
 
     // ── VIGILANTES ───────────────────────────────────────────────
     if (d.vigilanteEntrada || d.vigilanteSalida) {
@@ -260,7 +265,7 @@ export function generarBytesRecibo(d: DatosRecibo): Uint8Array {
     push(txt('Conserve este recibo.\n'))
     push(CMD_LF)
     push(CMD_FONT_B, CMD_BOLD_ON)
-    push(txt(fmtFecha(ahora) + '\n'))
+    push(txt(fmtFecha(ahoraCol) + '\n'))
     push(CMD_BOLD_OFF, CMD_FONT_A)
 
     // ── AVANCE Y CORTE ───────────────────────────────────────────

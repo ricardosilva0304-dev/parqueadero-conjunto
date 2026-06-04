@@ -104,7 +104,8 @@ export default function AccesoQRPage() {
     const [cargando, setCargando] = useState(true)
     const [tab, setTab] = useState<Tab>('escanear')
     const router = useRouter()
-    const supabase = createClient()
+    const supabaseRef = useRef(createClient())
+    const supabase = supabaseRef.current
 
     useEffect(() => {
         supabase.auth.getSession().then(async ({ data: { session } }) => {
@@ -201,6 +202,7 @@ function PanelEscaneo({ perfil }: { perfil: any }) {
     const [vigilantes, setVigilantes] = useState<{ id: string; nombre: string }[]>([])
     const [pendienteCobro, setPendienteCobro] = useState<{ tipoAcceso: 'salida'; snap: any } | null>(null)
     const [config, setConfig] = useState<{ tarifa_carro: number; tarifa_moto: number } | null>(null)
+    const [errorAcceso, setErrorAcceso] = useState('')
     const videoRef = useRef<HTMLVideoElement>(null)
     const streamRef = useRef<MediaStream | null>(null)
     const scanIntervalRef = useRef<NodeJS.Timeout | null>(null)
@@ -225,6 +227,7 @@ function PanelEscaneo({ perfil }: { perfil: any }) {
         setResultado(null)
         setAccionHecha(null)
         setPlacaSelec('')
+        setErrorAcceso('')
         try {
             const stream = await navigator.mediaDevices.getUserMedia({
                 video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }
@@ -316,7 +319,7 @@ function PanelEscaneo({ perfil }: { perfil: any }) {
             setPendienteCobro(null)
             setAccionHecha(tipoAcceso)
         } catch (err: any) {
-            alert(err.message || 'Error al registrar acceso')
+            setErrorAcceso(err.message || 'Error al registrar acceso')
         }
         setProcesando(false)
     }
@@ -325,6 +328,13 @@ function PanelEscaneo({ perfil }: { perfil: any }) {
 
     return (
         <>
+            {errorAcceso && (
+                <div className="flex items-center gap-3 px-4 py-3 mb-4 bg-red-50 border border-red-100 rounded-xl">
+                    <AlertCircle size={15} className="text-red-400 shrink-0" />
+                    <p className="text-sm text-red-600 flex-1">{errorAcceso}</p>
+                    <button onClick={() => setErrorAcceso('')} className="text-red-300 hover:text-red-500"><X size={14} /></button>
+                </div>
+            )}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
 
                 {/* En móvil: si hay resultado, mostrarlo primero */}
@@ -871,21 +881,22 @@ function PanelAdminQR() {
     const [eliminando, setEliminando] = useState<string | null>(null)
     const [confirmElim, setConfirmElim] = useState<string | null>(null)
 
-    const cargar = async () => {
+    const cargar = useCallback(async () => {
         setCargando(true)
         try { setQrs(await getCodigosQR()) } catch { }
         setCargando(false)
-    }
+    }, [])
 
-    useEffect(() => { cargar() }, [])
+    useEffect(() => { cargar() }, [cargar])
 
-    const supabase = createClient()
+    const supabaseRef = useRef(createClient())
     useEffect(() => {
+        const supabase = supabaseRef.current
         const ch = supabase.channel('admin_qr_rt')
             .on('postgres_changes', { event: '*', schema: 'public', table: 'codigos_qr' }, cargar)
             .subscribe()
         return () => { supabase.removeChannel(ch) }
-    }, [])
+    }, [cargar])
 
     const handleToggle = async (id: string, activo: boolean) => {
         setToggling(id)
@@ -1620,7 +1631,7 @@ function FormNuevoQRVisitante({ onBack }: { onBack: () => void }) {
 function PanelHistorial({ isAdmin }: { isAdmin: boolean }) {
     const [accesos, setAccesos] = useState<any[]>([])
     const [cargando, setCargando] = useState(true)
-    const supabase = createClient()
+    const supabaseRef = useRef(createClient())
 
     const fetchAccesos = useCallback(async () => {
         try {
@@ -1632,6 +1643,7 @@ function PanelHistorial({ isAdmin }: { isAdmin: boolean }) {
 
     useEffect(() => {
         fetchAccesos()
+        const supabase = supabaseRef.current
         const ch = supabase.channel('historial_qr_rt')
             .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'accesos_qr' }, fetchAccesos)
             .subscribe()
