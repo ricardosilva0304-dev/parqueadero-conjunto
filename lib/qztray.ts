@@ -177,10 +177,15 @@ export async function imprimirEscPos(
         duplex: false,
     })
 
+    // Convertir Uint8Array → base64 para envío binario correcto.
+    // format: 'command' con array de números imprime los números como texto.
+    // format: 'base64' envía los bytes ESC/POS reales a la impresora.
+    // Usar reduce en lugar de spread para evitar stack overflow en recibos largos.
+    const base64 = btoa(bytes.reduce((acc, b) => acc + String.fromCharCode(b), ''))
     const data = [{
         type: 'raw',
-        format: 'command',
-        data: Array.from(bytes),
+        format: 'base64',
+        data: base64,
     }]
 
     await qz.print(config, data)
