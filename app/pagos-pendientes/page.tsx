@@ -6,12 +6,10 @@ import { getPagosPendientes, marcarComoPagado } from './actions'
 import { Sidebar } from '@/components/sidebar'
 import { AlertCircle, CheckCircle2, Clock, Car, TrendingUp, RefreshCw } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { fmtCol } from '@/lib/utils'
 
 function formatFecha(iso: string) {
-    return new Date(iso).toLocaleString('es-CO', {
-        day: '2-digit', month: 'short', year: '2-digit',
-        hour: '2-digit', minute: '2-digit'
-    })
+    return fmtCol(iso, { day: '2-digit', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' })
 }
 function formatPesos(n: number) {
     return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n)

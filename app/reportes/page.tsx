@@ -3,7 +3,7 @@
 import { useState, useTransition, useEffect } from 'react'
 import { TopBar } from '@/components/top-bar'
 import { getReporteData, getVigilantes, eliminarRegistro, type FiltrosReporte } from './actions'
-import { hoyCol } from '@/lib/utils'
+import { hoyCol, fmtCol } from '@/lib/utils'
 import { Sidebar } from '@/components/sidebar'
 import {
     BarChart3, TrendingUp, Search, Download, Clock,
@@ -32,10 +32,7 @@ function formatPesos(n: number) {
     return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n)
 }
 function formatFecha(iso: string) {
-    return new Date(iso).toLocaleString('es-CO', {
-        day: '2-digit', month: '2-digit', year: '2-digit',
-        hour: '2-digit', minute: '2-digit'
-    })
+    return fmtCol(iso, { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })
 }
 function duracion(entrada: string, salida: string | null) {
     const mins = Math.floor(((salida ? new Date(salida) : new Date()).getTime() - new Date(entrada).getTime()) / 60000)

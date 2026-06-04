@@ -6,21 +6,37 @@ import { Car, Menu } from 'lucide-react'
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 
+// Colombia es UTC-5 fijo. Calculamos la hora manualmente para no depender
+// de la zona horaria del navegador (que puede estar en cualquier ciudad).
+const COL_OFFSET_MS = -5 * 60 * 60 * 1000
+
+function getNowColombia(): Date {
+    return new Date(Date.now() + COL_OFFSET_MS)
+}
+
 export function TopBar({ titulo }: { titulo: string }) {
     const [ahora, setAhora] = useState<Date | null>(null)
 
     useEffect(() => {
-        setAhora(new Date())
-        const t = setInterval(() => setAhora(new Date()), 1000)
+        setAhora(getNowColombia())
+        const t = setInterval(() => setAhora(getNowColombia()), 1000)
         return () => clearInterval(t)
     }, [])
 
+    // Usamos métodos UTC porque el Date ya fue desplazado al offset de Colombia
     const hora = ahora
-        ? ahora.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })
+        ? (() => {
+            let h = ahora.getUTCHours()
+            const min = String(ahora.getUTCMinutes()).padStart(2, '0')
+            const sec = String(ahora.getUTCSeconds()).padStart(2, '0')
+            const ampm = h >= 12 ? 'p. m.' : 'a. m.'
+            h = h % 12 || 12
+            return `${h}:${min}:${sec} ${ampm}`
+        })()
         : '--:--:-- --'
 
     const fecha = ahora
-        ? `${DIAS[ahora.getDay()]}, ${ahora.getDate()} ${MESES[ahora.getMonth()]}. ${ahora.getFullYear()}`
+        ? `${DIAS[ahora.getUTCDay()]}, ${ahora.getUTCDate()} ${MESES[ahora.getUTCMonth()]}. ${ahora.getUTCFullYear()}`
         : ''
 
     const abrirSidebar = () => window.dispatchEvent(new CustomEvent('sidebar:open'))

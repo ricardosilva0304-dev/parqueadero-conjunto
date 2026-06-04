@@ -6,12 +6,10 @@
 // Letra más grande para que sea legible en el fallback también.
 // ─────────────────────────────────────────────────────────────
 import React from 'react'
+import { fmtCol } from '@/lib/utils'
 
 function fmt(iso: string) {
-  return new Date(iso).toLocaleString('es-CO', {
-    day: '2-digit', month: '2-digit', year: 'numeric',
-    hour: '2-digit', minute: '2-digit', hour12: true
-  })
+  return fmtCol(iso, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true })
 }
 function fmtPesos(n: number) {
   return new Intl.NumberFormat('es-CO', {

@@ -7,6 +7,7 @@ import { guardarTarifas, crearVigilante, editarVigilante, eliminarVigilante } fr
 import { Sidebar } from '@/components/sidebar'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Clock, ShieldCheck, UserPlus, Car, Pencil, Trash2, AlertTriangle } from 'lucide-react'
+import { fmtFechaCol } from '@/lib/utils'
 
 const inputClass = `w-full px-3 py-3 text-sm rounded-lg border border-gray-200
   focus:outline-none focus:border-gray-400 bg-white text-gray-900 transition-colors`
@@ -187,7 +188,7 @@ export default function ConfiguracionPage() {
                                             <p className="text-xs text-gray-400 font-mono">{v.cedula}</p>
                                         </div>
                                         <p className="text-xs text-gray-300 hidden sm:block shrink-0">
-                                            {new Date(v.created_at).toLocaleDateString('es-CO')}
+                                            {fmtFechaCol(v.created_at)}
                                         </p>
                                         <div className="flex items-center gap-1 shrink-0">
                                             <button onClick={() => { setEditando(v); setError('') }}

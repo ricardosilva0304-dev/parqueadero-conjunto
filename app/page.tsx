@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation'
 import { Sidebar } from '@/components/sidebar'
 import { Car, CheckCircle2, XCircle, Users, TrendingUp, ShieldCheck } from 'lucide-react'
 import ParkingGrid from '@/components/parking-grid'
-import { hoyCol } from '@/lib/utils'
+import { hoyCol, fmtFechaTextoCol } from '@/lib/utils'
 
 function hoyRango() {
   // Colombia es UTC-5 fijo (sin horario de verano).
@@ -25,7 +25,8 @@ function formatPesos(n: number) {
 }
 
 function formatFechaHoy() {
-  return new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' })
+  // fmtFechaTextoCol usa hoyCol() internamente para obtener la fecha actual en Colombia
+  return fmtFechaTextoCol(hoyCol(), { weekday: 'long', day: 'numeric', month: 'long' })
 }
 
 export default function DashboardPage() {

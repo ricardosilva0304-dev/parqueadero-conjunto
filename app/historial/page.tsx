@@ -4,7 +4,7 @@ import { useState, useEffect, useTransition, useRef, useCallback } from 'react'
 import { TopBar } from '@/components/top-bar'
 import { useReactToPrint } from 'react-to-print'
 import { getHistorial, getVigilantesHistorial, type FiltrosHistorial } from './actions'
-import { hoyCol, primerDiaMesCol } from '@/lib/utils'
+import { hoyCol, primerDiaMesCol, fmtCol, fmtFechaTextoCol } from '@/lib/utils'
 import { Sidebar } from '@/components/sidebar'
 import { ReciboPrint } from '@/components/recibo-print'
 import {
@@ -12,13 +12,16 @@ import {
     AlertCircle, SlidersHorizontal, X, Download, ChevronDown, ChevronUp, Calendar
 } from 'lucide-react'
 
+// Colombia es UTC-5 fijo. Todos los helpers de fecha usan
+// timeZone: 'America/Bogota' para ser correctos sin importar
+// la zona del navegador del usuario.
+const COL_OFFSET_MS = -5 * 60 * 60 * 1000
+
 // ── Helpers ───────────────────────────────────────────────────
 function hoy() { return hoyCol() }
 function primerDiaMes() { return primerDiaMesCol() }
 function fmt(iso: string) {
-    return new Date(iso).toLocaleString('es-CO', {
-        day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit'
-    })
+    return fmtCol(iso, { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })
 }
 function fmtPesos(n: number) {
     return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n)
@@ -29,16 +32,18 @@ function duracion(entrada: string, salida: string) {
     return `${Math.floor(mins / 60)}h ${mins % 60 > 0 ? `${mins % 60}m` : ''}`.trim()
 }
 function fmtDiaGrupo(fechaISO: string): string {
-    const fecha = new Date(fechaISO + 'T00:00:00')
-    const hoyDate = new Date(); hoyDate.setHours(0, 0, 0, 0)
-    const ayerDate = new Date(hoyDate); ayerDate.setDate(ayerDate.getDate() - 1)
-    if (fecha.getTime() === hoyDate.getTime()) return 'Hoy'
-    if (fecha.getTime() === ayerDate.getTime()) return 'Ayer'
-    return fecha.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' })
+    // Comparamos en hora Colombia para que "Hoy" sea correcto en Colombia
+    const hoyCol = new Date(Date.now() + COL_OFFSET_MS).toISOString().split('T')[0]
+    const ayerD = new Date(Date.now() + COL_OFFSET_MS - 86400000)
+    const ayerCol = ayerD.toISOString().split('T')[0]
+    if (fechaISO === hoyCol) return 'Hoy'
+    if (fechaISO === ayerCol) return 'Ayer'
+    return fmtFechaTextoCol(fechaISO, { weekday: 'long', day: 'numeric', month: 'long' })
 }
 function fechaLocal(iso: string) {
-    const d = new Date(iso)
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    // Convierte un ISO UTC a YYYY-MM-DD en hora Colombia
+    const d = new Date(new Date(iso).getTime() + COL_OFFSET_MS)
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`
 }
 
 const inputCls = `w-full px-3 py-2.5 text-sm rounded-lg border border-gray-200

@@ -18,20 +18,20 @@ import {
 } from './actions'
 import type { ResultadoScanQR } from './actions'
 import QRCode from 'qrcode'
+import { fmtCol } from '@/lib/utils'
 
 // ─── Tipos ────────────────────────────────────────────────────
 type Tab = 'escanear' | 'admin' | 'historial'
 type PanelAdmin = 'lista' | 'nuevo-propietario' | 'nuevo-visitante'
 
 // ─── Helpers ─────────────────────────────────────────────────
+// timeZone: 'America/Bogota' forzado para que la hora sea siempre
+// la de Colombia sin importar la zona del navegador o del servidor.
 function fmt(iso: string) {
-    return new Date(iso).toLocaleString('es-CO', {
-        day: '2-digit', month: 'short', year: 'numeric',
-        hour: '2-digit', minute: '2-digit'
-    })
+    return fmtCol(iso, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 function fmtCorto(iso: string) {
-    return new Date(iso).toLocaleString('es-CO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+    return fmtCol(iso, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
 }
 
 // ─── Componente QR Image ──────────────────────────────────────
@@ -704,7 +704,7 @@ function ResultadoOK({ resultado, accionHecha, placaSelec, onPlacaChange, onRegi
                         ? `Propietario: ${resultado.apartamento?.titular_nombre}`
                         : `Visitante: ${resultado.qr.visitante_nombre}`}
                 </p>
-                <p className="text-[10px] text-gray-400">{new Date().toLocaleString('es-CO')}</p>
+                <p className="text-[10px] text-gray-400">{fmtCol(new Date().toISOString())}</p>
                 <p className="text-[10px] text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full">
                     ✓ Registro sincronizado en sección Visitantes
                 </p>

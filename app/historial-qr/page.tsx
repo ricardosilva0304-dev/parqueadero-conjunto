@@ -8,33 +8,28 @@ import {
     QrCode, Car, Bike, LogIn, LogOut, Clock,
     ChevronLeft, ChevronRight, Search, X, Filter, CalendarDays, User, Building2
 } from 'lucide-react'
+import { hoyCol, fmtHoraCol, fmtFechaTextoCol } from '@/lib/utils'
+
+// Colombia es UTC-5 fijo. Todos los cálculos de fecha se hacen
+// desplazando manualmente para no depender de la zona del navegador.
+const COL_OFFSET_MS = -5 * 60 * 60 * 1000
 
 // ── Helpers ───────────────────────────────────────────────────
 function hoy() {
-    // Fecha en hora Colombia (UTC-5) para evitar que después de las 7 PM
-    // el "hoy" muestre el día siguiente en UTC
-    const ahora = new Date()
-    return new Date(ahora.getTime() - 5 * 60 * 60 * 1000).toISOString().split('T')[0]
+    return hoyCol()
 }
 
 function fmtHora(iso: string) {
-    return new Date(iso).toLocaleTimeString('es-CO', {
-        hour: '2-digit', minute: '2-digit', hour12: true
-    })
+    return fmtHoraCol(iso)
 }
 
 function fmtFechaLarga(fecha: string) {
-    const d = new Date(fecha + 'T12:00:00')
-    const hoyStr = hoy()
-    const ayerStr = (() => {
-        const ahora = new Date()
-        const col = new Date(ahora.getTime() - 5 * 60 * 60 * 1000)
-        col.setUTCDate(col.getUTCDate() - 1)
-        return col.toISOString().split('T')[0]
-    })()
+    const hoyStr = hoyCol()
+    const ayerD = new Date(Date.now() + COL_OFFSET_MS - 86400000)
+    const ayerStr = ayerD.toISOString().split('T')[0]
     if (fecha === hoyStr) return 'Hoy'
     if (fecha === ayerStr) return 'Ayer'
-    return d.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+    return fmtFechaTextoCol(fecha, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 }
 
 function sumarDia(fecha: string, dias: number) {
