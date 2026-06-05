@@ -257,6 +257,7 @@ export default function HistorialQRPage() {
     const [placa, setPlaca] = useState('')
     const [vehiculos, setVehiculos] = useState<VehiculoEnTabla[]>([])
     const [cargado, setCargado] = useState(false)
+    const [errorAcceso, setErrorAcceso] = useState<'no_auth' | 'no_admin' | null>(null)
     const [isPending, startTransition] = useTransition()
 
     const cargar = useCallback((f?: string, tv?: string, p?: string) => {
@@ -265,6 +266,11 @@ export default function HistorialQRPage() {
         const _p = p ?? placa
         startTransition(async () => {
             const res = await getHistorialQR({ fecha: _fecha, tipo_vehiculo: _tv, placa: _p })
+            if (res.error) {
+                setErrorAcceso(res.error)
+                setCargado(true)
+                return
+            }
             setVehiculos(res.vehiculos)
             setCargado(true)
         })
@@ -409,6 +415,16 @@ export default function HistorialQRPage() {
                     )}
 
                     {/* ── Tabla (desktop) / Cards (móvil) ──────────── */}
+                    {cargado && errorAcceso && (
+                        <div className="bg-white rounded-2xl border border-gray-100 flex flex-col items-center justify-center py-16 px-4">
+                            <QrCode size={44} strokeWidth={1} className="text-gray-200 mb-3" />
+                            <p className="text-sm font-semibold text-gray-500">
+                                {errorAcceso === 'no_admin'
+                                    ? 'Solo la administradora puede ver el historial QR'
+                                    : 'Tu sesión expiró. Por favor vuelve a iniciar sesión.'}
+                            </p>
+                        </div>
+                    )}
                     {isPending && (
                         <div className="bg-white rounded-2xl border border-gray-100 flex items-center justify-center py-16">
                             <div className="flex flex-col items-center gap-3">
@@ -418,7 +434,7 @@ export default function HistorialQRPage() {
                         </div>
                     )}
 
-                    {!isPending && cargado && vehiculos.length === 0 && (
+                    {!isPending && cargado && !errorAcceso && vehiculos.length === 0 && (
                         <div className="bg-white rounded-2xl border border-gray-100 flex flex-col items-center justify-center py-16 px-4">
                             <QrCode size={44} strokeWidth={1} className="text-gray-200 mb-3" />
                             <p className="text-sm font-semibold text-gray-400">Sin movimientos este día</p>

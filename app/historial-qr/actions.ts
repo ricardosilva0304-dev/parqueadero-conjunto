@@ -1,7 +1,6 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
-import { redirect } from 'next/navigation'
 
 export type FiltrosHistorialQR = {
     fecha?: string          // YYYY-MM-DD — por defecto hoy
@@ -38,15 +37,16 @@ export type VehiculoEnTabla = {
 export async function getHistorialQR(filtros: FiltrosHistorialQR): Promise<{
     fecha: string
     vehiculos: VehiculoEnTabla[]
+    error?: 'no_auth' | 'no_admin'
 }> {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
-    if (!user) redirect('/login')
+    if (!user) return { fecha: '', vehiculos: [], error: 'no_auth' }
 
     // Verificar rol admin
     const { data: perfil } = await supabase
         .from('perfiles').select('rol').eq('id', user.id).single()
-    if (perfil?.rol !== 'admin') redirect('/')
+    if (perfil?.rol !== 'admin') return { fecha: '', vehiculos: [], error: 'no_admin' }
 
     // Fecha en hora Colombia (UTC-5)
     const ahora = new Date()
