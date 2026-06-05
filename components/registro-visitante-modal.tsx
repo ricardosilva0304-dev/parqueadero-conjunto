@@ -18,20 +18,37 @@ function parsearApto(texto: string): { torre: string; numero: string } | null {
   return null
 }
 
-// ✅ FIX: Validación de formato de placa colombiana.
-// Formatos aceptados (sin guion):
-//   ABC123  — particular (3 letras + 3 dígitos)
-//   AB12C   — moto antigua (2 letras + 2 dígitos + 1 letra)
-//   ABCD12  — moto nueva (4 letras + 2 dígitos)
-// El campo es opcional: vacío es válido (visitante a pie o sin placa conocida).
+// Validación de placas colombianas
+// Formatos aceptados:
+//   ABC123  o ABC-123  (carro)
+//   ABC12A  o ABC-12A  (moto)
+// El campo es opcional.
+
 function validarPlaca(placa: string): { valida: boolean; mensaje: string } {
-  const p = placa.trim().toUpperCase().replace(/-/g, '')
-  if (p === '') return { valida: true, mensaje: '' }
-  if (/^[A-Z]{3}\d{3}$/.test(p)) return { valida: true, mensaje: '' }
-  if (/^[A-Z]{2}\d{2}[A-Z]$/.test(p)) return { valida: true, mensaje: '' }
-  if (/^[A-Z]{4}\d{2}$/.test(p)) return { valida: true, mensaje: '' }
-  if (p.length < 5) return { valida: false, mensaje: 'Placa muy corta' }
-  return { valida: false, mensaje: 'Formato inválido. Ej: ABC-123 o AB-12C' }
+  const p = placa.trim().toUpperCase().replace(/-/g, '');
+
+  if (p === '') {
+    return { valida: true, mensaje: '' };
+  }
+
+  // Carro: 3 letras + 3 números
+  if (/^[A-Z]{3}\d{3}$/.test(p)) {
+    return { valida: true, mensaje: '' };
+  }
+
+  // Moto: 3 letras + 2 números + 1 letra
+  if (/^[A-Z]{3}\d{2}[A-Z]$/.test(p)) {
+    return { valida: true, mensaje: '' };
+  }
+
+  if (p.length < 6) {
+    return { valida: false, mensaje: 'Placa muy corta' };
+  }
+
+  return {
+    valida: false,
+    mensaje: 'Formato inválido. Ej: ABC-123 o ABC-12A'
+  };
 }
 
 export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () => void }) {
