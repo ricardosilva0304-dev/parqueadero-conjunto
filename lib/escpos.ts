@@ -168,84 +168,72 @@ export function generarBytesRecibo(d: DatosRecibo): Uint8Array {
     const nit = d.nit ?? '832.011.421-3'
     const dir = d.direccion ?? 'Diagonal 9 # 4B-90 Soacha'
     const email = d.email_contacto ?? 'cr.parquedelasflores@gmail.com'
-    // Timestamp en hora Colombia para el pie del recibo
     const ahoraCol = new Date(Date.now() - COL_OFFSET_MS).toISOString()
 
     // Visita: solo torre/apto, sin nombre del propietario
     const ubicacion = d.visita_a ? soloUbicacion(d.visita_a) : '-'
 
-    // ── INICIO (Font A) ──────────────────────────────────────────
-    push(CMD_INIT, CMD_DENSITY, CMD_FONT_A)
+    // ── INICIO ───────────────────────────────────────────────────
+    push(CMD_INIT, CMD_DENSITY, CMD_FONT_B)
 
-    // ── ENCABEZADO ───────────────────────────────────────────────
-    push(CMD_CENTER, CMD_BOLD_ON, CMD_DOUBLE_HEIGHT)
+    // ── ENCABEZADO compacto (Font B) ─────────────────────────────
+    push(CMD_CENTER, CMD_BOLD_ON)
     push(txt(nombre1 + '\n'))
     push(txt(nombre2 + '\n'))
-    push(CMD_NORMAL, CMD_BOLD_OFF, CMD_CENTER)
+    push(CMD_BOLD_OFF)
     push(txt('NIT ' + nit + '\n'))
     push(txt(dir + '\n'))
     push(txt(email + '\n'))
-    push(CMD_LF)
 
-    push(CMD_CENTER, CMD_BOLD_ON)
-    push(txt('RECIBO DE PARQUEADERO\n'))
-    push(CMD_BOLD_OFF)
-    push(txt('Visitante\n'))
-
-    // ── NÚMERO DE RECIBO ─────────────────────────────────────────
+    // ── TÍTULO + Nº RECIBO en una línea ──────────────────────────
+    push(divider('-', COLS_B))
     push(CMD_LEFT)
-    push(divider('-', COLS_A))
-    push(CMD_BOLD_ON, CMD_DOUBLE_HEIGHT)
-    push(rowBytes('No. RECIBO', '#' + d.numero_recibo, COLS_A))
-    push(CMD_NORMAL, CMD_BOLD_OFF)
-    push(divider('-', COLS_A))
+    // "RECIBO PARQUEADERO  Visitante  #3" todo en una sola línea compacta
+    push(CMD_BOLD_ON)
+    push(rowBytes('PARQUEADERO VISITANTE', '#' + d.numero_recibo, COLS_B))
+    push(CMD_BOLD_OFF)
+    push(divider('-', COLS_B))
 
-    // ── PLACA ─────────────────────────────────────────────────────
-    push(CMD_CENTER)
+    // ── PLACA: DOBLE ancho+alto (2×2) — legible sin ocupar 3 líneas ─
+    push(CMD_FONT_A, CMD_CENTER)
     push(txt('PLACA VEHICULO\n'))
-    push(CMD_TRIPLE, CMD_BOLD_ON)
+    push(CMD_DOUBLE, CMD_BOLD_ON)
     push(txt(d.placa.toUpperCase() + '\n'))
     push(CMD_NORMAL, CMD_BOLD_OFF)
-    push(divider('-', COLS_A))
 
-    // ── DATOS en Font B (más pequeña y compacta) ──────────────────
-    // ESC M 1 → Font B: 56 chars/línea, todo cabe sin partirse
+    // ── DATOS compactos en Font B ─────────────────────────────────
     push(CMD_FONT_B, CMD_LEFT)
+    push(divider('-', COLS_B))
     push(rowBytes('Tipo:', d.tipo_vehiculo, COLS_B))
     push(rowBytes('Visita a:', ubicacion, COLS_B))
+    // Entrada y salida: fecha completa en una línea (cabe en 56 cols)
     push(rowBytes('Entrada:', fmtFecha(d.fecha_entrada), COLS_B))
-    push(rowBytes('Salida:', fmtFecha(d.fecha_salida || ahoraCol), COLS_B))
+    push(rowBytes('Salida: ', fmtFecha(d.fecha_salida || ahoraCol), COLS_B))
 
-    // ── VIGILANTES ───────────────────────────────────────────────
-    if (d.vigilanteEntrada || d.vigilanteSalida) {
-        push(divider('-', COLS_B))
-        if (d.vigilanteEntrada) push(rowBytes('Vig. entrada:', d.vigilanteEntrada, COLS_B))
-        if (d.vigilanteSalida) push(rowBytes('Vig. salida:', d.vigilanteSalida, COLS_B))
-    }
-
-    // Volver a Font A para el total
-    push(CMD_FONT_A)
-    push(divider('=', COLS_A))
+    // Vigilantes en la misma sección, sin divisor extra
+    if (d.vigilanteEntrada) push(rowBytes('Vig.entrada:', d.vigilanteEntrada, COLS_B))
+    if (d.vigilanteSalida) push(rowBytes('Vig.salida: ', d.vigilanteSalida, COLS_B))
 
     // ── TOTAL ────────────────────────────────────────────────────
+    push(CMD_FONT_A)
+    push(divider('=', COLS_A))
     push(CMD_CENTER, CMD_BOLD_ON)
     push(txt('TOTAL A PAGAR\n'))
     push(CMD_BOLD_OFF)
 
     if (d.total > 0) {
-        push(CMD_TRIPLE, CMD_BOLD_ON)
+        push(CMD_DOUBLE, CMD_BOLD_ON)
         push(txt(fmtPesos(d.total) + '\n'))
         push(CMD_NORMAL, CMD_BOLD_OFF)
     } else {
-        push(CMD_DOUBLE, CMD_BOLD_ON)
+        push(CMD_DOUBLE_HEIGHT, CMD_BOLD_ON)
         push(txt('SIN COSTO\n'))
         push(CMD_NORMAL, CMD_BOLD_OFF)
-        push(txt('Primeras 2 horas gratuitas\n'))
+        push(txt('(Primeras 2 horas gratuitas)\n'))
     }
 
     // ── PAGO PENDIENTE ───────────────────────────────────────────
     if (d.estado_pago === 'pendiente') {
-        push(CMD_LF)
         push(divider('*', COLS_A))
         push(CMD_CENTER, CMD_BOLD_ON)
         push(txt('*** PAGO PENDIENTE ***\n'))
@@ -258,18 +246,16 @@ export function generarBytesRecibo(d: DatosRecibo): Uint8Array {
         push(divider('*', COLS_A))
     }
 
-    // ── PIE ──────────────────────────────────────────────────────
-    push(divider('-', COLS_A))
-    push(CMD_CENTER)
-    push(txt('Gracias por su visita!\n'))
-    push(txt('Conserve este recibo.\n'))
-    push(CMD_LF)
-    push(CMD_FONT_B, CMD_BOLD_ON)
+    // ── PIE compacto ─────────────────────────────────────────────
+    push(CMD_FONT_B, CMD_CENTER)
+    push(divider('-', COLS_B))
+    push(txt('Gracias por su visita! Conserve este recibo.\n'))
+    push(CMD_BOLD_ON)
     push(txt(fmtFecha(ahoraCol) + '\n'))
-    push(CMD_BOLD_OFF, CMD_FONT_A)
+    push(CMD_BOLD_OFF)
 
     // ── AVANCE Y CORTE ───────────────────────────────────────────
-    push([LF, LF, LF, LF])
+    push([LF, LF, LF])
     push(CMD_CUT)
 
     return new Uint8Array(bytes)
