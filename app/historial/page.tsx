@@ -14,9 +14,6 @@ import {
 } from 'lucide-react'
 
 // ── Helpers ───────────────────────────────────────────────────
-const COL_OFFSET_MS = -5 * 60 * 60 * 1000
-
-function hoy() { return hoyCol() }
 
 function fmtPesos(n: number) {
     return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n)
@@ -28,10 +25,6 @@ function duracion(entrada: string, salida: string) {
 }
 function fmtHora(iso: string) {
     return fmtHoraCol(iso)
-}
-function fechaLocal(iso: string) {
-    const d = new Date(new Date(iso).getTime() + COL_OFFSET_MS)
-    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`
 }
 
 type Registro = {
@@ -221,8 +214,8 @@ export default function HistorialPage() {
 
     const cargarHoy = useCallback((placaFiltro = '') => {
         const filtros: FiltrosHistorial = {
-            desde: hoy(),
-            hasta: hoy(),
+            desde: hoyCol(),
+            hasta: hoyCol(),
             placa: placaFiltro || undefined,
             tipo_vehiculo: 'todos',
             estado_pago: 'todos',
@@ -256,7 +249,7 @@ export default function HistorialPage() {
     const countMotos = registros.filter(r => r.tipo_vehiculo?.toLowerCase() === 'moto').length
 
     // Fecha legible de hoy
-    const fechaHoyTexto = fmtFechaTextoCol(hoy(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+    const fechaHoyTexto = fmtFechaTextoCol(hoyCol(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
     return (
         <div className="min-h-dvh bg-[#f0f2f5]">

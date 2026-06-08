@@ -504,7 +504,7 @@ function PanelReciboListo({ registro, total, vigilanteEntrada, vigilanteSalida, 
 }
 
 // ── Panel vacío ───────────────────────────────────────────────
-function PanelVacio({ total }: { total: number }) {
+function PanelVacio() {
   return (
     <div className="flex-1 flex flex-col items-center justify-center text-center p-8 gap-3">
       <div className="w-20 h-20 rounded-3xl bg-white border border-gray-100 flex items-center justify-center shadow-sm">
@@ -907,7 +907,7 @@ export default function VisitantesPage() {
               )}
 
               {/* VACÍO */}
-              {!mostrarPanelRecibo && !mostrarDetalle && <PanelVacio total={0} />}
+              {!mostrarPanelRecibo && !mostrarDetalle && <PanelVacio />}
             </div>
           </div>
         </div>
@@ -940,20 +940,6 @@ export default function VisitantesPage() {
         />
       )}
 
-      {/* Recibo oculto para fallback print */}
-      <div className="hidden">
-        <div ref={componentRef}>
-          {registroFinalizado && (
-            <ReciboPrint
-              data={registroFinalizado}
-              total={totalFinalizado}
-              vigilanteEntrada={vigEntradaNombre}
-              vigilanteSalida={vigSalidaNombre}
-              infoCondominio={config}
-            />
-          )}
-        </div>
-      </div>
     </>
   )
 }

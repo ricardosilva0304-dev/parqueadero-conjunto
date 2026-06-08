@@ -106,7 +106,7 @@ const CMD_DENSITY: number[] = [GS, 0x28, 0x45, 0x03, 0x00, 0x02, 0x06, 0x06]
 const COL_OFFSET_MS = -5 * 60 * 60 * 1000
 
 function fmtFecha(iso: string): string {
-    const d = new Date(new Date(iso).getTime() - COL_OFFSET_MS)
+    const d = new Date(new Date(iso).getTime() + COL_OFFSET_MS)
     const dd = String(d.getUTCDate()).padStart(2, '0')
     const mm = String(d.getUTCMonth() + 1).padStart(2, '0')
     const yyyy = d.getUTCFullYear()
@@ -168,7 +168,7 @@ export function generarBytesRecibo(d: DatosRecibo): Uint8Array {
     const nit = d.nit ?? '832.011.421-3'
     const dir = d.direccion ?? 'Diagonal 9 # 4B-90 Soacha'
     const email = d.email_contacto ?? 'cr.parquedelasflores@gmail.com'
-    const ahoraCol = new Date(Date.now() - COL_OFFSET_MS).toISOString()
+    const ahoraCol = new Date(Date.now() + COL_OFFSET_MS).toISOString()
 
     // Visita: solo torre/apto, sin nombre del propietario
     const ubicacion = d.visita_a ? soloUbicacion(d.visita_a) : '-'
