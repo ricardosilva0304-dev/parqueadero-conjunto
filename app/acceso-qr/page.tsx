@@ -547,7 +547,6 @@ function PanelResultado({ resultado, procesando, accionHecha, placaSelec, onPlac
     // Resultado OK — formulario de registro
     const esPropietario = resultado.tipo === 'propietario'
     const ultimoTipo = resultado.ultimoAcceso?.tipo_acceso
-    const sugerido: 'entrada' | 'salida' = ultimoTipo === 'entrada' ? 'salida' : 'entrada'
 
     return (
         <div className="bg-white rounded-2xl border border-emerald-100 shadow-sm overflow-hidden">
@@ -639,10 +638,7 @@ function PanelResultado({ resultado, procesando, accionHecha, placaSelec, onPlac
                 {resultado.ultimoAcceso && (
                     <div className="flex items-center gap-2 text-[11px] text-gray-400 px-3 py-2 bg-gray-50 rounded-xl">
                         <Clock size={12} />
-                        <span>Último: <span className="font-semibold">{resultado.ultimoAcceso.tipo_acceso === 'entrada' ? 'Entró' : 'Salió'}</span> · {fmtCorto(resultado.ultimoAcceso.fecha_acceso)}</span>
-                        <span className={`ml-auto font-semibold ${ultimoTipo === 'entrada' ? 'text-emerald-600' : 'text-gray-500'}`}>
-                            → {sugerido === 'entrada' ? 'Registrar entrada' : 'Registrar salida'}
-                        </span>
+                        <span>Último acceso: <span className="font-semibold">{resultado.ultimoAcceso.tipo_acceso === 'entrada' ? 'Entró' : 'Salió'}</span> · {fmtCorto(resultado.ultimoAcceso.fecha_acceso)}</span>
                     </div>
                 )}
 
@@ -667,29 +663,21 @@ function PanelResultado({ resultado, procesando, accionHecha, placaSelec, onPlac
 
                 {/* Botones de acción */}
                 <div className="grid grid-cols-2 gap-3 pt-1">
-                    <button
-                        onClick={() => onRegistrar('entrada')}
-                        disabled={procesando || !vigilanteId || (esPropietario && resultado.vehiculos.length > 1 && !placaSelec)}
-                        className={`flex items-center justify-center gap-2 py-3.5 rounded-2xl text-sm font-bold transition-all active:scale-[0.97]
-                            ${sugerido === 'entrada'
-                                ? 'bg-emerald-500 text-white hover:bg-emerald-600 shadow-md'
-                                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}
-                            disabled:opacity-40 disabled:cursor-not-allowed`}
-                    >
-                        <LogIn size={16} /> Entrada
-                        {sugerido === 'entrada' && <span className="text-[9px] bg-white/20 px-1.5 py-0.5 rounded-full font-semibold">SUGERIDO</span>}
-                    </button>
+                    {/* SALIDA primero */}
                     <button
                         onClick={() => onRegistrar('salida')}
                         disabled={procesando || !vigilanteId || (esPropietario && resultado.vehiculos.length > 1 && !placaSelec)}
-                        className={`flex items-center justify-center gap-2 py-3.5 rounded-2xl text-sm font-bold transition-all active:scale-[0.97]
-                            ${sugerido === 'salida'
-                                ? 'bg-gray-900 text-white hover:bg-gray-800 shadow-md'
-                                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}
-                            disabled:opacity-40 disabled:cursor-not-allowed`}
+                        className="flex items-center justify-center gap-2 py-3.5 rounded-2xl text-sm font-bold transition-all active:scale-[0.97] bg-gray-900 text-white hover:bg-gray-800 shadow-md disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                         <LogOut size={16} /> Salida
-                        {sugerido === 'salida' && <span className="text-[9px] bg-white/20 px-1.5 py-0.5 rounded-full font-semibold">SUGERIDO</span>}
+                    </button>
+                    {/* ENTRADA segundo */}
+                    <button
+                        onClick={() => onRegistrar('entrada')}
+                        disabled={procesando || !vigilanteId || (esPropietario && resultado.vehiculos.length > 1 && !placaSelec)}
+                        className="flex items-center justify-center gap-2 py-3.5 rounded-2xl text-sm font-bold transition-all active:scale-[0.97] bg-emerald-500 text-white hover:bg-emerald-600 shadow-md disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                        <LogIn size={16} /> Entrada
                     </button>
                 </div>
             </div>
