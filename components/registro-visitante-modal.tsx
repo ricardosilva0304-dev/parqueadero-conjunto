@@ -134,7 +134,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
         </button>
       </DialogTrigger>
 
-      <DialogContent className="rounded-2xl border-gray-100 p-0 overflow-hidden w-[calc(100vw-1.5rem)] sm:w-full sm:max-w-md max-h-[92dvh] overflow-y-auto">
+      <DialogContent className="rounded-2xl border-gray-100 p-0 overflow-hidden w-[calc(100vw-1.5rem)] sm:w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto">
         <DialogHeader className="px-5 pt-5 pb-4 border-b border-gray-100 bg-gray-900">
           <div className="flex items-center justify-between">
             <div>
@@ -154,137 +154,154 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
           </div>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="px-5 py-5 space-y-5">
+        <form onSubmit={handleSubmit} className="px-5 py-5 space-y-4">
 
-          {/* ── Apartamento ── */}
-          <div>
-            <label className={labelClass}>Apartamento <span className="text-red-400">*</span></label>
-            <div className="flex gap-2">
-              <input
-                ref={busquedaRef} value={busqueda}
-                onChange={e => { setBusqueda(e.target.value); setErrorBusqueda(''); setPropietario(null) }}
-                onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), buscarPropietario())}
-                placeholder="5101 ó 5-101"
-                className={`${inputClass} ${propietario ? 'opacity-50' : ''}`}
-                disabled={!!propietario}
-              />
-              {propietario ? (
-                <button type="button" onClick={limpiarPropietario}
-                  className="px-3 py-3 rounded-xl border border-gray-200 text-gray-400 hover:text-gray-700 hover:bg-gray-50 transition-colors shrink-0">
-                  <X size={15} />
-                </button>
-              ) : (
-                <button type="button" onClick={buscarPropietario}
-                  disabled={buscando || !busqueda.trim()}
-                  className="px-4 py-3 rounded-xl bg-gray-900 text-white hover:bg-gray-800 transition-colors disabled:opacity-40 shrink-0 font-semibold text-sm">
-                  {buscando ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Search size={15} />}
-                </button>
-              )}
-            </div>
+          {/* ── Fila 1: Apartamento (izq) + Placa (der) ── */}
+          <div className="grid grid-cols-2 gap-4">
 
-            {propietario ? (
-              <div className="mt-2 flex items-center gap-3 px-3.5 py-3 rounded-xl bg-emerald-50 border border-emerald-200">
-                <div className="w-8 h-8 rounded-full bg-emerald-100 flex items-center justify-center shrink-0">
-                  <User size={14} className="text-emerald-600" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-sm font-black text-emerald-800 truncate">{propietario.nombre}</p>
-                  <p className="text-xs text-emerald-600">Torre {propietario.torre} · Apto {propietario.numero}</p>
-                </div>
-                <CheckCircle2 size={16} className="text-emerald-500 ml-auto shrink-0" />
-              </div>
-            ) : (
-              <p className="mt-1.5 text-xs text-gray-400 ml-1">
-                Torre + número: <span className="font-mono font-semibold text-gray-600">5101</span> o <span className="font-mono font-semibold text-gray-600">5-101</span>
-              </p>
-            )}
-            {errorBusqueda && <p className="mt-1.5 text-xs text-red-500 font-medium ml-1">{errorBusqueda}</p>}
-            {propietario && <input type="hidden" name="visita_a" value={`T${propietario.torre} Apto ${propietario.numero} - ${propietario.nombre}`} />}
-          </div>
-
-          {/* ── Placa ── */}
-          <div>
-            <label className={labelClass}>Placa <span className="text-red-400">*</span></label>
-            <div className="relative">
-              <input
-                value={placa}
-                onChange={e => handlePlacaChange(e.target.value)}
-                placeholder="ABC-123"
-                maxLength={9}
-                className={`${inputClass} uppercase font-black tracking-widest text-xl pr-10
-                  ${errorPlaca ? 'border-red-300 focus:border-red-400 bg-red-50' : ''}
-                  ${placaValida ? 'border-emerald-300 focus:border-emerald-400' : ''}`}
-              />
-              {placaValida && (
-                <CheckCircle2 size={18} className="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-500" />
-              )}
-            </div>
-
-            {/* Feedback de placa */}
-            <div className="mt-2 space-y-1">
-              {errorPlaca ? (
-                <p className="text-xs text-red-500 font-semibold ml-1">{errorPlaca}</p>
-              ) : placaValida ? (
-                <p className="text-xs text-emerald-600 font-semibold ml-1">
-                  ✓ {placaInfo?.tipo === 'carro' ? 'Carro' : placaInfo?.tipo === 'electrica' ? 'Moto eléctrica' : 'Moto'} detectado
-                </p>
-              ) : (
-                <div className="flex flex-wrap gap-2 ml-1">
-                  <span className="inline-flex items-center gap-1 text-[11px] text-gray-400 bg-gray-100 px-2 py-0.5 rounded-md font-mono">ABC-123</span>
-                  <span className="inline-flex items-center gap-1 text-[11px] text-gray-400 bg-gray-100 px-2 py-0.5 rounded-md font-mono">ABC-12A</span>
-                  <span className="inline-flex items-center gap-1 text-[11px] text-gray-400 bg-gray-100 px-2 py-0.5 rounded-md font-mono">
-                    <Zap size={9} />ELECTRICA
-                  </span>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* ── Tipo de vehículo (manual si la placa no lo determina) ── */}
-          {!placaInfo?.tipo && (
+            {/* Apartamento */}
             <div>
-              <label className={labelClass}>Tipo de vehículo <span className="text-red-400">*</span></label>
-              <input type="hidden" name="tipo_vehiculo" value={tipoVehiculo} />
-              <div className="grid grid-cols-2 gap-2">
-                {(['carro', 'moto'] as const).map(tipo => (
-                  <button key={tipo} type="button" onClick={() => setTipoVehiculo(tipo)}
-                    className={`flex items-center justify-center gap-2.5 py-3.5 rounded-xl border-2 font-bold text-sm transition-all capitalize
-                      ${tipoVehiculo === tipo
-                        ? 'border-gray-900 bg-gray-900 text-white shadow-md'
-                        : 'border-gray-200 bg-white text-gray-400 hover:border-gray-300'}`}>
-                    {tipo === 'carro' ? <Car size={20} /> : <Bike size={20} />}
-                    {tipo}
+              <label className={labelClass}>Apartamento <span className="text-red-400">*</span></label>
+              <div className="flex gap-2">
+                <input
+                  ref={busquedaRef} value={busqueda}
+                  onChange={e => { setBusqueda(e.target.value); setErrorBusqueda(''); setPropietario(null) }}
+                  onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), buscarPropietario())}
+                  placeholder="5101 ó 5-101"
+                  className={`${inputClass} ${propietario ? 'opacity-50' : ''}`}
+                  disabled={!!propietario}
+                />
+                {propietario ? (
+                  <button type="button" onClick={limpiarPropietario}
+                    className="px-3 py-3 rounded-xl border border-gray-200 text-gray-400 hover:text-gray-700 hover:bg-gray-50 transition-colors shrink-0">
+                    <X size={15} />
                   </button>
-                ))}
+                ) : (
+                  <button type="button" onClick={buscarPropietario}
+                    disabled={buscando || !busqueda.trim()}
+                    className="px-3 py-3 rounded-xl bg-gray-900 text-white hover:bg-gray-800 transition-colors disabled:opacity-40 shrink-0">
+                    {buscando ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Search size={15} />}
+                  </button>
+                )}
               </div>
+              <p className="mt-1 text-[11px] text-gray-400 ml-0.5">
+                Torre+nro: <span className="font-mono font-semibold text-gray-500">5101</span> o <span className="font-mono font-semibold text-gray-500">5-101</span>
+              </p>
+              {errorBusqueda && <p className="mt-1 text-xs text-red-500 font-medium">{errorBusqueda}</p>}
+              {propietario && <input type="hidden" name="visita_a" value={`T${propietario.torre} Apto ${propietario.numero} - ${propietario.nombre}`} />}
+            </div>
+
+            {/* Placa */}
+            <div>
+              <label className={labelClass}>Placa <span className="text-red-400">*</span></label>
+              <div className="relative">
+                <input
+                  value={placa}
+                  onChange={e => handlePlacaChange(e.target.value)}
+                  placeholder="ABC-123"
+                  maxLength={9}
+                  className={`${inputClass} uppercase font-black tracking-widest text-xl pr-10
+                    ${errorPlaca ? 'border-red-300 focus:border-red-400 bg-red-50' : ''}
+                    ${placaValida ? 'border-emerald-300 focus:border-emerald-400' : ''}`}
+                />
+                {placaValida && (
+                  <CheckCircle2 size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-500" />
+                )}
+              </div>
+              <div className="mt-1 min-h-[18px]">
+                {errorPlaca ? (
+                  <p className="text-[11px] text-red-500 font-semibold">{errorPlaca}</p>
+                ) : placaValida ? (
+                  <p className="text-[11px] text-emerald-600 font-semibold">
+                    ✓ {placaInfo?.tipo === 'carro' ? 'Carro' : placaInfo?.tipo === 'electrica' ? 'Moto eléctrica' : 'Moto'} detectado
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-1">
+                    <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded font-mono">ABC-123</span>
+                    <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded font-mono">ABC-12A</span>
+                    <span className="inline-flex items-center gap-0.5 text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded font-mono"><Zap size={8} />ELECTRICA</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Confirmación propietario encontrado */}
+          {propietario && (
+            <div className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+              <div className="w-7 h-7 rounded-full bg-emerald-100 flex items-center justify-center shrink-0">
+                <User size={13} className="text-emerald-600" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-black text-emerald-800 truncate">{propietario.nombre}</p>
+                <p className="text-xs text-emerald-600">Torre {propietario.torre} · Apto {propietario.numero}</p>
+              </div>
+              <CheckCircle2 size={15} className="text-emerald-500 shrink-0" />
             </div>
           )}
 
-          {/* ── Vigilante de entrada ── */}
-          <div>
-            <label className={labelClass}>
-              Vigilante de entrada <span className="text-red-400">*</span>
-            </label>
-            <select
-              value={vigilanteId}
-              onChange={e => setVigilanteId(e.target.value)}
-              className={`${inputClass} cursor-pointer font-semibold
-                ${!vigilanteId ? 'border-red-200 bg-red-50 text-gray-400' : 'border-emerald-300'}`}
-            >
-              <option value="">— Selecciona tu nombre —</option>
-              {vigilantes.map(v => <option key={v.id} value={v.id}>{v.nombre}</option>)}
-            </select>
-            {!vigilanteId && (
-              <p className="mt-1.5 text-xs text-red-500 font-medium ml-1">Obligatorio — selecciona quién registra</p>
-            )}
-          </div>
+          {/* ── Fila 2: Tipo de vehículo (izq) + Vigilante (der) ── */}
+          <div className="grid grid-cols-2 gap-4">
 
-          {/* ── Celular (opcional) ── */}
-          <div>
-            <label className={labelClass}>
-              Celular <span className="text-gray-300 font-normal normal-case tracking-normal">(opcional)</span>
-            </label>
-            <input name="celular" placeholder="3XX XXX XXXX" type="tel" className={inputClass} />
+            {/* Tipo de vehículo — siempre visible con énfasis visual */}
+            <div>
+              <label className={labelClass}>Tipo de vehículo <span className="text-red-400">*</span></label>
+              <input type="hidden" name="tipo_vehiculo" value={tipoEfectivo} />
+              <div className="grid grid-cols-2 gap-2">
+                {(['carro', 'moto'] as const).map(tipo => {
+                  const esEfectivo = tipoEfectivo === tipo
+                  const bloqueadoPorPlaca = !!placaInfo?.tipo
+                  return (
+                    <button
+                      key={tipo}
+                      type="button"
+                      onClick={() => !bloqueadoPorPlaca && setTipoVehiculo(tipo)}
+                      className={`
+                        flex flex-col items-center justify-center gap-1.5 py-3 rounded-xl border-2 font-bold text-xs transition-all
+                        ${esEfectivo
+                          ? tipo === 'carro'
+                            ? 'border-blue-500 bg-blue-500 text-white shadow-md shadow-blue-200'
+                            : 'border-violet-500 bg-violet-500 text-white shadow-md shadow-violet-200'
+                          : 'border-gray-200 bg-white text-gray-400 hover:border-gray-300'}
+                        ${bloqueadoPorPlaca ? 'cursor-default' : 'cursor-pointer'}
+                      `}
+                    >
+                      {tipo === 'carro'
+                        ? <Car size={22} />
+                        : <Bike size={22} />
+                      }
+                      <span className="uppercase tracking-wide text-[11px]">{tipo === 'carro' ? '🚗 Carro' : '🏍️ Moto'}</span>
+                    </button>
+                  )
+                })}
+              </div>
+              {placaInfo?.tipo && (
+                <p className="text-[11px] text-gray-400 mt-1 ml-0.5">Detectado por la placa</p>
+              )}
+            </div>
+
+            {/* Vigilante */}
+            <div>
+              <label className={labelClass}>Vigilante <span className="text-red-400">*</span></label>
+              <select
+                value={vigilanteId}
+                onChange={e => setVigilanteId(e.target.value)}
+                className={`${inputClass} cursor-pointer font-semibold h-[88px] rounded-xl
+                  ${!vigilanteId ? 'border-red-200 bg-red-50/60 text-gray-400' : 'border-emerald-300 bg-white'}`}
+                style={{ paddingTop: '0.5rem', paddingBottom: '0.5rem' }}
+              >
+                <option value="">— Tu nombre —</option>
+                {vigilantes.map(v => <option key={v.id} value={v.id}>{v.nombre}</option>)}
+              </select>
+              {!vigilanteId && (
+                <p className="mt-1 text-[11px] text-red-500 font-medium">Obligatorio</p>
+              )}
+              {vigilanteId && (
+                <p className="mt-1 text-[11px] text-emerald-600 font-semibold">
+                  ✓ {vigilantes.find(v => v.id === vigilanteId)?.nombre}
+                </p>
+              )}
+            </div>
           </div>
 
           {/* Error general */}
@@ -297,23 +314,25 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
 
           {/* Resumen antes de guardar */}
           {puedeGuardar && (
-            <div className="bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 space-y-1.5">
-              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2">Resumen</p>
-              <div className="flex justify-between text-xs">
-                <span className="text-gray-400">Placa</span>
-                <span className="font-black text-gray-900 tracking-wider">{placa.toUpperCase()}</span>
-              </div>
-              <div className="flex justify-between text-xs">
-                <span className="text-gray-400">Vehículo</span>
-                <span className="font-semibold text-gray-700 capitalize">{tipoEfectivo}</span>
-              </div>
-              <div className="flex justify-between text-xs">
-                <span className="text-gray-400">Visita a</span>
-                <span className="font-semibold text-gray-700 truncate ml-4">{propietario?.nombre} · T{propietario?.torre}</span>
-              </div>
-              <div className="flex justify-between text-xs">
-                <span className="text-gray-400">Vigilante</span>
-                <span className="font-semibold text-gray-700">{vigilantes.find(v => v.id === vigilanteId)?.nombre}</span>
+            <div className="bg-gray-50 border border-gray-100 rounded-xl px-4 py-3">
+              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2">Resumen de entrada</p>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-1.5">
+                <div className="flex justify-between text-xs col-span-2">
+                  <span className="text-gray-400">Placa</span>
+                  <span className="font-black text-gray-900 tracking-wider">{placa.toUpperCase()}</span>
+                </div>
+                <div className="flex justify-between text-xs col-span-2">
+                  <span className="text-gray-400">Vehículo</span>
+                  <span className="font-semibold text-gray-700 capitalize">{tipoEfectivo === 'carro' ? '🚗 Carro' : '🏍️ Moto'}</span>
+                </div>
+                <div className="flex justify-between text-xs col-span-2">
+                  <span className="text-gray-400">Visita a</span>
+                  <span className="font-semibold text-gray-700 truncate ml-4">{propietario?.nombre} · T{propietario?.torre}</span>
+                </div>
+                <div className="flex justify-between text-xs col-span-2">
+                  <span className="text-gray-400">Vigilante</span>
+                  <span className="font-semibold text-gray-700">{vigilantes.find(v => v.id === vigilanteId)?.nombre}</span>
+                </div>
               </div>
             </div>
           )}

@@ -72,72 +72,69 @@ function TarjetaRegistro({ r }: { r: Registro }) {
 
     return (
         <>
-            {/* Tarjeta */}
+            {/* Tarjeta minimalista */}
             <div className={`
-                relative rounded-2xl border overflow-hidden transition-all duration-200
-                hover:shadow-md hover:-translate-y-0.5 group
-                ${pagado
-                    ? 'bg-white border-gray-100'
-                    : 'bg-amber-50/60 border-amber-100'}
+                rounded-2xl border transition-all duration-200 hover:border-gray-200 hover:shadow-sm
+                ${pagado ? 'bg-white border-gray-100' : 'bg-amber-50/50 border-amber-100'}
             `}>
-                {/* Franja superior de color por tipo vehículo */}
-                <div className={`h-1 w-full ${esCarro ? 'bg-blue-400' : 'bg-violet-400'}`} />
-
-                <div className="p-4 space-y-3">
-                    {/* Fila 1: Placa + estado pago */}
-                    <div className="flex items-start justify-between gap-2">
+                <div className="p-4">
+                    {/* Fila 1: Placa + valor/estado */}
+                    <div className="flex items-start justify-between gap-2 mb-3">
                         <div>
-                            <p className="font-black text-gray-900 tracking-widest text-xl leading-none">
+                            <p className="font-black text-gray-900 tracking-widest text-xl leading-none font-mono">
                                 {r.placa?.toUpperCase() || '—'}
                             </p>
-                            <div className="flex items-center gap-1.5 mt-1.5">
-                                {esCarro
-                                    ? <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 text-blue-600 text-xs font-semibold"><Car size={10} />Carro</span>
-                                    : <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-violet-50 text-violet-600 text-xs font-semibold"><Bike size={10} />Moto</span>
-                                }
-                                <span className="text-xs text-gray-300 font-mono">#{r.numero_recibo}</span>
+                            <div className="flex items-center gap-1.5 mt-2">
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-gray-100 text-gray-600 text-[11px] font-semibold">
+                                    {esCarro ? <Car size={10} /> : <Bike size={10} />}
+                                    {esCarro ? 'Carro' : 'Moto'}
+                                </span>
+                                <span className="text-[11px] text-gray-300 font-mono">#{r.numero_recibo}</span>
                             </div>
                         </div>
                         <div className="text-right shrink-0">
                             <p className={`text-lg font-black leading-none ${tieneValor ? 'text-gray-900' : 'text-gray-300'}`}>
                                 {tieneValor ? fmtPesos(r.valor_cobrado) : 'Gratis'}
                             </p>
-                            <span className={`inline-flex items-center gap-1 text-xs font-semibold mt-1
+                            <span className={`inline-flex items-center gap-1 text-[11px] font-semibold mt-1.5
                                 ${pagado ? 'text-emerald-600' : 'text-amber-600'}`}>
                                 {pagado
-                                    ? <><CheckCircle2 size={11} />Pagado</>
-                                    : <><AlertCircle size={11} />Pendiente</>
-                                }
+                                    ? <><CheckCircle2 size={10} />Pagado</>
+                                    : <><AlertCircle size={10} />Pendiente</>}
                             </span>
                         </div>
                     </div>
 
-                    {/* Fila 2: Horarios */}
-                    <div className="grid grid-cols-2 gap-2">
-                        <div className="rounded-xl bg-gray-50 px-3 py-2.5">
+                    {/* Separador */}
+                    <div className="border-t border-gray-100 mb-3" />
+
+                    {/* Fila 2: Entrada → Salida en línea */}
+                    <div className="flex items-center gap-3 mb-2.5">
+                        <div className="flex-1">
                             <p className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-0.5">Entrada</p>
                             <p className="text-sm font-bold text-gray-800">{fmtHora(r.fecha_entrada)}</p>
                         </div>
-                        <div className="rounded-xl bg-gray-50 px-3 py-2.5">
+                        <div className="text-gray-200 text-base">→</div>
+                        <div className="flex-1 text-right">
                             <p className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-0.5">Salida</p>
                             <p className="text-sm font-bold text-gray-800">{fmtHora(r.fecha_salida)}</p>
                         </div>
                     </div>
 
                     {/* Fila 3: Duración + vigilante */}
-                    <div className="flex items-center justify-between text-xs text-gray-400">
-                        <span className="flex items-center gap-1">
-                            <Clock size={11} />
+                    <div className="flex items-center justify-between">
+                        <span className="flex items-center gap-1 text-[11px] text-gray-400">
+                            <Clock size={10} />
                             {duracion(r.fecha_entrada, r.fecha_salida)}
                         </span>
-                        <span className="truncate ml-2 text-right max-w-[60%]">
+                        <span className="text-[11px] text-gray-400 truncate ml-2 max-w-[55%] text-right">
                             {nomVigEntrada(r)}
                         </span>
                     </div>
 
                     {/* Motivo pendiente */}
                     {r.motivo_pendiente && (
-                        <div className="flex items-start gap-1.5 rounded-lg bg-amber-100/80 px-2.5 py-2">
+                        <div className="flex items-start gap-1.5 rounded-xl bg-amber-50 border border-amber-100 px-3 py-2 mt-3">
                             <AlertCircle size={11} className="text-amber-500 mt-0.5 shrink-0" />
                             <p className="text-xs text-amber-700 leading-tight">{r.motivo_pendiente}</p>
                         </div>
@@ -147,12 +144,12 @@ function TarjetaRegistro({ r }: { r: Registro }) {
                     {tieneValor && (
                         <button
                             onClick={() => setModalAbierto(true)}
-                            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl
-                                border border-gray-200 text-xs font-semibold text-gray-600
-                                hover:bg-gray-50 hover:border-gray-300 hover:text-gray-900
+                            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl mt-3
+                                border border-gray-100 text-xs font-semibold text-gray-400
+                                hover:bg-gray-50 hover:border-gray-200 hover:text-gray-700
                                 active:scale-[0.98] transition-all"
                         >
-                            <Receipt size={13} />
+                            <Receipt size={12} />
                             Reimprimir recibo
                         </button>
                     )}

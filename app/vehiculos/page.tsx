@@ -68,93 +68,73 @@ function TipoIcon({ tipo, size = 18, className = '' }: { tipo: string; size?: nu
     return <Bike size={size} className={`${cfg?.icon} ${className}`} />
 }
 
-// ── Tarjeta de vehículo ────────────────────────────────────────
+// ── Tarjeta de vehículo — minimalista ─────────────────────────
 function VehiculoCard({ v, isAdmin, onEdit, onDelete }: {
     v: Vehiculo; isAdmin: boolean
     onEdit: (v: Vehiculo) => void
     onDelete: (v: Vehiculo) => void
 }) {
-    const cfg = TIPO_CONFIG[v.tipo_vehiculo] || TIPO_CONFIG.carro
-
     return (
-        <div className={`
-            group bg-white rounded-2xl border border-gray-100 border-t-4 ${cfg.cardAccent}
-            shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-0.5
-            flex flex-col overflow-hidden
-        `}>
-            {/* Cabecera tarjeta */}
-            <div className="p-4 flex items-start justify-between gap-2">
-                {/* Ícono tipo */}
-                <div className={`
-                    w-11 h-11 rounded-xl flex items-center justify-center shrink-0
-                    ${v.tipo_vehiculo === 'carro' ? 'bg-blue-50' : v.tipo_vehiculo === 'moto' ? 'bg-amber-50' : 'bg-emerald-50'}
-                `}>
-                    <TipoIcon tipo={v.tipo_vehiculo} size={22} />
+        <div className="group bg-white rounded-2xl border border-gray-100 hover:border-gray-200 hover:shadow-sm transition-all duration-200 flex flex-col overflow-hidden">
+            <div className="p-4 flex items-start justify-between gap-3">
+                <div className="flex-1 min-w-0">
+                    {/* Placa — protagonista */}
+                    <p className="text-xl font-black tracking-widest text-gray-900 font-mono leading-none truncate">
+                        {v.placa}
+                    </p>
+                    {/* Apto */}
+                    <p className="text-xs text-gray-400 mt-1.5 font-medium">
+                        <span className="font-bold text-gray-600">Apto</span> {labelApto(v.torre, v.numero)}
+                    </p>
+                    {/* Descripción */}
+                    {v.descripcion && (
+                        <p className="text-xs text-gray-400 mt-1 leading-relaxed line-clamp-1">{v.descripcion}</p>
+                    )}
                 </div>
 
                 {/* Acciones admin */}
                 {isAdmin && (
-                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
                         <button onClick={() => onEdit(v)}
-                            className="p-1.5 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors"
+                            className="p-1.5 rounded-lg text-gray-300 hover:text-gray-700 hover:bg-gray-100 transition-colors"
                             title="Editar">
-                            <Pencil size={14} />
+                            <Pencil size={13} />
                         </button>
                         <button onClick={() => onDelete(v)}
-                            className="p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+                            className="p-1.5 rounded-lg text-gray-300 hover:text-red-500 hover:bg-red-50 transition-colors"
                             title="Eliminar">
-                            <Trash2 size={14} />
+                            <Trash2 size={13} />
                         </button>
                     </div>
                 )}
             </div>
 
-            {/* Placa — protagonista */}
-            <div className="px-4 pb-2">
-                <span className="text-2xl font-black tracking-widest text-gray-900 font-mono leading-none">
-                    {v.placa}
+            {/* Badges */}
+            <div className="px-4 pb-4 flex items-center gap-1.5 flex-wrap">
+                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold capitalize
+                    ${v.tipo_vehiculo === 'carro' ? 'bg-gray-100 text-gray-600' : v.tipo_vehiculo === 'moto' ? 'bg-gray-100 text-gray-600' : 'bg-gray-100 text-gray-600'}`}>
+                    <TipoIcon tipo={v.tipo_vehiculo} size={10} />
+                    {v.tipo_vehiculo}
+                </span>
+                <span className={`px-2 py-0.5 rounded-md text-[11px] font-medium capitalize
+                    ${v.relacion === 'propietario'
+                        ? 'bg-gray-100 text-gray-500'
+                        : 'bg-violet-50 text-violet-600'}`}>
+                    {v.relacion}
                 </span>
             </div>
 
-            {/* Info */}
-            <div className="px-4 pb-4 flex flex-col gap-2 flex-1">
-                {/* Apto */}
-                <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Apto</span>
-                    <span className="text-sm font-bold text-gray-700 font-mono">{labelApto(v.torre, v.numero)}</span>
-                </div>
-
-                {/* Descripción */}
-                {v.descripcion && (
-                    <p className="text-xs text-gray-400 leading-relaxed line-clamp-2">{v.descripcion}</p>
-                )}
-
-                {/* Badges */}
-                <div className="flex items-center gap-2 flex-wrap mt-auto pt-1">
-                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold capitalize ${cfg.badge}`}>
-                        <TipoIcon tipo={v.tipo_vehiculo} size={11} />
-                        {v.tipo_vehiculo}
-                    </span>
-                    <span className={`px-2.5 py-1 rounded-lg text-xs font-medium capitalize border
-                        ${v.relacion === 'propietario'
-                            ? 'bg-gray-100 text-gray-600 border-gray-200'
-                            : 'bg-violet-50 text-violet-700 border-violet-200'}`}>
-                        {v.relacion}
-                    </span>
-                </div>
-            </div>
-
-            {/* Acciones móvil (siempre visibles en touch) */}
+            {/* Acciones móvil */}
             {isAdmin && (
                 <div className="border-t border-gray-100 flex sm:hidden">
                     <button onClick={() => onEdit(v)}
-                        className="flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium text-gray-500 hover:text-blue-600 hover:bg-blue-50 transition-colors">
-                        <Pencil size={13} /> Editar
+                        className="flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium text-gray-400 hover:text-gray-700 hover:bg-gray-50 transition-colors">
+                        <Pencil size={12} /> Editar
                     </button>
                     <div className="w-px bg-gray-100" />
                     <button onClick={() => onDelete(v)}
-                        className="flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium text-gray-500 hover:text-red-500 hover:bg-red-50 transition-colors">
-                        <Trash2 size={13} /> Eliminar
+                        className="flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors">
+                        <Trash2 size={12} /> Eliminar
                     </button>
                 </div>
             )}
@@ -171,7 +151,7 @@ export default function VehiculosPage() {
 
     // Filtros
     const [busquedaApto, setBusquedaApto] = useState('')
-    const [filtroTipo, setFiltroTipo] = useState('todos')
+    const [filtroTipo, setFiltroTipo] = useState('carro')
     const [filtroRelacion, setFiltroRelacion] = useState('todos')
     const [filtroPlaca, setFiltroPlaca] = useState('')
     const [filtrosAbiertos, setFiltrosAbiertos] = useState(false)
@@ -223,15 +203,16 @@ export default function VehiculosPage() {
 
     useEffect(() => { buscar() }, [filtroTipo, filtroRelacion])
 
+    const hayFiltros = busquedaApto || filtroTipo !== 'carro' || filtroRelacion !== 'todos' || filtroPlaca
     const limpiarFiltros = () => {
         setBusquedaApto('')
-        setFiltroTipo('todos')
+        setFiltroTipo('carro')
         setFiltroRelacion('todos')
         setFiltroPlaca('')
         setTimeout(buscar, 0)
     }
 
-    const hayFiltros = busquedaApto || filtroTipo !== 'todos' || filtroRelacion !== 'todos' || filtroPlaca
+
 
     // ── Modal nuevo ────────────────────────────────────────────
     const abrirNuevo = () => {
@@ -328,126 +309,132 @@ export default function VehiculosPage() {
                     </div>
 
                     {/* ── STATS ──────────────────────────────────────────── */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div className="grid grid-cols-4 gap-3">
                         {[
-                            { label: 'Total', value: resumen.total, color: 'text-gray-800', bg: 'bg-white', border: 'border-gray-200', sub: 'vehículos' },
-                            { label: 'Carros', value: resumen.carros, color: 'text-blue-700', bg: 'bg-blue-50', border: 'border-blue-100', sub: 'registrados' },
-                            { label: 'Motos', value: resumen.motos, color: 'text-amber-700', bg: 'bg-amber-50', border: 'border-amber-100', sub: 'registradas' },
-                            { label: 'Bicicletas', value: resumen.bicis, color: 'text-emerald-700', bg: 'bg-emerald-50', border: 'border-emerald-100', sub: 'registradas' },
-                        ].map(({ label, value, color, bg, border, sub }) => (
-                            <div key={label} className={`${bg} rounded-2xl border ${border} p-4`}>
+                            { label: 'Total', value: resumen.total, sub: 'vehículos' },
+                            { label: 'Carros', value: resumen.carros, sub: 'registrados' },
+                            { label: 'Motos', value: resumen.motos, sub: 'registradas' },
+                            { label: 'Bicicletas', value: resumen.bicis, sub: 'registradas' },
+                        ].map(({ label, value, sub }) => (
+                            <div key={label} className="bg-white rounded-2xl border border-gray-100 p-4">
                                 <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">{label}</p>
-                                <p className={`text-3xl font-black ${color} leading-none`}>{value}</p>
+                                <p className="text-3xl font-black text-gray-900 leading-none">{value}</p>
                                 <p className="text-xs text-gray-400 mt-1">{sub}</p>
                             </div>
                         ))}
                     </div>
 
-                    {/* ── BARRA DE BÚSQUEDA ──────────────────────────────── */}
-                    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                    {/* ── FILTROS DE TIPO (botones pill) + BÚSQUEDA ──────── */}
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-3">
 
-                        {/* Búsqueda principal */}
-                        <div className="flex items-center gap-2 p-3 border-b border-gray-100">
-                            <div className="flex-1 flex items-center gap-2 bg-slate-50 rounded-xl px-3 py-2">
-                                <Search size={15} className="text-gray-400 shrink-0" />
+                        {/* Botones de tipo */}
+                        <div className="flex items-center gap-2 flex-wrap">
+                            {[
+                                { key: 'carro', label: '🚗 Carros', icon: null },
+                                { key: 'moto', label: '🏍️ Motos', icon: null },
+                                { key: 'bicicleta', label: '🚲 Bicicletas', icon: null },
+                            ].map(({ key, label }) => (
+                                <button
+                                    key={key}
+                                    onClick={() => setFiltroTipo(key)}
+                                    className={`px-4 py-2 rounded-xl text-sm font-bold transition-all border
+                                        ${filtroTipo === key
+                                            ? 'bg-gray-900 text-white border-gray-900 shadow-sm'
+                                            : 'bg-white text-gray-500 border-gray-200 hover:border-gray-300 hover:bg-gray-50'}`}>
+                                    {label}
+                                </button>
+                            ))}
+                        </div>
+
+                        {/* Búsqueda por placa */}
+                        <div className="flex items-center gap-2 sm:ml-auto">
+                            <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-3 py-2 hover:border-gray-300 transition-colors">
+                                <Search size={14} className="text-gray-400 shrink-0" />
                                 <input
                                     value={filtroPlaca}
                                     onChange={e => setFiltroPlaca(e.target.value.toUpperCase())}
                                     onKeyDown={e => e.key === 'Enter' && buscar()}
                                     placeholder="Buscar por placa…"
-                                    className="flex-1 bg-transparent text-sm text-gray-800 placeholder:text-gray-300 focus:outline-none uppercase font-mono font-semibold"
+                                    className="w-40 bg-transparent text-sm text-gray-800 placeholder:text-gray-300 focus:outline-none uppercase font-mono font-semibold"
                                 />
                                 {filtroPlaca && (
                                     <button onClick={() => { setFiltroPlaca(''); setTimeout(buscar, 0) }}>
-                                        <X size={13} className="text-gray-400" />
+                                        <X size={13} className="text-gray-400 hover:text-gray-700 transition-colors" />
                                     </button>
                                 )}
                             </div>
+
+                            {/* Filtros avanzados (apto + relación) */}
                             <button onClick={() => setFiltrosAbiertos(v => !v)}
-                                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border text-sm font-medium transition-all ${filtrosAbiertos || hayFiltros
-                                    ? 'bg-gray-900 text-white border-gray-900'
-                                    : 'border-gray-200 text-gray-600 hover:border-gray-300 hover:bg-gray-50'}`}>
+                                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border text-sm font-medium transition-all
+                                    ${filtrosAbiertos || busquedaApto || filtroRelacion !== 'todos'
+                                        ? 'bg-gray-900 text-white border-gray-900'
+                                        : 'border-gray-200 text-gray-600 hover:border-gray-300 hover:bg-gray-50'}`}>
                                 <Filter size={14} />
-                                <span className="hidden sm:inline">Filtros</span>
-                                {hayFiltros && (
-                                    <span className="w-5 h-5 rounded-full bg-blue-500 text-white text-[10px] font-bold flex items-center justify-center">
-                                        {[busquedaApto, filtroTipo !== 'todos', filtroRelacion !== 'todos', filtroPlaca].filter(Boolean).length}
-                                    </span>
-                                )}
+                                <span className="hidden sm:inline">Más filtros</span>
                             </button>
+
                             <button onClick={buscar}
                                 className="px-4 py-2 rounded-xl bg-gray-900 text-white text-sm font-bold hover:bg-gray-800 active:scale-[0.97] transition-all">
                                 Buscar
                             </button>
                         </div>
+                    </div>
 
-                        {/* Panel filtros expandible */}
-                        {filtrosAbiertos && (
-                            <div className="p-4 bg-slate-50 border-b border-gray-100">
-                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                                    <div>
-                                        <label className={labelClass}>Apartamento</label>
-                                        <div className="flex gap-2">
-                                            <input
-                                                value={busquedaApto}
-                                                onChange={e => setBusquedaApto(e.target.value)}
-                                                onKeyDown={e => e.key === 'Enter' && buscar()}
-                                                placeholder="5101 ó 5-101"
-                                                className={inputClass}
-                                            />
-                                            {busquedaApto && (
-                                                <button onClick={() => { setBusquedaApto(''); setTimeout(buscar, 0) }}
-                                                    className="px-2.5 rounded-xl border border-gray-200 text-gray-400 hover:text-gray-700 bg-white transition-colors">
-                                                    <X size={13} />
-                                                </button>
-                                            )}
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <label className={labelClass}>Tipo</label>
-                                        <select value={filtroTipo} onChange={e => setFiltroTipo(e.target.value)} className={inputClass}>
-                                            <option value="todos">Todos</option>
-                                            {TIPOS.map(t => <option key={t} value={t} className="capitalize">{t.charAt(0).toUpperCase() + t.slice(1)}</option>)}
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <label className={labelClass}>Relación</label>
-                                        <select value={filtroRelacion} onChange={e => setFiltroRelacion(e.target.value)} className={inputClass}>
-                                            <option value="todos">Todas</option>
-                                            <option value="propietario">Propietario</option>
-                                            <option value="arrendatario">Arrendatario</option>
-                                        </select>
+                    {/* Panel filtros expandibles */}
+                    {filtrosAbiertos && (
+                        <div className="bg-white border border-gray-100 rounded-2xl p-4">
+                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                                <div>
+                                    <label className={labelClass}>Apartamento</label>
+                                    <div className="flex gap-2">
+                                        <input
+                                            value={busquedaApto}
+                                            onChange={e => setBusquedaApto(e.target.value)}
+                                            onKeyDown={e => e.key === 'Enter' && buscar()}
+                                            placeholder="5101 ó 5-101"
+                                            className={inputClass}
+                                        />
+                                        {busquedaApto && (
+                                            <button onClick={() => { setBusquedaApto(''); setTimeout(buscar, 0) }}
+                                                className="px-2.5 rounded-xl border border-gray-200 text-gray-400 hover:text-gray-700 bg-white transition-colors">
+                                                <X size={13} />
+                                            </button>
+                                        )}
                                     </div>
                                 </div>
-                                {hayFiltros && (
-                                    <button onClick={limpiarFiltros}
-                                        className="mt-3 text-xs text-gray-400 hover:text-red-500 flex items-center gap-1 transition-colors">
-                                        <X size={12} /> Limpiar todos los filtros
-                                    </button>
-                                )}
+                                <div>
+                                    <label className={labelClass}>Relación</label>
+                                    <select value={filtroRelacion} onChange={e => setFiltroRelacion(e.target.value)} className={inputClass}>
+                                        <option value="todos">Todas</option>
+                                        <option value="propietario">Propietario</option>
+                                        <option value="arrendatario">Arrendatario</option>
+                                    </select>
+                                </div>
                             </div>
-                        )}
-
-                        {/* Contador y estado */}
-                        <div className="px-4 py-2.5 flex items-center justify-between">
-                            <p className="text-xs font-semibold text-gray-400">
-                                {isPending ? (
-                                    <span className="animate-pulse">Buscando…</span>
-                                ) : vehiculos.length === 0
-                                    ? 'Sin resultados'
-                                    : `${vehiculos.length} vehículo${vehiculos.length !== 1 ? 's' : ''} encontrado${vehiculos.length !== 1 ? 's' : ''}`}
-                            </p>
-                            {hayFiltros && !isPending && (
-                                <button onClick={limpiarFiltros} className="text-xs text-blue-500 hover:text-blue-700 font-medium transition-colors">
-                                    Ver todos
+                            {(busquedaApto || filtroRelacion !== 'todos') && (
+                                <button onClick={limpiarFiltros}
+                                    className="mt-3 text-xs text-gray-400 hover:text-red-500 flex items-center gap-1 transition-colors">
+                                    <X size={12} /> Limpiar filtros
                                 </button>
                             )}
                         </div>
+                    )}
+
+                    {/* Contador */}
+                    <div className="flex items-center justify-between">
+                        <p className="text-xs font-semibold text-gray-400">
+                            {isPending
+                                ? <span className="animate-pulse">Buscando…</span>
+                                : vehiculos.length === 0
+                                    ? 'Sin resultados'
+                                    : `${vehiculos.length} vehículo${vehiculos.length !== 1 ? 's' : ''} encontrado${vehiculos.length !== 1 ? 's' : ''}`}
+                        </p>
                     </div>
 
                     {/* ── GRILLA DE TARJETAS ─────────────────────────────── */}
                     {vehiculos.length > 0 && (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
                             {vehiculos.map(v => (
                                 <VehiculoCard
                                     key={v.id}
@@ -466,19 +453,13 @@ export default function VehiculosPage() {
                             <div className="w-16 h-16 rounded-2xl bg-gray-50 flex items-center justify-center mb-4">
                                 <Car size={32} strokeWidth={1.2} className="text-gray-300" />
                             </div>
-                            <p className="font-bold text-gray-600 mb-1">
-                                {hayFiltros ? 'Sin resultados para esa búsqueda' : 'Aún no hay vehículos registrados'}
-                            </p>
-                            <p className="text-sm text-gray-400 mb-5">
-                                {hayFiltros ? 'Prueba cambiando los filtros' : 'Registra el primer vehículo de un residente'}
-                            </p>
-                            {hayFiltros && (
-                                <button onClick={limpiarFiltros}
-                                    className="px-4 py-2 rounded-xl border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 transition-colors mb-3">
-                                    Limpiar filtros
-                                </button>
-                            )}
-                            {isAdmin && !hayFiltros && (
+                            <p className="font-bold text-gray-600 mb-1">Sin resultados</p>
+                            <p className="text-sm text-gray-400 mb-5">Prueba cambiando el tipo o la búsqueda</p>
+                            <button onClick={limpiarFiltros}
+                                className="px-4 py-2 rounded-xl border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 transition-colors mb-3">
+                                Ver todos
+                            </button>
+                            {isAdmin && (
                                 <button onClick={abrirNuevo}
                                     className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gray-900 text-white text-sm font-bold hover:bg-gray-800 active:scale-[0.97] transition-all">
                                     <Plus size={16} /> Registrar vehículo

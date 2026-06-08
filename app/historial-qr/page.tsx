@@ -299,7 +299,7 @@ export default function HistorialQRPage() {
         <div className="min-h-dvh bg-[#f5f5f5]">
             <Sidebar />
             <div className="flex flex-col min-h-dvh lg:ml-60">
-                <TopBar titulo="Historial QR" />
+                <TopBar titulo="Control de Propietarios" />
                 <main className="p-3 sm:p-5 lg:p-8 space-y-4 fade-in">
 
                     {/* ── Header ─────────────────────────────────── */}
@@ -307,7 +307,7 @@ export default function HistorialQRPage() {
                         <div>
                             <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900 flex items-center gap-2">
                                 <QrCode size={22} className="text-gray-500" />
-                                Historial de acceso QR
+                                Control de Propietarios
                             </h1>
                             <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
                                 Movimientos diarios por vehículo

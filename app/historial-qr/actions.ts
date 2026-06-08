@@ -43,10 +43,7 @@ export async function getHistorialQR(filtros: FiltrosHistorialQR): Promise<{
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return { fecha: '', vehiculos: [], error: 'no_auth' }
 
-    // Verificar rol admin
-    const { data: perfil } = await supabase
-        .from('perfiles').select('rol').eq('id', user.id).single()
-    if (perfil?.rol !== 'admin') return { fecha: '', vehiculos: [], error: 'no_admin' }
+    // Todos los roles autenticados pueden acceder a Control de Propietarios
 
     // Fecha en hora Colombia (UTC-5)
     const ahora = new Date()
