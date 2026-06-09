@@ -79,7 +79,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
     if (!parsed) { setErrorBusqueda('Formato inválido. Usa 5101 o 5-101'); setBuscando(false); return }
     const { data } = await supabase
       .from('apartamentos').select('titular_nombre, torre, numero')
-      .eq('torre', parsed.torre).eq('numero', parsed.numero).single()
+      .eq('torre', parsed.torre).eq('numero', parsed.numero).maybeSingle()
     if (!data?.titular_nombre) {
       setErrorBusqueda(`No se encontró propietario en T${parsed.torre} Apto ${parsed.numero}`)
     } else {
