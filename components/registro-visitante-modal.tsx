@@ -71,10 +71,11 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
     setPlacaValida(valida)
   }
 
-  const buscarPropietario = async () => {
-    if (!busqueda.trim()) return
+  const buscarPropietario = async (valorDirecto?: string) => {
+    const texto = valorDirecto ?? busqueda
+    if (!texto.trim()) return
     setBuscando(true); setErrorBusqueda(''); setPropietario(null)
-    const parsed = parsearApto(busqueda)
+    const parsed = parsearApto(texto)
     if (!parsed) { setErrorBusqueda('Formato inválido. Usa 5101 o 5-101'); setBuscando(false); return }
     const { data } = await supabase
       .from('apartamentos').select('titular_nombre, torre, numero')
@@ -165,7 +166,11 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
               <div className="flex gap-2">
                 <input
                   ref={busquedaRef} value={busqueda}
-                  onChange={e => { setBusqueda(e.target.value); setErrorBusqueda(''); setPropietario(null) }}
+                  onChange={e => {
+                    const val = e.target.value
+                    setBusqueda(val); setErrorBusqueda(''); setPropietario(null)
+                    if (parsearApto(val)) buscarPropietario(val)
+                  }}
                   onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), buscarPropietario())}
                   placeholder="5101 ó 5-101"
                   className={`${inputClass} ${propietario ? 'opacity-50' : ''}`}
@@ -177,7 +182,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
                     <X size={15} />
                   </button>
                 ) : (
-                  <button type="button" onClick={buscarPropietario}
+                  <button type="button" onClick={() => buscarPropietario()}
                     disabled={buscando || !busqueda.trim()}
                     className="px-3 py-3 rounded-xl bg-gray-900 text-white hover:bg-gray-800 transition-colors disabled:opacity-40 shrink-0">
                     {buscando ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Search size={15} />}
