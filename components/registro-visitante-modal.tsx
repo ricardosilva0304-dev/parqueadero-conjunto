@@ -81,7 +81,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
       .from('apartamentos').select('titular_nombre, torre, numero')
       .eq('torre', parsed.torre).eq('numero', parsed.numero).maybeSingle()
     if (!data?.titular_nombre) {
-      setErrorBusqueda(`No se encontró propietario en T${parsed.torre} Apto ${parsed.numero}`)
+      setErrorBusqueda(``)
     } else {
       setPropietario({ nombre: data.titular_nombre, torre: data.torre, numero: data.numero })
     }
