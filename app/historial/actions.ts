@@ -11,14 +11,11 @@ export type FiltrosHistorial = {
     tipo_vehiculo?: string
     estado_pago?: string
     vigilante_id?: string
-    // ✅ FIX: página para paginación
     pagina?: number
+    /** Si es true, trae TODOS los registros del rango sin paginación (máx. 500).
+     *  Úsalo solo para la vista de 7 días donde necesitamos agrupar por día. */
+    sinPaginar?: boolean
 }
-
-// ✅ FIX: Límite por página configurable y total expuesto al cliente
-// Antes: .limit(200) hardcodeado sin avisar al usuario que había más registros.
-// Ahora: se devuelve también el total real de registros que coinciden con los
-// filtros, para que el cliente pueda mostrar "Mostrando 1-50 de 342" y navegar.
 
 export async function getHistorial(filtros: FiltrosHistorial): Promise<{
     registros: any[]
@@ -31,21 +28,22 @@ export async function getHistorial(filtros: FiltrosHistorial): Promise<{
     if (!user) redirect('/login')
 
     const pagina = Math.max(1, filtros.pagina ?? 1)
-    const desde = (pagina - 1) * HISTORIAL_PAGE_SIZE
-    const hasta = desde + HISTORIAL_PAGE_SIZE - 1
 
-    // ✅ FIX: se usa { count: 'exact' } para conocer el total real sin traer
-    // todos los registros, y .range() para la paginación server-side.
     let query = supabase
         .from('registros')
         .select('*', { count: 'exact' })
         .eq('estado_registro', 'finalizado')
         .order('fecha_salida', { ascending: false })
-        .range(desde, hasta)
 
-    // ✅ FIX: filtro de fecha sobre fecha_salida (no fecha_entrada) para que
-    // los registros aparezcan en el día en que realmente cerraron, evitando
-    // discrepancias en cierres de caja cuando un vehículo entra y sale en días distintos.
+    // Paginación: si sinPaginar=true traemos hasta 500 (cubre 7 días holgadamente)
+    if (filtros.sinPaginar) {
+        query = query.limit(500)
+    } else {
+        const desde = (pagina - 1) * HISTORIAL_PAGE_SIZE
+        const hasta = desde + HISTORIAL_PAGE_SIZE - 1
+        query = query.range(desde, hasta)
+    }
+
     if (filtros.desde) query = query.gte('fecha_salida', `${filtros.desde}T00:00:00-05:00`)
     if (filtros.hasta) query = query.lte('fecha_salida', `${filtros.hasta}T23:59:59-05:00`)
     if (filtros.placa?.trim()) query = query.ilike('placa', `%${filtros.placa.trim()}%`)
@@ -57,7 +55,7 @@ export async function getHistorial(filtros: FiltrosHistorial): Promise<{
     if (error) throw new Error(error.message)
 
     const total = count ?? 0
-    const totalPaginas = Math.ceil(total / HISTORIAL_PAGE_SIZE)
+    const totalPaginas = filtros.sinPaginar ? 1 : Math.ceil(total / HISTORIAL_PAGE_SIZE)
 
     if (!registros?.length) return { registros: [], total, pagina, totalPaginas }
 

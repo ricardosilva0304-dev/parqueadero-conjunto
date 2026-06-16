@@ -5,12 +5,13 @@ import { TopBar } from '@/components/top-bar'
 import { useReactToPrint } from 'react-to-print'
 import ThermalPrintButton from '@/components/thermal-print-button'
 import { getHistorial, type FiltrosHistorial } from './actions'
-import { hoyCol, fmtHoraCol, fmtFechaTextoCol } from '@/lib/utils'
+import { hoyCol, fmtHoraCol, fmtFechaTextoCol, fmtFechaCol } from '@/lib/utils'
 import { Sidebar } from '@/components/sidebar'
 import { ReciboPrint } from '@/components/recibo-print'
 import {
     History, Search, Clock, CheckCircle2,
-    AlertCircle, X, Car, Bike, Receipt, Filter
+    AlertCircle, X, Car, Bike, Receipt, Filter,
+    ChevronDown, ChevronUp, CalendarDays
 } from 'lucide-react'
 
 // ── Helpers ───────────────────────────────────────────────────
@@ -25,6 +26,24 @@ function duracion(entrada: string, salida: string) {
 }
 function fmtHora(iso: string) {
     return fmtHoraCol(iso)
+}
+
+/** Retorna YYYY-MM-DD de un ISO string en hora Colombia */
+function fechaColDeISO(iso: string): string {
+    return new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Bogota' })
+}
+
+/** Genera array de fechas YYYY-MM-DD desde hace N días hasta hoy (Colombia) */
+function ultimos7Dias(): string[] {
+    const hoy = hoyCol()
+    const dias: string[] = []
+    for (let i = 6; i >= 0; i--) {
+        // Tomamos hoy en Colombia y restamos i días
+        const d = new Date(hoy + 'T12:00:00-05:00')
+        d.setDate(d.getDate() - i)
+        dias.push(d.toLocaleDateString('en-CA', { timeZone: 'America/Bogota' }))
+    }
+    return dias
 }
 
 type Registro = {
@@ -202,54 +221,193 @@ function TarjetaRegistro({ r }: { r: Registro }) {
     )
 }
 
-// ══════════════════════════════════════════════════════════════
-export default function HistorialPage() {
-    const [registros, setRegistros] = useState<Registro[]>([])
-    const [isPending, startTransition] = useTransition()
-    const [cargado, setCargado] = useState(false)
+// ── Bloque de un día ─────────────────────────────────────────
+function BloqueDia({ fecha, registros, esHoy }: { fecha: string; registros: Registro[]; esHoy: boolean }) {
+    const [expandido, setExpandido] = useState(esHoy)
 
-    // Filtro: solo placa. Fecha siempre = hoy.
-    const [placa, setPlaca] = useState('')
-    const [buscandoPorPlaca, setBuscandoPorPlaca] = useState(false)
-
-    const cargarHoy = useCallback((placaFiltro = '') => {
-        const filtros: FiltrosHistorial = {
-            desde: hoyCol(),
-            hasta: hoyCol(),
-            placa: placaFiltro || undefined,
-            tipo_vehiculo: 'todos',
-            estado_pago: 'todos',
-            vigilante_id: 'todos',
-        }
-        startTransition(async () => {
-            const data = await getHistorial(filtros)
-            setRegistros(data.registros as Registro[])
-            setCargado(true)
-        })
-    }, [])
-
-    useEffect(() => { cargarHoy() }, [])
-
-    const handleBuscar = () => {
-        setBuscandoPorPlaca(!!placa.trim())
-        cargarHoy(placa.trim())
-    }
-
-    const handleLimpiar = () => {
-        setPlaca('')
-        setBuscandoPorPlaca(false)
-        cargarHoy('')
-    }
-
-    // Métricas del día
     const totalCobrado = registros.reduce((s, r) => s + (r.valor_cobrado || 0), 0)
     const countPagado = registros.filter(r => r.estado_pago !== 'pendiente').length
     const countPendiente = registros.filter(r => r.estado_pago === 'pendiente').length
     const countCarros = registros.filter(r => r.tipo_vehiculo?.toLowerCase() === 'carro').length
     const countMotos = registros.filter(r => r.tipo_vehiculo?.toLowerCase() === 'moto').length
 
-    // Fecha legible de hoy
-    const fechaHoyTexto = fmtFechaTextoCol(hoyCol(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+    const tituloFecha = fmtFechaTextoCol(fecha, { weekday: 'long', day: 'numeric', month: 'long' })
+    const fechaCorta = fmtFechaCol(fecha + 'T12:00:00', { day: '2-digit', month: '2-digit', year: 'numeric' })
+
+    return (
+        <div className={`rounded-2xl border overflow-hidden transition-all ${esHoy ? 'border-gray-900/20 shadow-sm' : 'border-gray-100'}`}>
+            {/* Cabecera del día — siempre visible */}
+            <button
+                onClick={() => setExpandido(e => !e)}
+                className={`w-full flex items-center gap-3 px-4 py-3.5 text-left transition-colors
+                    ${esHoy ? 'bg-gray-900' : 'bg-white hover:bg-gray-50'}`}
+            >
+                {/* Icono fecha */}
+                <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0
+                    ${esHoy ? 'bg-white/15' : 'bg-gray-100'}`}>
+                    <CalendarDays size={15} className={esHoy ? 'text-white' : 'text-gray-500'} />
+                </div>
+
+                {/* Título y fecha */}
+                <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                        <span className={`text-sm font-bold capitalize ${esHoy ? 'text-white' : 'text-gray-900'}`}>
+                            {tituloFecha}
+                        </span>
+                        {esHoy && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-white/20 text-white text-[10px] font-bold uppercase tracking-wider">
+                                Hoy
+                            </span>
+                        )}
+                    </div>
+                    <p className={`text-[11px] mt-0.5 ${esHoy ? 'text-white/50' : 'text-gray-400'}`}>
+                        {fechaCorta} · {registros.length} registro{registros.length !== 1 ? 's' : ''}
+                    </p>
+                </div>
+
+                {/* Mini métricas resumidas */}
+                {registros.length > 0 && (
+                    <div className="hidden sm:flex items-center gap-3 shrink-0">
+                        <span className={`text-sm font-black ${esHoy ? 'text-white' : 'text-gray-900'}`}>
+                            {fmtPesos(totalCobrado)}
+                        </span>
+                        {countPendiente > 0 && (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">
+                                <AlertCircle size={9} />{countPendiente} pend.
+                            </span>
+                        )}
+                        <div className={`flex items-center gap-1.5 text-[11px] font-semibold ${esHoy ? 'text-white/60' : 'text-gray-400'}`}>
+                            <span className="flex items-center gap-0.5"><Car size={10} />{countCarros}</span>
+                            <span className="flex items-center gap-0.5"><Bike size={10} />{countMotos}</span>
+                        </div>
+                    </div>
+                )}
+
+                {/* Chevron */}
+                <div className={`shrink-0 ${esHoy ? 'text-white/50' : 'text-gray-300'}`}>
+                    {expandido ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                </div>
+            </button>
+
+            {/* Contenido expandible */}
+            {expandido && (
+                <div className="bg-gray-50/50 border-t border-gray-100">
+                    {registros.length === 0 ? (
+                        <div className="flex flex-col items-center justify-center py-10 px-4">
+                            <div className="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center mb-3">
+                                <History size={18} strokeWidth={1.5} className="text-gray-300" />
+                            </div>
+                            <p className="text-xs text-gray-400 font-medium">Sin registros este día</p>
+                        </div>
+                    ) : (
+                        <div className="p-3 sm:p-4 space-y-4">
+                            {/* Métricas del día */}
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                <div className="bg-white rounded-xl border border-gray-100 p-3">
+                                    <p className="text-[10px] text-gray-400 font-medium">Total cobrado</p>
+                                    <p className="text-base font-black text-gray-900 mt-0.5 leading-none">{fmtPesos(totalCobrado)}</p>
+                                </div>
+                                <div className="bg-white rounded-xl border border-gray-100 p-3">
+                                    <p className="text-[10px] text-gray-400 font-medium">Registros</p>
+                                    <p className="text-base font-black text-gray-900 mt-0.5 leading-none tabular-nums">{registros.length}</p>
+                                    <div className="flex items-center gap-2 mt-1">
+                                        <span className="text-[10px] text-blue-500 font-semibold flex items-center gap-0.5"><Car size={9} />{countCarros}</span>
+                                        <span className="text-[10px] text-violet-500 font-semibold flex items-center gap-0.5"><Bike size={9} />{countMotos}</span>
+                                    </div>
+                                </div>
+                                <div className="bg-emerald-50 rounded-xl border border-emerald-100 p-3">
+                                    <p className="text-[10px] text-emerald-600 font-medium">Pagados</p>
+                                    <p className="text-base font-black text-emerald-700 mt-0.5 leading-none tabular-nums">{countPagado}</p>
+                                </div>
+                                <div className={`rounded-xl border p-3 ${countPendiente > 0 ? 'bg-amber-50 border-amber-100' : 'bg-white border-gray-100'}`}>
+                                    <p className={`text-[10px] font-medium ${countPendiente > 0 ? 'text-amber-600' : 'text-gray-400'}`}>Pendientes</p>
+                                    <p className={`text-base font-black mt-0.5 leading-none tabular-nums ${countPendiente > 0 ? 'text-amber-700' : 'text-gray-300'}`}>{countPendiente}</p>
+                                </div>
+                            </div>
+
+                            {/* Tarjetas */}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                                {registros.map(r => (
+                                    <TarjetaRegistro key={r.id} r={r} />
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            )}
+        </div>
+    )
+}
+
+// ══════════════════════════════════════════════════════════════
+export default function HistorialPage() {
+    const [registros, setRegistros] = useState<Registro[]>([])
+    const [isPending, startTransition] = useTransition()
+    const [cargado, setCargado] = useState(false)
+
+    const [placa, setPlaca] = useState('')
+    const [buscandoPorPlaca, setBuscandoPorPlaca] = useState(false)
+
+    const dias = ultimos7Dias()
+    const hoy = hoyCol()
+
+    const cargar7Dias = useCallback((placaFiltro = '') => {
+        // El action ya acepta desde/hasta, pedimos los últimos 7 días de una vez
+        const filtros: FiltrosHistorial = {
+            desde: dias[0],       // hace 6 días
+            hasta: dias[6],       // hoy
+            placa: placaFiltro || undefined,
+            tipo_vehiculo: 'todos',
+            estado_pago: 'todos',
+            vigilante_id: 'todos',
+            sinPaginar: true,     // traemos todos sin paginar para agrupar por día
+        }
+        startTransition(async () => {
+            const data = await getHistorial(filtros)
+            setRegistros(data.registros as Registro[])
+            setCargado(true)
+        })
+    }, [dias[0]])
+
+    useEffect(() => { cargar7Dias() }, [])
+
+    // Auto-refresh al cambiar de día (a medianoche Colombia)
+    useEffect(() => {
+        const ahora = new Date()
+        const mañana = new Date(ahora)
+        mañana.setDate(mañana.getDate() + 1)
+        mañana.setHours(0, 1, 0, 0) // 00:01 AM
+        const msHastaMañana = mañana.getTime() - ahora.getTime()
+
+        const timer = setTimeout(() => {
+            cargar7Dias(placa.trim())
+        }, msHastaMañana)
+
+        return () => clearTimeout(timer)
+    }, [cargar7Dias, placa])
+
+    const handleBuscar = () => {
+        setBuscandoPorPlaca(!!placa.trim())
+        cargar7Dias(placa.trim())
+    }
+
+    const handleLimpiar = () => {
+        setPlaca('')
+        setBuscandoPorPlaca(false)
+        cargar7Dias('')
+    }
+
+    // Agrupar registros por día (fecha_salida en Colombia)
+    const registrosPorDia: Record<string, Registro[]> = {}
+    for (const d of dias) registrosPorDia[d] = []
+    for (const r of registros) {
+        const dia = fechaColDeISO(r.fecha_salida)
+        if (registrosPorDia[dia]) registrosPorDia[dia].push(r)
+    }
+
+    // Totales generales de la semana
+    const totalSemana = registros.reduce((s, r) => s + (r.valor_cobrado || 0), 0)
+    const totalRegistros = registros.length
 
     return (
         <div className="min-h-dvh bg-[#f0f2f5]">
@@ -265,61 +423,37 @@ export default function HistorialPage() {
                                 <div className="w-8 h-8 rounded-xl bg-gray-900 flex items-center justify-center shrink-0">
                                     <History size={16} className="text-white" />
                                 </div>
-                                Historial de hoy
+                                Historial — últimos 7 días
                             </h1>
                             <p className="text-xs sm:text-sm text-gray-500 mt-1 ml-10 capitalize">
-                                {fechaHoyTexto}
+                                {fmtFechaTextoCol(dias[0], { day: 'numeric', month: 'long' })} → {fmtFechaTextoCol(hoy, { weekday: 'long', day: 'numeric', month: 'long' })}
                             </p>
                         </div>
                     </div>
 
-                    {/* ── Métricas del día ──────────────────────────── */}
-                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
-                        {/* Total cobrado — destacado */}
-                        <div className="col-span-2 lg:col-span-1 bg-gray-900 rounded-2xl p-4 sm:p-5 flex items-center gap-4">
+                    {/* ── Resumen de la semana ──────────────────────── */}
+                    <div className="grid grid-cols-2 gap-2 sm:gap-3">
+                        <div className="bg-gray-900 rounded-2xl p-4 sm:p-5 flex items-center gap-4">
                             <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
                                 <Receipt size={18} className="text-white" />
                             </div>
                             <div className="min-w-0">
-                                <p className="text-xs text-white/50 font-medium">Total cobrado</p>
+                                <p className="text-xs text-white/50 font-medium">Total semana</p>
                                 <p className="text-xl sm:text-2xl font-black text-white leading-none mt-0.5 truncate">
-                                    {fmtPesos(totalCobrado)}
+                                    {fmtPesos(totalSemana)}
                                 </p>
                             </div>
                         </div>
-
-                        <div className="bg-white rounded-2xl border border-gray-100 p-4 sm:p-5">
-                            <p className="text-xs text-gray-400 font-medium">Registros</p>
-                            <p className="text-3xl font-black text-gray-900 mt-0.5 tabular-nums">{registros.length}</p>
-                            <div className="flex items-center gap-2 mt-1.5">
-                                <span className="inline-flex items-center gap-1 text-[11px] text-blue-500 font-semibold">
-                                    <Car size={10} />{countCarros}
-                                </span>
-                                <span className="inline-flex items-center gap-1 text-[11px] text-violet-500 font-semibold">
-                                    <Bike size={10} />{countMotos}
-                                </span>
+                        <div className="bg-white rounded-2xl border border-gray-100 p-4 sm:p-5 flex items-center gap-4">
+                            <div className="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center shrink-0">
+                                <CalendarDays size={18} className="text-gray-500" />
                             </div>
-                        </div>
-
-                        <div className="bg-emerald-50 rounded-2xl border border-emerald-100 p-4 sm:p-5">
-                            <p className="text-xs text-emerald-600 font-medium">Pagados</p>
-                            <p className="text-3xl font-black text-emerald-700 mt-0.5 tabular-nums">{countPagado}</p>
-                            <span className="inline-flex items-center gap-1 text-[11px] text-emerald-500 font-semibold mt-1.5">
-                                <CheckCircle2 size={10} />Al día
-                            </span>
-                        </div>
-
-                        <div className={`rounded-2xl border p-4 sm:p-5
-                            ${countPendiente > 0 ? 'bg-amber-50 border-amber-100' : 'bg-white border-gray-100'}`}>
-                            <p className={`text-xs font-medium ${countPendiente > 0 ? 'text-amber-600' : 'text-gray-400'}`}>Pendientes</p>
-                            <p className={`text-3xl font-black mt-0.5 tabular-nums ${countPendiente > 0 ? 'text-amber-700' : 'text-gray-300'}`}>
-                                {countPendiente}
-                            </p>
-                            {countPendiente > 0 && (
-                                <span className="inline-flex items-center gap-1 text-[11px] text-amber-500 font-semibold mt-1.5">
-                                    <AlertCircle size={10} />Por cobrar
-                                </span>
-                            )}
+                            <div className="min-w-0">
+                                <p className="text-xs text-gray-400 font-medium">Registros semana</p>
+                                <p className="text-xl sm:text-2xl font-black text-gray-900 leading-none mt-0.5 tabular-nums">
+                                    {totalRegistros}
+                                </p>
+                            </div>
                         </div>
                     </div>
 
@@ -332,7 +466,7 @@ export default function HistorialPage() {
                                     value={placa}
                                     onChange={e => setPlaca(e.target.value.toUpperCase())}
                                     onKeyDown={e => e.key === 'Enter' && handleBuscar()}
-                                    placeholder="Buscar por placa…"
+                                    placeholder="Buscar placa en los 7 días…"
                                     className="w-full pl-9 pr-4 py-2.5 text-sm rounded-xl border border-gray-200
                                         focus:outline-none focus:border-gray-400 bg-gray-50 text-gray-900
                                         uppercase placeholder:normal-case placeholder:text-gray-300 transition-colors"
@@ -365,71 +499,41 @@ export default function HistorialPage() {
                         </div>
                         {buscandoPorPlaca && (
                             <p className="text-xs text-gray-400 mt-2 ml-1">
-                                Mostrando resultados para <span className="font-bold text-gray-700 tracking-wider">{placa}</span>
+                                Mostrando resultados para <span className="font-bold text-gray-700 tracking-wider">{placa}</span> en los últimos 7 días
                             </p>
                         )}
                     </div>
 
                     {/* ── Estado: cargando ───────────────────────────── */}
                     {isPending && (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        <div className="space-y-3">
                             {[1, 2, 3].map(i => (
-                                <div key={i} className="bg-white rounded-2xl border border-gray-100 p-4 h-48 animate-pulse">
-                                    <div className="h-1 w-full bg-gray-100 rounded mb-4" />
-                                    <div className="h-6 w-24 bg-gray-100 rounded mb-2" />
-                                    <div className="h-4 w-16 bg-gray-100 rounded mb-4" />
-                                    <div className="grid grid-cols-2 gap-2">
-                                        <div className="h-14 bg-gray-100 rounded-xl" />
-                                        <div className="h-14 bg-gray-100 rounded-xl" />
+                                <div key={i} className="bg-white rounded-2xl border border-gray-100 p-4 h-16 animate-pulse">
+                                    <div className="flex items-center gap-3">
+                                        <div className="w-8 h-8 bg-gray-100 rounded-xl" />
+                                        <div className="flex-1">
+                                            <div className="h-3.5 w-32 bg-gray-100 rounded mb-2" />
+                                            <div className="h-2.5 w-20 bg-gray-100 rounded" />
+                                        </div>
                                     </div>
                                 </div>
                             ))}
                         </div>
                     )}
 
-                    {/* ── Estado: sin registros ──────────────────────── */}
-                    {!isPending && cargado && registros.length === 0 && (
-                        <div className="bg-white rounded-2xl border border-gray-100 flex flex-col items-center justify-center py-16 px-4">
-                            <div className="w-16 h-16 rounded-2xl bg-gray-50 flex items-center justify-center mb-4">
-                                <History size={28} strokeWidth={1.5} className="text-gray-300" />
-                            </div>
-                            <p className="text-sm font-semibold text-gray-500 text-center">
-                                {buscandoPorPlaca
-                                    ? `No hay registros con placa "${placa}" hoy`
-                                    : 'Sin registros finalizados hoy todavía'
-                                }
-                            </p>
-                            <p className="text-xs text-gray-400 mt-1 text-center">
-                                Los registros aparecen aquí al registrar la salida del vehículo
-                            </p>
+                    {/* ── Bloques por día ────────────────────────────── */}
+                    {!isPending && cargado && (
+                        <div className="space-y-3">
+                            {/* Mostramos del más reciente al más antiguo */}
+                            {[...dias].reverse().map(dia => (
+                                <BloqueDia
+                                    key={dia}
+                                    fecha={dia}
+                                    registros={registrosPorDia[dia] || []}
+                                    esHoy={dia === hoy}
+                                />
+                            ))}
                         </div>
-                    )}
-
-                    {/* ── Grid de tarjetas ───────────────────────────── */}
-                    {!isPending && registros.length > 0 && (
-                        <>
-                            {/* Contador */}
-                            <div className="flex items-center justify-between px-1">
-                                <p className="text-xs text-gray-400 font-medium">
-                                    {registros.length} registro{registros.length !== 1 ? 's' : ''}
-                                    {buscandoPorPlaca && ` · placa "${placa}"`}
-                                </p>
-                                <div className="flex items-center gap-3">
-                                    <span className="inline-flex items-center gap-1 text-[11px] text-blue-500 font-semibold">
-                                        <div className="w-2 h-2 rounded-sm bg-blue-400" />Carros
-                                    </span>
-                                    <span className="inline-flex items-center gap-1 text-[11px] text-violet-500 font-semibold">
-                                        <div className="w-2 h-2 rounded-sm bg-violet-400" />Motos
-                                    </span>
-                                </div>
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                                {registros.map(r => (
-                                    <TarjetaRegistro key={r.id} r={r} />
-                                ))}
-                            </div>
-                        </>
                     )}
 
                 </main>
