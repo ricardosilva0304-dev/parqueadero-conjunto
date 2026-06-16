@@ -431,32 +431,6 @@ export default function HistorialPage() {
                         </div>
                     </div>
 
-                    {/* ── Resumen de la semana ──────────────────────── */}
-                    <div className="grid grid-cols-2 gap-2 sm:gap-3">
-                        <div className="bg-gray-900 rounded-2xl p-4 sm:p-5 flex items-center gap-4">
-                            <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
-                                <Receipt size={18} className="text-white" />
-                            </div>
-                            <div className="min-w-0">
-                                <p className="text-xs text-white/50 font-medium">Total semana</p>
-                                <p className="text-xl sm:text-2xl font-black text-white leading-none mt-0.5 truncate">
-                                    {fmtPesos(totalSemana)}
-                                </p>
-                            </div>
-                        </div>
-                        <div className="bg-white rounded-2xl border border-gray-100 p-4 sm:p-5 flex items-center gap-4">
-                            <div className="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center shrink-0">
-                                <CalendarDays size={18} className="text-gray-500" />
-                            </div>
-                            <div className="min-w-0">
-                                <p className="text-xs text-gray-400 font-medium">Registros semana</p>
-                                <p className="text-xl sm:text-2xl font-black text-gray-900 leading-none mt-0.5 tabular-nums">
-                                    {totalRegistros}
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-
                     {/* ── Barra de búsqueda por placa ───────────────── */}
                     <div className="bg-white rounded-2xl border border-gray-100 p-3 sm:p-4">
                         <div className="flex gap-2 items-center">
