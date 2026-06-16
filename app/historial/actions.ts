@@ -37,7 +37,7 @@ export async function getHistorial(filtros: FiltrosHistorial): Promise<{
 
     // Paginación: si sinPaginar=true traemos hasta 500 (cubre 7 días holgadamente)
     if (filtros.sinPaginar) {
-        query = query.limit(500)
+        query = query.limit(1000)
     } else {
         const desde = (pagina - 1) * HISTORIAL_PAGE_SIZE
         const hasta = desde + HISTORIAL_PAGE_SIZE - 1

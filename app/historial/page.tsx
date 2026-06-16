@@ -5,7 +5,7 @@ import { TopBar } from '@/components/top-bar'
 import { useReactToPrint } from 'react-to-print'
 import ThermalPrintButton from '@/components/thermal-print-button'
 import { getHistorial, type FiltrosHistorial } from './actions'
-import { hoyCol, fmtHoraCol, fmtFechaTextoCol, fmtFechaCol } from '@/lib/utils'
+import { hoyCol, fmtHoraCol, fmtFechaTextoCol, fmtFechaCol, primerDiaMesCol } from '@/lib/utils'
 import { Sidebar } from '@/components/sidebar'
 import { ReciboPrint } from '@/components/recibo-print'
 import {
@@ -33,15 +33,16 @@ function fechaColDeISO(iso: string): string {
     return new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Bogota' })
 }
 
-/** Genera array de fechas YYYY-MM-DD desde hace N días hasta hoy (Colombia) */
-function ultimos7Dias(): string[] {
+/** Genera array de fechas YYYY-MM-DD desde el primer día del mes hasta hoy (Colombia) */
+function diasDelMesActual(): string[] {
     const hoy = hoyCol()
+    const primero = primerDiaMesCol()
     const dias: string[] = []
-    for (let i = 6; i >= 0; i--) {
-        // Tomamos hoy en Colombia y restamos i días
-        const d = new Date(hoy + 'T12:00:00-05:00')
-        d.setDate(d.getDate() - i)
+    const d = new Date(primero + 'T12:00:00-05:00')
+    const fin = new Date(hoy + 'T12:00:00-05:00')
+    while (d <= fin) {
         dias.push(d.toLocaleDateString('en-CA', { timeZone: 'America/Bogota' }))
+        d.setDate(d.getDate() + 1)
     }
     return dias
 }
@@ -348,19 +349,18 @@ export default function HistorialPage() {
     const [placa, setPlaca] = useState('')
     const [buscandoPorPlaca, setBuscandoPorPlaca] = useState(false)
 
-    const dias = ultimos7Dias()
+    const dias = diasDelMesActual()
     const hoy = hoyCol()
 
-    const cargar7Dias = useCallback((placaFiltro = '') => {
-        // El action ya acepta desde/hasta, pedimos los últimos 7 días de una vez
+    const cargarMes = useCallback((placaFiltro = '') => {
         const filtros: FiltrosHistorial = {
-            desde: dias[0],       // hace 6 días
-            hasta: dias[6],       // hoy
+            desde: dias[0],               // primer día del mes
+            hasta: dias[dias.length - 1], // hoy
             placa: placaFiltro || undefined,
             tipo_vehiculo: 'todos',
             estado_pago: 'todos',
             vigilante_id: 'todos',
-            sinPaginar: true,     // traemos todos sin paginar para agrupar por día
+            sinPaginar: true,
         }
         startTransition(async () => {
             const data = await getHistorial(filtros)
@@ -369,7 +369,7 @@ export default function HistorialPage() {
         })
     }, [dias[0]])
 
-    useEffect(() => { cargar7Dias() }, [])
+    useEffect(() => { cargarMes() }, [])
 
     // Auto-refresh al cambiar de día (a medianoche Colombia)
     useEffect(() => {
@@ -380,21 +380,21 @@ export default function HistorialPage() {
         const msHastaMañana = mañana.getTime() - ahora.getTime()
 
         const timer = setTimeout(() => {
-            cargar7Dias(placa.trim())
+            cargarMes(placa.trim())
         }, msHastaMañana)
 
         return () => clearTimeout(timer)
-    }, [cargar7Dias, placa])
+    }, [cargarMes, placa])
 
     const handleBuscar = () => {
         setBuscandoPorPlaca(!!placa.trim())
-        cargar7Dias(placa.trim())
+        cargarMes(placa.trim())
     }
 
     const handleLimpiar = () => {
         setPlaca('')
         setBuscandoPorPlaca(false)
-        cargar7Dias('')
+        cargarMes('')
     }
 
     // Agrupar registros por día (fecha_salida en Colombia)
@@ -405,8 +405,8 @@ export default function HistorialPage() {
         if (registrosPorDia[dia]) registrosPorDia[dia].push(r)
     }
 
-    // Totales generales de la semana
-    const totalSemana = registros.reduce((s, r) => s + (r.valor_cobrado || 0), 0)
+    // Totales del mes
+    const totalMes = registros.reduce((s, r) => s + (r.valor_cobrado || 0), 0)
     const totalRegistros = registros.length
 
     return (
@@ -423,11 +423,37 @@ export default function HistorialPage() {
                                 <div className="w-8 h-8 rounded-xl bg-gray-900 flex items-center justify-center shrink-0">
                                     <History size={16} className="text-white" />
                                 </div>
-                                Historial — últimos 7 días
+                                Historial — mes actual
                             </h1>
                             <p className="text-xs sm:text-sm text-gray-500 mt-1 ml-10 capitalize">
                                 {fmtFechaTextoCol(dias[0], { day: 'numeric', month: 'long' })} → {fmtFechaTextoCol(hoy, { weekday: 'long', day: 'numeric', month: 'long' })}
                             </p>
+                        </div>
+                    </div>
+
+                    {/* ── Resumen de la semana ──────────────────────── */}
+                    <div className="grid grid-cols-2 gap-2 sm:gap-3">
+                        <div className="bg-gray-900 rounded-2xl p-4 sm:p-5 flex items-center gap-4">
+                            <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
+                                <Receipt size={18} className="text-white" />
+                            </div>
+                            <div className="min-w-0">
+                                <p className="text-xs text-white/50 font-medium">Total del mes</p>
+                                <p className="text-xl sm:text-2xl font-black text-white leading-none mt-0.5 truncate">
+                                    {fmtPesos(totalMes)}
+                                </p>
+                            </div>
+                        </div>
+                        <div className="bg-white rounded-2xl border border-gray-100 p-4 sm:p-5 flex items-center gap-4">
+                            <div className="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center shrink-0">
+                                <CalendarDays size={18} className="text-gray-500" />
+                            </div>
+                            <div className="min-w-0">
+                                <p className="text-xs text-gray-400 font-medium">Registros del mes</p>
+                                <p className="text-xl sm:text-2xl font-black text-gray-900 leading-none mt-0.5 tabular-nums">
+                                    {totalRegistros}
+                                </p>
+                            </div>
                         </div>
                     </div>
 
@@ -440,7 +466,7 @@ export default function HistorialPage() {
                                     value={placa}
                                     onChange={e => setPlaca(e.target.value.toUpperCase())}
                                     onKeyDown={e => e.key === 'Enter' && handleBuscar()}
-                                    placeholder="Buscar placa en los 7 días…"
+                                    placeholder="Buscar placa en el mes…"
                                     className="w-full pl-9 pr-4 py-2.5 text-sm rounded-xl border border-gray-200
                                         focus:outline-none focus:border-gray-400 bg-gray-50 text-gray-900
                                         uppercase placeholder:normal-case placeholder:text-gray-300 transition-colors"
@@ -473,7 +499,7 @@ export default function HistorialPage() {
                         </div>
                         {buscandoPorPlaca && (
                             <p className="text-xs text-gray-400 mt-2 ml-1">
-                                Mostrando resultados para <span className="font-bold text-gray-700 tracking-wider">{placa}</span> en los últimos 7 días
+                                Mostrando resultados para <span className="font-bold text-gray-700 tracking-wider">{placa}</span> en el mes actual
                             </p>
                         )}
                     </div>

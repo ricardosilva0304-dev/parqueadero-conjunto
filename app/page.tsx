@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { Sidebar } from '@/components/sidebar'
 import { Car, Bike, TrendingUp, TrendingDown, CircleDot, Receipt, Users, CalendarDays } from 'lucide-react'
-import { hoyCol, fmtFechaTextoCol, fmtFechaCol } from '@/lib/utils'
+import { hoyCol, primerDiaMesCol, fmtFechaTextoCol, fmtFechaCol } from '@/lib/utils'
 
 // ── Helpers ──────────────────────────────────────────────────
 function formatPesos(n: number) {
@@ -18,13 +18,15 @@ function hoyRango() {
   return { inicio: `${hoy}T00:00:00-05:00`, fin: `${hoy}T23:59:59-05:00` }
 }
 
-function ultimos7Dias(): string[] {
+function diasDelMesActual(): string[] {
   const hoy = hoyCol()
+  const primero = primerDiaMesCol()
   const dias: string[] = []
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date(hoy + 'T12:00:00-05:00')
-    d.setDate(d.getDate() - i)
+  const d = new Date(primero + 'T12:00:00-05:00')
+  const fin = new Date(hoy + 'T12:00:00-05:00')
+  while (d <= fin) {
     dias.push(d.toLocaleDateString('en-CA', { timeZone: 'America/Bogota' }))
+    d.setDate(d.getDate() + 1)
   }
   return dias
 }
@@ -150,7 +152,7 @@ export default function ResumenPage() {
   const supabaseRef = useRef(createClient())
   const supabase = supabaseRef.current
 
-  const dias = ultimos7Dias()
+  const dias = diasDelMesActual()
   const hoy = hoyCol()
 
   const fetchParqueaderos = useCallback(async () => {
@@ -174,7 +176,7 @@ export default function ResumenPage() {
       .select('fecha_salida, valor_cobrado, estado_registro')
       .eq('estado_registro', 'finalizado')
       .gte('fecha_salida', `${dias[0]}T00:00:00-05:00`)
-      .lte('fecha_salida', `${dias[6]}T23:59:59-05:00`)
+      .lte('fecha_salida', `${dias[dias.length - 1]}T23:59:59-05:00`)
 
     if (!data) return
 
@@ -190,7 +192,7 @@ export default function ResumenPage() {
     }
 
     setDatos7Dias(dias.map(d => mapa[d]))
-  }, [supabase, dias[0]])
+  }, [supabase, dias[dias.length - 1]])
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data: { session } }) => {
@@ -232,8 +234,8 @@ export default function ResumenPage() {
   const motosHoy = registrosHoy.filter(r => r.tipo_vehiculo?.toLowerCase() === 'moto').length
 
   // ── Comparativa: ayer vs hoy ────────────────────────────
-  const ingresoAyer = datos7Dias[5]?.ingresos || 0
-  const ingresoHoy = datos7Dias[6]?.ingresos || 0
+  const ingresoAyer = datos7Dias[datos7Dias.length - 2]?.ingresos || 0
+  const ingresoHoy = datos7Dias[datos7Dias.length - 1]?.ingresos || 0
   const deltaPorc = ingresoAyer > 0
     ? Math.round(((ingresoHoy - ingresoAyer) / ingresoAyer) * 100)
     : ingresoHoy > 0 ? 100 : 0
@@ -350,7 +352,7 @@ export default function ResumenPage() {
                   <CalendarDays size={15} className="text-gray-500" />
                 </div>
                 <div>
-                  <p className="text-xs text-gray-400 font-medium">Total esta semana</p>
+                  <p className="text-xs text-gray-400 font-medium">Total del mes</p>
                   <p className="text-xl font-black text-gray-900 tabular-nums leading-none mt-0.5">
                     {formatPesos(totalSemana)}
                   </p>
@@ -387,7 +389,7 @@ export default function ResumenPage() {
             <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-100 p-4 sm:p-5">
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <p className="text-sm font-bold text-gray-900">Ingresos — últimos 7 días</p>
+                  <p className="text-sm font-bold text-gray-900">Ingresos — mes actual</p>
                   <p className="text-xs text-gray-400 mt-0.5">
                     {fmtFechaTextoCol(dias[0], { day: 'numeric', month: 'short' })} →{' '}
                     {fmtFechaTextoCol(hoy, { day: 'numeric', month: 'short' })}
