@@ -149,12 +149,12 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
 
       <DialogContent className="rounded-2xl border-gray-100 p-0 overflow-hidden w-[calc(100vw-1.5rem)] sm:w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto">
         <DialogHeader className="px-5 pt-5 pb-4 border-b border-gray-100 bg-gray-900">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <DialogTitle className="text-base font-black text-white">Registrar entrada</DialogTitle>
               <p className="text-xs text-white/50 mt-0.5">Rellena todos los campos obligatorios</p>
             </div>
-            <div className="flex items-center gap-1.5 bg-white/10 rounded-xl px-3 py-1.5">
+            <div className="flex items-center gap-1.5 bg-white/10 rounded-xl px-3 py-1.5 self-start">
               <span className="text-xs text-white/50 font-mono">Recibo #</span>
               <input
                 type="number" value={recibo}
@@ -167,7 +167,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
           </div>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="px-5 py-5 space-y-4">
+        <form onSubmit={handleSubmit} className="px-5 py-5 space-y-5">
 
           {/* ── Toggle: visita al salón comunal (sin residente) ── */}
           <button
@@ -193,8 +193,8 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
             </div>
           </button>
 
-          {/* ── Fila 1: Apartamento (izq) + Placa (der) ── */}
-          <div className="grid grid-cols-2 gap-4">
+          {/* ── Fila 1: Apartamento + Placa (apiladas en móvil) ── */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 
             {/* Apartamento / Salón comunal */}
             <div>
@@ -295,8 +295,8 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
             </div>
           )}
 
-          {/* ── Fila 2: Tipo de vehículo (izq) + Vigilante (der) ── */}
-          <div className="grid grid-cols-2 gap-4">
+          {/* ── Fila 2: Tipo de vehículo + Vigilante (apiladas en móvil) ── */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 
             {/* Tipo de vehículo — siempre visible con énfasis visual */}
             <div>
@@ -341,9 +341,8 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
               <select
                 value={vigilanteId}
                 onChange={e => setVigilanteId(e.target.value)}
-                className={`${inputClass} cursor-pointer font-semibold h-[88px] rounded-xl
+                className={`${inputClass} cursor-pointer font-semibold py-3.5 sm:h-[88px] rounded-xl
                   ${!vigilanteId ? 'border-red-200 bg-red-50/60 text-gray-400' : 'border-emerald-300 bg-white'}`}
-                style={{ paddingTop: '0.5rem', paddingBottom: '0.5rem' }}
               >
                 <option value="">— Tu nombre —</option>
                 {vigilantes.map(v => <option key={v.id} value={v.id}>{v.nombre}</option>)}
