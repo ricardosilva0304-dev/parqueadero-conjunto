@@ -235,6 +235,78 @@ function FilaRegistro({ r, esAdmin, onEliminar }: {
     )
 }
 
+// ── Tarjeta de registro (vista móvil, sin tabla) ────────────────
+function TarjetaRegistroMobile({ r, esAdmin, onEliminar }: {
+    r: Registro; esAdmin: boolean; onEliminar: (r: Registro) => void
+}) {
+    const tipoColor = r.tipo_vehiculo === 'carro'
+        ? 'bg-blue-50 text-blue-700'
+        : r.tipo_vehiculo === 'moto'
+            ? 'bg-amber-50 text-amber-700'
+            : 'bg-emerald-50 text-emerald-700'
+
+    return (
+        <div className="bg-white rounded-2xl border border-gray-100 p-4">
+            {/* Cabecera: placa + estado/monto */}
+            <div className="flex items-start justify-between gap-2 mb-3">
+                <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-mono text-xs text-gray-400 font-bold">#{r.numero_recibo}</span>
+                        <span className="font-black text-gray-900 tracking-widest text-base truncate">{r.placa?.toUpperCase() || '—'}</span>
+                    </div>
+                    <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-[11px] font-bold capitalize mt-1.5 ${tipoColor}`}>
+                        {r.tipo_vehiculo === 'carro' ? <Car size={10} /> : <Bike size={10} />}
+                        {r.tipo_vehiculo}
+                    </span>
+                </div>
+                <div className="text-right shrink-0">
+                    <span className={`text-sm font-black block ${(r.valor_cobrado || 0) > 0 ? 'text-emerald-600' : 'text-gray-300'}`}>
+                        {(r.valor_cobrado || 0) > 0 ? formatPesos(r.valor_cobrado) : 'Gratis'}
+                    </span>
+                    {r.estado_pago === 'pagado'
+                        ? <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-50 text-emerald-700 mt-1">
+                            <CheckCircle2 size={9} /> Pagado
+                        </span>
+                        : <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-50 text-amber-700 mt-1">
+                            <Clock size={9} /> Pendiente
+                        </span>}
+                </div>
+            </div>
+
+            {/* Detalle */}
+            <div className="border-t border-gray-100 pt-3 grid grid-cols-2 gap-x-3 gap-y-2.5 text-xs">
+                <div className="col-span-2 min-w-0">
+                    <p className="text-gray-400 font-semibold mb-0.5">Visita a</p>
+                    <p className="text-gray-700 font-medium truncate">{r.visita_a || '—'}</p>
+                </div>
+                <div className="min-w-0">
+                    <p className="text-gray-400 font-semibold mb-0.5">Entrada</p>
+                    <p className="text-gray-700 font-medium">{formatFecha(r.fecha_entrada)}</p>
+                </div>
+                <div className="min-w-0">
+                    <p className="text-gray-400 font-semibold mb-0.5">Duración</p>
+                    <p className="text-gray-700 font-medium">{duracion(r.fecha_entrada, r.fecha_salida)}</p>
+                </div>
+                <div className="min-w-0">
+                    <p className="text-gray-400 font-semibold mb-0.5">Vig. entrada</p>
+                    <p className="text-gray-700 font-medium truncate">{r.vigilante_entrada_nombre || '—'}</p>
+                </div>
+                <div className="min-w-0">
+                    <p className="text-gray-400 font-semibold mb-0.5">Vig. salida</p>
+                    <p className="text-gray-700 font-medium truncate">{r.vigilante_salida_nombre || '—'}</p>
+                </div>
+            </div>
+
+            {esAdmin && (
+                <button onClick={() => onEliminar(r)}
+                    className="w-full flex items-center justify-center gap-1.5 mt-3 py-2 rounded-xl border border-gray-100 text-xs font-semibold text-gray-400 hover:text-red-500 hover:bg-red-50 hover:border-red-100 transition-colors">
+                    <Trash2 size={12} /> Eliminar registro
+                </button>
+            )}
+        </div>
+    )
+}
+
 // ══════════════════════════════════════════════════════════════
 export default function ReportesPage() {
     const [isPending, startTransition] = useTransition()
@@ -358,9 +430,9 @@ export default function ReportesPage() {
                     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
 
                         {/* Atajos de fecha */}
-                        <div className="p-3 border-b border-gray-100 flex items-center gap-2 overflow-x-auto scrollbar-none">
+                        <div className="p-3 border-b border-gray-100 flex flex-wrap items-center gap-2">
                             <CalendarDays size={14} className="text-gray-300 shrink-0" />
-                            <div className="flex gap-2">
+                            <div className="flex gap-2 flex-wrap">
                                 {atajos.map(a => (
                                     <button key={a.label} onClick={() => aplicarAtajo(a)}
                                         className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${atajoActivo === a.label
@@ -370,51 +442,53 @@ export default function ReportesPage() {
                                     </button>
                                 ))}
                             </div>
-                            <div className="ml-auto flex items-center gap-2 shrink-0">
+                            <div className="flex items-center gap-2 w-full sm:w-auto sm:ml-auto">
                                 <input type="date" value={filtros.desde}
                                     onChange={e => setFiltros(f => ({ ...f, desde: e.target.value }))}
-                                    className="text-xs px-2 py-1.5 rounded-lg border border-gray-200 text-gray-600 focus:outline-none focus:border-blue-400 bg-white" />
-                                <span className="text-gray-300 text-xs">—</span>
+                                    className="flex-1 sm:flex-initial min-w-0 text-xs px-2 py-1.5 rounded-lg border border-gray-200 text-gray-600 focus:outline-none focus:border-blue-400 bg-white" />
+                                <span className="text-gray-300 text-xs shrink-0">—</span>
                                 <input type="date" value={filtros.hasta}
                                     onChange={e => setFiltros(f => ({ ...f, hasta: e.target.value }))}
-                                    className="text-xs px-2 py-1.5 rounded-lg border border-gray-200 text-gray-600 focus:outline-none focus:border-blue-400 bg-white" />
+                                    className="flex-1 sm:flex-initial min-w-0 text-xs px-2 py-1.5 rounded-lg border border-gray-200 text-gray-600 focus:outline-none focus:border-blue-400 bg-white" />
                             </div>
                         </div>
 
                         {/* Fila de acciones */}
-                        <div className="flex items-center gap-2 p-3 border-b border-gray-100">
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-2 p-3 border-b border-gray-100">
                             {/* Búsqueda por placa */}
-                            <div className="flex items-center gap-2 bg-slate-50 rounded-xl px-3 py-2 flex-1 max-w-xs">
+                            <div className="flex items-center gap-2 bg-slate-50 rounded-xl px-3 py-2 w-full sm:flex-1 sm:max-w-xs min-w-0">
                                 <Car size={14} className="text-gray-300 shrink-0" />
                                 <input value={filtros.placa || ''}
                                     onChange={e => setFiltros(f => ({ ...f, placa: e.target.value.toUpperCase() }))}
                                     onKeyDown={e => e.key === 'Enter' && handleBuscar()}
                                     placeholder="Placa…"
-                                    className="flex-1 bg-transparent text-sm font-mono font-bold text-gray-800 placeholder:text-gray-300 placeholder:font-normal focus:outline-none uppercase" />
+                                    className="flex-1 min-w-0 bg-transparent text-sm font-mono font-bold text-gray-800 placeholder:text-gray-300 placeholder:font-normal focus:outline-none uppercase" />
                                 {filtros.placa && (
                                     <button onClick={() => setFiltros(f => ({ ...f, placa: '' }))}><X size={12} className="text-gray-400" /></button>
                                 )}
                             </div>
 
-                            {/* Botón filtros avanzados */}
-                            <button onClick={() => setFiltrosAbiertos(v => !v)}
-                                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border text-sm font-bold transition-all ${filtrosAbiertos || hayFiltrosExtra
-                                    ? 'bg-gray-900 text-white border-gray-900'
-                                    : 'border-gray-200 text-gray-500 hover:border-gray-300 bg-white'}`}>
-                                <Filter size={13} />
-                                <span className="hidden sm:inline">Filtros</span>
-                                {hayFiltrosExtra && (
-                                    <span className="w-4 h-4 rounded-full bg-blue-500 text-white text-[9px] font-black flex items-center justify-center">
-                                        {[filtros.tipo_vehiculo !== 'todos', filtros.estado_pago !== 'todos', filtros.vigilante_id !== 'todos', !!filtros.placa].filter(Boolean).length}
-                                    </span>
-                                )}
-                            </button>
+                            <div className="flex items-center gap-2 sm:ml-auto">
+                                {/* Botón filtros avanzados */}
+                                <button onClick={() => setFiltrosAbiertos(v => !v)}
+                                    className={`flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border text-sm font-bold transition-all ${filtrosAbiertos || hayFiltrosExtra
+                                        ? 'bg-gray-900 text-white border-gray-900'
+                                        : 'border-gray-200 text-gray-500 hover:border-gray-300 bg-white'}`}>
+                                    <Filter size={13} />
+                                    <span>Filtros</span>
+                                    {hayFiltrosExtra && (
+                                        <span className="w-4 h-4 rounded-full bg-blue-500 text-white text-[9px] font-black flex items-center justify-center shrink-0">
+                                            {[filtros.tipo_vehiculo !== 'todos', filtros.estado_pago !== 'todos', filtros.vigilante_id !== 'todos', !!filtros.placa].filter(Boolean).length}
+                                        </span>
+                                    )}
+                                </button>
 
-                            <button onClick={handleBuscar} disabled={isPending}
-                                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gray-900 text-white text-sm font-bold hover:bg-gray-800 active:scale-[0.97] transition-all disabled:opacity-50 ml-auto">
-                                <Search size={14} />
-                                {isPending ? 'Buscando…' : 'Buscar'}
-                            </button>
+                                <button onClick={handleBuscar} disabled={isPending}
+                                    className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-gray-900 text-white text-sm font-bold hover:bg-gray-800 active:scale-[0.97] transition-all disabled:opacity-50">
+                                    <Search size={14} />
+                                    {isPending ? 'Buscando…' : 'Buscar'}
+                                </button>
+                            </div>
                         </div>
 
                         {/* Panel filtros avanzados */}
@@ -509,7 +583,7 @@ export default function ReportesPage() {
                                         <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">{label}</p>
                                         {icon}
                                     </div>
-                                    <p className={`font-black leading-none ${color} ${big ? 'text-2xl' : 'text-3xl'}`}>{value}</p>
+                                    <p className={`font-black leading-tight break-words ${color} ${big ? 'text-2xl' : 'text-3xl'}`}>{value}</p>
                                 </div>
                             ))}
                         </div>
@@ -534,9 +608,18 @@ export default function ReportesPage() {
                         </div>
                     )}
 
-                    {/* ── TABLA ──────────────────────────────────────────── */}
+                    {/* ── LISTA MÓVIL (tarjetas, sin scroll horizontal) ───── */}
                     {buscado && registros.length > 0 && (
-                        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                        <div className="sm:hidden space-y-3">
+                            {registros.map(r => (
+                                <TarjetaRegistroMobile key={r.id} r={r} esAdmin={esAdmin} onEliminar={reg => { setErrorEliminar(''); setRegistroAEliminar(reg) }} />
+                            ))}
+                        </div>
+                    )}
+
+                    {/* ── TABLA (escritorio) ─────────────────────────────── */}
+                    {buscado && registros.length > 0 && (
+                        <div className="hidden sm:block bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
                             <div className="overflow-x-auto">
                                 <table className="w-full text-sm min-w-[640px]">
                                     <thead>

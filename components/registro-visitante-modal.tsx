@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { getNextReceiptNumber, registrarVisitante, getVigilantes } from '@/app/visitantes/actions'
 import { createClient } from '@/lib/supabase/client'
-import { Plus, Search, User, X, Car, Bike, AlertCircle, CheckCircle2, Zap } from 'lucide-react'
+import { Plus, Search, User, X, Car, Bike, AlertCircle, CheckCircle2, Zap, PartyPopper } from 'lucide-react'
 
 const inputClass = `w-full px-3 py-3 text-sm rounded-xl border border-gray-200
   focus:outline-none focus:border-gray-400 bg-white placeholder:text-gray-300 text-gray-900 transition-colors`
@@ -48,6 +48,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
   const [vigilantes, setVigilantes] = useState<{ id: string; nombre: string }[]>([])
   const [vigilanteId, setVigilanteId] = useState('')
   const [tipoVehiculo, setTipoVehiculo] = useState<'carro' | 'moto'>('carro')
+  const [salonComunal, setSalonComunal] = useState(false)
   const busquedaRef = useRef<HTMLInputElement>(null)
   const supabase = useRef(createClient()).current
 
@@ -57,7 +58,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
       getVigilantes().then(setVigilantes)
       setBusqueda(''); setPropietario(null); setErrorBusqueda('')
       setErrorSubmit(''); setPlaca(''); setErrorPlaca(''); setPlacaValida(false)
-      setVigilanteId(''); setTipoVehiculo('carro')
+      setVigilanteId(''); setTipoVehiculo('carro'); setSalonComunal(false)
       setTimeout(() => busquedaRef.current?.focus(), 100)
     }
   }, [open])
@@ -93,17 +94,28 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
     setTimeout(() => busquedaRef.current?.focus(), 50)
   }
 
+  const toggleSalonComunal = () => {
+    const next = !salonComunal
+    setSalonComunal(next)
+    if (next) {
+      // Un evento en el salón comunal no tiene apartamento asociado
+      setPropietario(null); setBusqueda(''); setErrorBusqueda('')
+    } else {
+      setTimeout(() => busquedaRef.current?.focus(), 50)
+    }
+  }
+
   // Derivar tipo de vehículo de la placa cuando sea posible
   const placaInfo = placa.trim() ? validarPlaca(placa) : null
   const tipoEfectivo = placaInfo?.tipo === 'carro' ? 'carro'
     : placaInfo?.tipo === 'moto' || placaInfo?.tipo === 'electrica' ? 'moto'
       : tipoVehiculo
 
-  const puedeGuardar = !!propietario && placaValida && !!vigilanteId
+  const puedeGuardar = (!!propietario || salonComunal) && placaValida && !!vigilanteId
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    if (!propietario) { setErrorBusqueda('Busca el apartamento antes de registrar'); return }
+    if (!propietario && !salonComunal) { setErrorBusqueda('Busca el apartamento o marca "Visita al salón comunal"'); return }
     const { valida, mensaje } = validarPlaca(placa)
     if (!valida) { setErrorPlaca(mensaje); return }
     if (!vigilanteId) return
@@ -157,43 +169,81 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
 
         <form onSubmit={handleSubmit} className="px-5 py-5 space-y-4">
 
+          {/* ── Toggle: visita al salón comunal (sin residente) ── */}
+          <button
+            type="button"
+            onClick={toggleSalonComunal}
+            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl border-2 transition-all text-left
+              ${salonComunal
+                ? 'border-amber-400 bg-amber-50 shadow-sm'
+                : 'border-gray-200 bg-white hover:border-gray-300'}`}
+          >
+            <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-colors
+              ${salonComunal ? 'bg-amber-400 border-amber-400' : 'border-gray-300 bg-white'}`}>
+              {salonComunal && <CheckCircle2 size={14} className="text-white" strokeWidth={3} />}
+            </div>
+            <PartyPopper size={18} className={salonComunal ? 'text-amber-500' : 'text-gray-300'} />
+            <div className="flex-1 min-w-0">
+              <p className={`text-xs font-black ${salonComunal ? 'text-amber-800' : 'text-gray-600'}`}>
+                Visita al salón comunal
+              </p>
+              <p className={`text-[11px] ${salonComunal ? 'text-amber-600' : 'text-gray-400'}`}>
+                Evento o alquiler sin residente asociado
+              </p>
+            </div>
+          </button>
+
           {/* ── Fila 1: Apartamento (izq) + Placa (der) ── */}
           <div className="grid grid-cols-2 gap-4">
 
-            {/* Apartamento */}
+            {/* Apartamento / Salón comunal */}
             <div>
-              <label className={labelClass}>Apartamento <span className="text-red-400">*</span></label>
-              <div className="flex gap-2">
-                <input
-                  ref={busquedaRef} value={busqueda}
-                  onChange={e => {
-                    const val = e.target.value
-                    setBusqueda(val); setErrorBusqueda(''); setPropietario(null)
-                    if (parsearApto(val)) buscarPropietario(val)
-                  }}
-                  onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), buscarPropietario())}
-                  placeholder="5101 ó 5-101"
-                  className={`${inputClass} ${propietario ? 'opacity-50' : ''}`}
-                  disabled={!!propietario}
-                />
-                {propietario ? (
-                  <button type="button" onClick={limpiarPropietario}
-                    className="px-3 py-3 rounded-xl border border-gray-200 text-gray-400 hover:text-gray-700 hover:bg-gray-50 transition-colors shrink-0">
-                    <X size={15} />
-                  </button>
-                ) : (
-                  <button type="button" onClick={() => buscarPropietario()}
-                    disabled={buscando || !busqueda.trim()}
-                    className="px-3 py-3 rounded-xl bg-gray-900 text-white hover:bg-gray-800 transition-colors disabled:opacity-40 shrink-0">
-                    {buscando ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Search size={15} />}
-                  </button>
-                )}
-              </div>
-              <p className="mt-1 text-[11px] text-gray-400 ml-0.5">
-                Torre+nro: <span className="font-mono font-semibold text-gray-500">5101</span> o <span className="font-mono font-semibold text-gray-500">5-101</span>
-              </p>
-              {errorBusqueda && <p className="mt-1 text-xs text-red-500 font-medium">{errorBusqueda}</p>}
-              {propietario && <input type="hidden" name="visita_a" value={`T${propietario.torre} Apto ${propietario.numero} - ${propietario.nombre}`} />}
+              <label className={labelClass}>
+                {salonComunal ? 'Visita a' : <>Apartamento <span className="text-red-400">*</span></>}
+              </label>
+              {salonComunal ? (
+                <>
+                  <div className="flex items-center gap-2.5 px-3.5 py-3 rounded-xl bg-amber-50 border border-amber-200 h-[46px]">
+                    <PartyPopper size={15} className="text-amber-500 shrink-0" />
+                    <span className="text-sm font-black text-amber-800 truncate">Salón comunal</span>
+                  </div>
+                  <input type="hidden" name="visita_a" value="Salón comunal" />
+                </>
+              ) : (
+                <div className="flex gap-2">
+                  <input
+                    ref={busquedaRef} value={busqueda}
+                    onChange={e => {
+                      const val = e.target.value
+                      setBusqueda(val); setErrorBusqueda(''); setPropietario(null)
+                      if (parsearApto(val)) buscarPropietario(val)
+                    }}
+                    onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), buscarPropietario())}
+                    placeholder="5101 ó 5-101"
+                    className={`${inputClass} ${propietario ? 'opacity-50' : ''}`}
+                    disabled={!!propietario}
+                  />
+                  {propietario ? (
+                    <button type="button" onClick={limpiarPropietario}
+                      className="px-3 py-3 rounded-xl border border-gray-200 text-gray-400 hover:text-gray-700 hover:bg-gray-50 transition-colors shrink-0">
+                      <X size={15} />
+                    </button>
+                  ) : (
+                    <button type="button" onClick={() => buscarPropietario()}
+                      disabled={buscando || !busqueda.trim()}
+                      className="px-3 py-3 rounded-xl bg-gray-900 text-white hover:bg-gray-800 transition-colors disabled:opacity-40 shrink-0">
+                      {buscando ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Search size={15} />}
+                    </button>
+                  )}
+                </div>
+              )}
+              {!salonComunal && (
+                <p className="mt-1 text-[11px] text-gray-400 ml-0.5">
+                  Torre+nro: <span className="font-mono font-semibold text-gray-500">5101</span> o <span className="font-mono font-semibold text-gray-500">5-101</span>
+                </p>
+              )}
+              {!salonComunal && errorBusqueda && <p className="mt-1 text-xs text-red-500 font-medium">{errorBusqueda}</p>}
+              {!salonComunal && propietario && <input type="hidden" name="visita_a" value={`T${propietario.torre} Apto ${propietario.numero} - ${propietario.nombre}`} />}
             </div>
 
             {/* Placa */}
@@ -314,31 +364,6 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
             <div className="flex items-center gap-2.5 px-4 py-3 bg-red-50 border border-red-100 rounded-xl">
               <AlertCircle size={14} className="text-red-400 shrink-0" />
               <p className="text-xs text-red-600 font-medium">{errorSubmit}</p>
-            </div>
-          )}
-
-          {/* Resumen antes de guardar */}
-          {puedeGuardar && (
-            <div className="bg-gray-50 border border-gray-100 rounded-xl px-4 py-3">
-              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2">Resumen de entrada</p>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-1.5">
-                <div className="flex justify-between text-xs col-span-2">
-                  <span className="text-gray-400">Placa</span>
-                  <span className="font-black text-gray-900 tracking-wider">{placa.toUpperCase()}</span>
-                </div>
-                <div className="flex justify-between text-xs col-span-2">
-                  <span className="text-gray-400">Vehículo</span>
-                  <span className="font-semibold text-gray-700 capitalize">{tipoEfectivo === 'carro' ? '🚗 Carro' : '🏍️ Moto'}</span>
-                </div>
-                <div className="flex justify-between text-xs col-span-2">
-                  <span className="text-gray-400">Visita a</span>
-                  <span className="font-semibold text-gray-700 truncate ml-4">{propietario?.nombre} · T{propietario?.torre}</span>
-                </div>
-                <div className="flex justify-between text-xs col-span-2">
-                  <span className="text-gray-400">Vigilante</span>
-                  <span className="font-semibold text-gray-700">{vigilantes.find(v => v.id === vigilanteId)?.nombre}</span>
-                </div>
-              </div>
             </div>
           )}
 

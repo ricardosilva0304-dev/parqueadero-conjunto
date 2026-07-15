@@ -73,70 +73,72 @@ function GraficaBarras({ datos, hoy }: { datos: DatosDia[]; hoy: string }) {
   const max = Math.max(...datos.map(d => d.ingresos), 1)
 
   return (
-    <div className="flex items-end gap-1.5 sm:gap-2 h-full w-full">
-      {datos.map((d) => {
-        const esHoy = d.fecha === hoy
-        const pct = max > 0 ? (d.ingresos / max) * 100 : 0
-        const nombreDia = nombreDiaCorto(d.fecha)
-        const tieneData = d.ingresos > 0
+    <div className="h-full w-full overflow-x-auto overflow-y-hidden scrollbar-none">
+      <div className="flex items-end gap-1.5 sm:gap-2 h-full sm:w-full">
+        {datos.map((d) => {
+          const esHoy = d.fecha === hoy
+          const pct = max > 0 ? (d.ingresos / max) * 100 : 0
+          const nombreDia = nombreDiaCorto(d.fecha)
+          const tieneData = d.ingresos > 0
 
-        return (
-          <div key={d.fecha} className="flex-1 flex flex-col items-center gap-1.5 group relative">
-            {/* Tooltip */}
-            <div className={`
+          return (
+            <div key={d.fecha} className="w-9 shrink-0 sm:w-auto sm:flex-1 sm:shrink flex flex-col items-center gap-1.5 group relative">
+              {/* Tooltip */}
+              <div className={`
               absolute bottom-full mb-2 left-1/2 -translate-x-1/2 z-10
               bg-gray-900 text-white text-[10px] font-semibold rounded-lg px-2.5 py-1.5
               whitespace-nowrap pointer-events-none opacity-0 group-hover:opacity-100
               transition-opacity shadow-lg
             `}>
-              <p className="text-white/60 capitalize">{fmtFechaTextoCol(d.fecha, { weekday: 'long', day: 'numeric', month: 'short' })}</p>
-              <p className="text-white mt-0.5">{formatPesos(d.ingresos)}</p>
-              <p className="text-white/50">{d.registros} registro{d.registros !== 1 ? 's' : ''}</p>
-              <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-gray-900" />
-            </div>
+                <p className="text-white/60 capitalize">{fmtFechaTextoCol(d.fecha, { weekday: 'long', day: 'numeric', month: 'short' })}</p>
+                <p className="text-white mt-0.5">{formatPesos(d.ingresos)}</p>
+                <p className="text-white/50">{d.registros} registro{d.registros !== 1 ? 's' : ''}</p>
+                <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-gray-900" />
+              </div>
 
-            {/* Valor encima */}
-            <span className={`text-[9px] sm:text-[10px] font-bold leading-none tabular-nums
+              {/* Valor encima */}
+              <span className={`text-[9px] sm:text-[10px] font-bold leading-none tabular-nums
               ${esHoy ? 'text-gray-900' : 'text-gray-400'}
               ${tieneData ? 'opacity-100' : 'opacity-0'}
             `}>
-              {d.ingresos >= 1000
-                ? `${Math.round(d.ingresos / 1000)}k`
-                : d.ingresos > 0
-                  ? `${d.ingresos}`
-                  : ''
-              }
-            </span>
+                {d.ingresos >= 1000
+                  ? `${Math.round(d.ingresos / 1000)}k`
+                  : d.ingresos > 0
+                    ? `${d.ingresos}`
+                    : ''
+                }
+              </span>
 
-            {/* Barra */}
-            <div className="w-full relative flex items-end" style={{ height: '100px' }}>
-              <div
-                className={`
+              {/* Barra */}
+              <div className="w-full relative flex items-end" style={{ height: '100px' }}>
+                <div
+                  className={`
                   w-full rounded-t-xl transition-all duration-700 ease-out relative overflow-hidden
                   ${esHoy
-                    ? 'bg-gray-900'
-                    : tieneData
-                      ? 'bg-gray-200 group-hover:bg-gray-300'
-                      : 'bg-gray-100'
-                  }
+                      ? 'bg-gray-900'
+                      : tieneData
+                        ? 'bg-gray-200 group-hover:bg-gray-300'
+                        : 'bg-gray-100'
+                    }
                 `}
-                style={{ height: `${Math.max(pct, tieneData ? 4 : 2)}%` }}
-              >
-                {esHoy && tieneData && (
-                  <div className="absolute inset-0 bg-gradient-to-t from-transparent to-white/10" />
-                )}
+                  style={{ height: `${Math.max(pct, tieneData ? 4 : 2)}%` }}
+                >
+                  {esHoy && tieneData && (
+                    <div className="absolute inset-0 bg-gradient-to-t from-transparent to-white/10" />
+                  )}
+                </div>
               </div>
-            </div>
 
-            {/* Etiqueta día */}
-            <span className={`text-[10px] sm:text-[11px] font-semibold capitalize leading-none
+              {/* Etiqueta día */}
+              <span className={`text-[10px] sm:text-[11px] font-semibold capitalize leading-none
               ${esHoy ? 'text-gray-900' : 'text-gray-400'}
             `}>
-              {esHoy ? 'Hoy' : nombreDia}
-            </span>
-          </div>
-        )
-      })}
+                {esHoy ? 'Hoy' : nombreDia}
+              </span>
+            </div>
+          )
+        })}
+      </div>
     </div>
   )
 }
@@ -268,7 +270,7 @@ export default function ResumenPage() {
             {/* Indicador ocupación */}
             <div className="shrink-0 flex items-center gap-2 bg-white rounded-xl border border-gray-100 px-3 py-2">
               <span className={`w-2 h-2 rounded-full shrink-0 ${pctOcupado >= 90 ? 'bg-red-400 animate-pulse' :
-                  pctOcupado >= 60 ? 'bg-amber-400' : 'bg-emerald-400'
+                pctOcupado >= 60 ? 'bg-amber-400' : 'bg-emerald-400'
                 }`} />
               <span className="text-xs font-semibold text-gray-700">{libres} libres</span>
               <span className="text-xs text-gray-300">·</span>

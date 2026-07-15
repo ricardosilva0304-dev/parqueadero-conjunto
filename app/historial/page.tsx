@@ -11,7 +11,7 @@ import { ReciboPrint } from '@/components/recibo-print'
 import {
     History, Search, Clock, CheckCircle2,
     AlertCircle, X, Car, Bike, Receipt, Filter,
-    ChevronDown, ChevronUp, CalendarDays
+    ChevronDown, ChevronUp, CalendarDays, Building2
 } from 'lucide-react'
 
 // ── Helpers ───────────────────────────────────────────────────
@@ -121,6 +121,12 @@ function TarjetaRegistro({ r }: { r: Registro }) {
                     {/* Separador */}
                     <div className="border-t border-gray-100 mb-3" />
 
+                    {/* Visita a */}
+                    <div className="flex items-center gap-1.5 mb-2.5 px-2.5 py-1.5 rounded-lg bg-gray-50">
+                        <Building2 size={11} className="text-gray-400 shrink-0" />
+                        <p className="text-xs font-semibold text-gray-600 truncate">{r.visita_a || '—'}</p>
+                    </div>
+
                     {/* Fila 2: Entrada → Salida en línea */}
                     <div className="flex items-center gap-3 mb-2.5">
                         <div className="flex-1">
@@ -134,15 +140,22 @@ function TarjetaRegistro({ r }: { r: Registro }) {
                         </div>
                     </div>
 
-                    {/* Fila 3: Duración + vigilante */}
-                    <div className="flex items-center justify-between">
-                        <span className="flex items-center gap-1 text-[11px] text-gray-400">
-                            <Clock size={10} />
-                            {duracion(r.fecha_entrada, r.fecha_salida)}
-                        </span>
-                        <span className="text-[11px] text-gray-400 truncate ml-2 max-w-[55%] text-right">
-                            {nomVigEntrada(r)}
-                        </span>
+                    {/* Fila 3: Duración */}
+                    <div className="flex items-center gap-1 text-[11px] text-gray-400 mb-2.5">
+                        <Clock size={10} />
+                        {duracion(r.fecha_entrada, r.fecha_salida)}
+                    </div>
+
+                    {/* Fila 4: Vigilante entrada / salida */}
+                    <div className="grid grid-cols-2 gap-2 pt-2.5 border-t border-gray-100">
+                        <div className="min-w-0">
+                            <p className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-0.5">Vig. entrada</p>
+                            <p className="text-xs font-bold text-gray-700 truncate">{nomVigEntrada(r)}</p>
+                        </div>
+                        <div className="min-w-0 text-right">
+                            <p className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-0.5">Vig. salida</p>
+                            <p className="text-xs font-bold text-gray-700 truncate">{nomVigSalida(r)}</p>
+                        </div>
                     </div>
 
                     {/* Motivo pendiente */}
@@ -433,26 +446,52 @@ export default function HistorialPage() {
 
                     {/* ── Resumen de la semana ──────────────────────── */}
                     <div className="grid grid-cols-2 gap-2 sm:gap-3">
-                        <div className="bg-gray-900 rounded-2xl p-4 sm:p-5 flex items-center gap-4">
-                            <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
-                                <Receipt size={18} className="text-white" />
+                        <div className="bg-gray-900 rounded-2xl p-3.5 sm:p-5">
+                            {/* Móvil: ícono + etiqueta arriba, monto abajo a todo el ancho */}
+                            <div className="flex sm:hidden items-center gap-2 mb-2">
+                                <div className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
+                                    <Receipt size={14} className="text-white" />
+                                </div>
+                                <p className="text-[11px] text-white/50 font-medium">Total del mes</p>
                             </div>
-                            <div className="min-w-0">
-                                <p className="text-xs text-white/50 font-medium">Total del mes</p>
-                                <p className="text-xl sm:text-2xl font-black text-white leading-none mt-0.5 truncate">
-                                    {fmtPesos(totalMes)}
-                                </p>
+                            <p className="sm:hidden text-lg font-black text-white leading-tight break-words tabular-nums">
+                                {fmtPesos(totalMes)}
+                            </p>
+                            {/* Escritorio: ícono a la izquierda, etiqueta + monto a la derecha */}
+                            <div className="hidden sm:flex items-center gap-4">
+                                <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
+                                    <Receipt size={18} className="text-white" />
+                                </div>
+                                <div className="min-w-0">
+                                    <p className="text-xs text-white/50 font-medium">Total del mes</p>
+                                    <p className="text-2xl font-black text-white leading-none mt-0.5 truncate">
+                                        {fmtPesos(totalMes)}
+                                    </p>
+                                </div>
                             </div>
                         </div>
-                        <div className="bg-white rounded-2xl border border-gray-100 p-4 sm:p-5 flex items-center gap-4">
-                            <div className="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center shrink-0">
-                                <CalendarDays size={18} className="text-gray-500" />
+                        <div className="bg-white rounded-2xl border border-gray-100 p-3.5 sm:p-5">
+                            {/* Móvil */}
+                            <div className="flex sm:hidden items-center gap-2 mb-2">
+                                <div className="w-7 h-7 rounded-lg bg-gray-100 flex items-center justify-center shrink-0">
+                                    <CalendarDays size={14} className="text-gray-500" />
+                                </div>
+                                <p className="text-[11px] text-gray-400 font-medium">Registros del mes</p>
                             </div>
-                            <div className="min-w-0">
-                                <p className="text-xs text-gray-400 font-medium">Registros del mes</p>
-                                <p className="text-xl sm:text-2xl font-black text-gray-900 leading-none mt-0.5 tabular-nums">
-                                    {totalRegistros}
-                                </p>
+                            <p className="sm:hidden text-lg font-black text-gray-900 leading-tight tabular-nums">
+                                {totalRegistros}
+                            </p>
+                            {/* Escritorio */}
+                            <div className="hidden sm:flex items-center gap-4">
+                                <div className="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center shrink-0">
+                                    <CalendarDays size={18} className="text-gray-500" />
+                                </div>
+                                <div className="min-w-0">
+                                    <p className="text-xs text-gray-400 font-medium">Registros del mes</p>
+                                    <p className="text-2xl font-black text-gray-900 leading-none mt-0.5 tabular-nums">
+                                        {totalRegistros}
+                                    </p>
+                                </div>
                             </div>
                         </div>
                     </div>

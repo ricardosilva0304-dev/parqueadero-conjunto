@@ -309,17 +309,17 @@ export default function VehiculosPage() {
                     </div>
 
                     {/* ── STATS ──────────────────────────────────────────── */}
-                    <div className="grid grid-cols-4 gap-3">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
                         {[
                             { label: 'Total', value: resumen.total, sub: 'vehículos' },
                             { label: 'Carros', value: resumen.carros, sub: 'registrados' },
                             { label: 'Motos', value: resumen.motos, sub: 'registradas' },
                             { label: 'Bicicletas', value: resumen.bicis, sub: 'registradas' },
                         ].map(({ label, value, sub }) => (
-                            <div key={label} className="bg-white rounded-2xl border border-gray-100 p-4">
-                                <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">{label}</p>
-                                <p className="text-3xl font-black text-gray-900 leading-none">{value}</p>
-                                <p className="text-xs text-gray-400 mt-1">{sub}</p>
+                            <div key={label} className="bg-white rounded-2xl border border-gray-100 p-3 sm:p-4 min-w-0">
+                                <p className="text-[10px] sm:text-xs font-semibold text-gray-400 uppercase tracking-wide sm:tracking-wider mb-1 truncate">{label}</p>
+                                <p className="text-2xl sm:text-3xl font-black text-gray-900 leading-none">{value}</p>
+                                <p className="text-[11px] sm:text-xs text-gray-400 mt-1 truncate">{sub}</p>
                             </div>
                         ))}
                     </div>
@@ -347,15 +347,15 @@ export default function VehiculosPage() {
                         </div>
 
                         {/* Búsqueda por placa */}
-                        <div className="flex items-center gap-2 sm:ml-auto">
-                            <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-3 py-2 hover:border-gray-300 transition-colors">
+                        <div className="flex items-center gap-2 sm:ml-auto w-full sm:w-auto">
+                            <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-3 py-2 hover:border-gray-300 transition-colors flex-1 min-w-0 sm:flex-initial">
                                 <Search size={14} className="text-gray-400 shrink-0" />
                                 <input
                                     value={filtroPlaca}
                                     onChange={e => setFiltroPlaca(e.target.value.toUpperCase())}
                                     onKeyDown={e => e.key === 'Enter' && buscar()}
                                     placeholder="Buscar por placa…"
-                                    className="w-40 bg-transparent text-sm text-gray-800 placeholder:text-gray-300 focus:outline-none uppercase font-mono font-semibold"
+                                    className="w-full sm:w-40 min-w-0 bg-transparent text-sm text-gray-800 placeholder:text-gray-300 focus:outline-none uppercase font-mono font-semibold"
                                 />
                                 {filtroPlaca && (
                                     <button onClick={() => { setFiltroPlaca(''); setTimeout(buscar, 0) }}>
@@ -366,7 +366,7 @@ export default function VehiculosPage() {
 
                             {/* Filtros avanzados (apto + relación) */}
                             <button onClick={() => setFiltrosAbiertos(v => !v)}
-                                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border text-sm font-medium transition-all
+                                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border text-sm font-medium transition-all shrink-0
                                     ${filtrosAbiertos || busquedaApto || filtroRelacion !== 'todos'
                                         ? 'bg-gray-900 text-white border-gray-900'
                                         : 'border-gray-200 text-gray-600 hover:border-gray-300 hover:bg-gray-50'}`}>
@@ -375,7 +375,7 @@ export default function VehiculosPage() {
                             </button>
 
                             <button onClick={buscar}
-                                className="px-4 py-2 rounded-xl bg-gray-900 text-white text-sm font-bold hover:bg-gray-800 active:scale-[0.97] transition-all">
+                                className="px-4 py-2 rounded-xl bg-gray-900 text-white text-sm font-bold hover:bg-gray-800 active:scale-[0.97] transition-all shrink-0">
                                 Buscar
                             </button>
                         </div>
