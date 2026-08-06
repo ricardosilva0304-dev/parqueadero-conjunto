@@ -32,7 +32,7 @@ export default function LoginPage() {
       <div className="relative w-full max-w-sm">
         {/* Logo */}
         <div className="flex flex-col items-center mb-10">
-          <div className="w-14 h-14 bg-white dark:bg-neutral-900 rounded-2xl flex items-center justify-center mb-4 shadow-lg">
+          <div className="w-14 h-14 bg-white rounded-2xl flex items-center justify-center mb-4 shadow-lg">
             <Car size={28} className="text-black" />
           </div>
           <h1 className="text-xl font-bold text-white tracking-tight text-center leading-tight">
@@ -115,7 +115,7 @@ function LoginForm() {
         disabled={pending}
         className="
           w-full mt-2 py-3 px-4 rounded-xl text-sm font-semibold
-          bg-white dark:bg-neutral-900 text-black
+          bg-white text-black
           hover:bg-white/90 active:scale-[0.98]
           transition-all duration-150
           disabled:opacity-60 disabled:cursor-not-allowed

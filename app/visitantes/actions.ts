@@ -17,19 +17,6 @@ async function verificarAdmin() {
   return { supabase, user }
 }
 
-// Admin o vigilante: ambos pueden corregir los datos operativos de un
-// registro (placa, torre/apto, tipo de vehículo, hora de entrada,
-// vigilante). Solo el admin puede tocar celular/notas o eliminar.
-async function verificarAdminOVigilante() {
-  const { supabase, user } = await getAuthUser()
-  const { data: perfil } = await supabase
-    .from('perfiles').select('rol').eq('id', user.id).single()
-  if (!perfil || !['admin', 'vigilante'].includes(perfil.rol)) {
-    throw new Error('No tienes permisos para editar registros.')
-  }
-  return { supabase, user, rol: perfil.rol as 'admin' | 'vigilante' }
-}
-
 export async function getNextReceiptNumber(): Promise<number> {
   const supabase = await createClient()
   const { data, error } = await supabase.rpc('get_next_numero_recibo')
@@ -102,55 +89,35 @@ export async function finalizarSalida(
   return data
 }
 
-// ── NUEVO: Editar registro activo — ADMIN o VIGILANTE ─────────
-// Corrige placa, tipo vehículo, torre/apto, hora de entrada y
-// vigilante de entrada. Celular y notas internas quedan reservados
-// a la administradora. Eliminar sigue siendo exclusivo de admin
-// (ver eliminarRegistroAdmin). Guarda antes/después en audit_log.
+// ── NUEVO: Editar registro activo — SOLO ADMIN ────────────────
+// Corrige placa, tipo vehículo, apartamento, celular, vigilante de entrada
+// y notas. Guarda los valores anteriores y nuevos en audit_log.
 export async function editarRegistro(
   id: string,
   campos: {
     placa?: string
     tipo_vehiculo?: string
     visita_a?: string
-    fecha_entrada?: string
     celular?: string
     vigilante_entrada_id?: string | null
     notas_internas?: string
   }
 ): Promise<{ ok: boolean; error?: string }> {
   try {
-    const { supabase, user, rol } = await verificarAdminOVigilante()
+    const { supabase, user } = await verificarAdmin()
 
     const { data: antes } = await supabase
       .from('registros')
-      .select('placa, tipo_vehiculo, visita_a, celular, fecha_entrada, vigilante_entrada_id, notas_internas')
+      .select('placa, tipo_vehiculo, visita_a, celular, vigilante_entrada_id, notas_internas')
       .eq('id', id).single()
 
     const update: any = {}
     if (campos.placa !== undefined) update.placa = campos.placa?.toUpperCase().trim() || null
     if (campos.tipo_vehiculo !== undefined) update.tipo_vehiculo = campos.tipo_vehiculo
     if (campos.visita_a !== undefined) update.visita_a = campos.visita_a?.trim() || null
+    if (campos.celular !== undefined) update.celular = campos.celular?.trim() || null
     if (campos.vigilante_entrada_id !== undefined) update.vigilante_entrada_id = campos.vigilante_entrada_id || null
-
-    if (campos.fecha_entrada !== undefined && campos.fecha_entrada) {
-      const fecha = new Date(campos.fecha_entrada)
-      if (isNaN(fecha.getTime())) throw new Error('La hora de entrada no es válida.')
-      if (fecha.getTime() > Date.now() + 5 * 60 * 1000) {
-        throw new Error('La hora de entrada no puede ser en el futuro.')
-      }
-      update.fecha_entrada = fecha.toISOString()
-    }
-
-    // Solo la administradora puede tocar celular y notas internas.
-    if (rol === 'admin') {
-      if (campos.celular !== undefined) update.celular = campos.celular?.trim() || null
-      if (campos.notas_internas !== undefined) update.notas_internas = campos.notas_internas?.trim() || null
-    }
-
-    if (Object.keys(update).length === 0) {
-      return { ok: false, error: 'No hay cambios para guardar.' }
-    }
+    if (campos.notas_internas !== undefined) update.notas_internas = campos.notas_internas?.trim() || null
 
     const { error } = await supabase.from('registros').update(update).eq('id', id)
     if (error) throw new Error(error.message)
@@ -161,7 +128,7 @@ export async function editarRegistro(
         accion: 'editar_registro',
         tabla: 'registros',
         registro_id: id,
-        detalle: { rol_editor: rol, antes, despues: update },
+        detalle: { antes, despues: update },
       })
     } catch (_) { }
 

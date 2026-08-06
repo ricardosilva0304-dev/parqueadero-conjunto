@@ -5,9 +5,9 @@ import { getNextReceiptNumber, registrarVisitante, getVigilantes } from '@/app/v
 import { createClient } from '@/lib/supabase/client'
 import { Plus, Search, User, X, Car, Bike, AlertCircle, CheckCircle2, Zap, PartyPopper } from 'lucide-react'
 
-const inputClass = `w-full px-3 py-3 text-sm rounded-xl border border-gray-200 dark:border-neutral-700
-  focus:outline-none focus:border-gray-400 dark:border-neutral-600 bg-white dark:bg-neutral-900 placeholder:text-gray-300 dark:text-gray-600 text-gray-900 dark:text-gray-100 transition-colors`
-const labelClass = "block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-2"
+const inputClass = `w-full px-3 py-3 text-sm rounded-xl border border-gray-200
+  focus:outline-none focus:border-gray-400 bg-white placeholder:text-gray-300 text-gray-900 transition-colors`
+const labelClass = "block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2"
 
 function parsearApto(texto: string): { torre: string; numero: string } | null {
   const limpio = texto.trim().replace(/\s/g, '')
@@ -147,8 +147,8 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
         </button>
       </DialogTrigger>
 
-      <DialogContent className="rounded-2xl border-gray-100 dark:border-neutral-800 p-0 overflow-hidden w-[calc(100vw-1.5rem)] sm:w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto">
-        <DialogHeader className="px-5 pt-5 pb-4 border-b border-gray-100 dark:border-neutral-800 bg-gray-900">
+      <DialogContent className="rounded-2xl border-gray-100 p-0 overflow-hidden w-[calc(100vw-1.5rem)] sm:w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto">
+        <DialogHeader className="px-5 pt-5 pb-4 border-b border-gray-100 bg-gray-900">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <DialogTitle className="text-base font-black text-white">Registrar entrada</DialogTitle>
@@ -175,19 +175,19 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
             onClick={toggleSalonComunal}
             className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl border-2 transition-all text-left
               ${salonComunal
-                ? 'border-amber-400 bg-amber-50 dark:bg-amber-500/10 shadow-sm'
-                : 'border-gray-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 hover:border-gray-300 dark:border-neutral-600'}`}
+                ? 'border-amber-400 bg-amber-50 shadow-sm'
+                : 'border-gray-200 bg-white hover:border-gray-300'}`}
           >
             <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-colors
-              ${salonComunal ? 'bg-amber-400 border-amber-400' : 'border-gray-300 dark:border-neutral-600 bg-white dark:bg-neutral-900'}`}>
+              ${salonComunal ? 'bg-amber-400 border-amber-400' : 'border-gray-300 bg-white'}`}>
               {salonComunal && <CheckCircle2 size={14} className="text-white" strokeWidth={3} />}
             </div>
-            <PartyPopper size={18} className={salonComunal ? 'text-amber-500' : 'text-gray-300 dark:text-gray-600'} />
+            <PartyPopper size={18} className={salonComunal ? 'text-amber-500' : 'text-gray-300'} />
             <div className="flex-1 min-w-0">
-              <p className={`text-xs font-black ${salonComunal ? 'text-amber-800' : 'text-gray-600 dark:text-gray-400'}`}>
+              <p className={`text-xs font-black ${salonComunal ? 'text-amber-800' : 'text-gray-600'}`}>
                 Visita al salón comunal
               </p>
-              <p className={`text-[11px] ${salonComunal ? 'text-amber-600' : 'text-gray-400 dark:text-gray-500'}`}>
+              <p className={`text-[11px] ${salonComunal ? 'text-amber-600' : 'text-gray-400'}`}>
                 Evento o alquiler sin residente asociado
               </p>
             </div>
@@ -203,7 +203,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
               </label>
               {salonComunal ? (
                 <>
-                  <div className="flex items-center gap-2.5 px-3.5 py-3 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-800/40 h-[46px]">
+                  <div className="flex items-center gap-2.5 px-3.5 py-3 rounded-xl bg-amber-50 border border-amber-200 h-[46px]">
                     <PartyPopper size={15} className="text-amber-500 shrink-0" />
                     <span className="text-sm font-black text-amber-800 truncate">Salón comunal</span>
                   </div>
@@ -225,7 +225,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
                   />
                   {propietario ? (
                     <button type="button" onClick={limpiarPropietario}
-                      className="px-3 py-3 rounded-xl border border-gray-200 dark:border-neutral-700 text-gray-400 dark:text-gray-500 hover:text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:bg-neutral-800/60 transition-colors shrink-0">
+                      className="px-3 py-3 rounded-xl border border-gray-200 text-gray-400 hover:text-gray-700 hover:bg-gray-50 transition-colors shrink-0">
                       <X size={15} />
                     </button>
                   ) : (
@@ -238,8 +238,8 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
                 </div>
               )}
               {!salonComunal && (
-                <p className="mt-1 text-[11px] text-gray-400 dark:text-gray-500 ml-0.5">
-                  Torre+nro: <span className="font-mono font-semibold text-gray-500 dark:text-gray-400">5101</span> o <span className="font-mono font-semibold text-gray-500 dark:text-gray-400">5-101</span>
+                <p className="mt-1 text-[11px] text-gray-400 ml-0.5">
+                  Torre+nro: <span className="font-mono font-semibold text-gray-500">5101</span> o <span className="font-mono font-semibold text-gray-500">5-101</span>
                 </p>
               )}
               {!salonComunal && errorBusqueda && <p className="mt-1 text-xs text-red-500 font-medium">{errorBusqueda}</p>}
@@ -256,8 +256,8 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
                   placeholder="ABC-123"
                   maxLength={9}
                   className={`${inputClass} uppercase font-black tracking-widest text-xl pr-10
-                    ${errorPlaca ? 'border-red-300 focus:border-red-400 bg-red-50 dark:bg-red-500/10' : ''}
-                    ${placaValida ? 'border-emerald-300 dark:border-emerald-700/40 focus:border-emerald-400' : ''}`}
+                    ${errorPlaca ? 'border-red-300 focus:border-red-400 bg-red-50' : ''}
+                    ${placaValida ? 'border-emerald-300 focus:border-emerald-400' : ''}`}
                 />
                 {placaValida && (
                   <CheckCircle2 size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-500" />
@@ -272,9 +272,9 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
                   </p>
                 ) : (
                   <div className="flex flex-wrap gap-1">
-                    <span className="text-[10px] text-gray-400 dark:text-gray-500 bg-gray-100 dark:bg-neutral-800 px-1.5 py-0.5 rounded font-mono">ABC-123</span>
-                    <span className="text-[10px] text-gray-400 dark:text-gray-500 bg-gray-100 dark:bg-neutral-800 px-1.5 py-0.5 rounded font-mono">ABC-12A</span>
-                    <span className="inline-flex items-center gap-0.5 text-[10px] text-gray-400 dark:text-gray-500 bg-gray-100 dark:bg-neutral-800 px-1.5 py-0.5 rounded font-mono"><Zap size={8} />ELECTRICA</span>
+                    <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded font-mono">ABC-123</span>
+                    <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded font-mono">ABC-12A</span>
+                    <span className="inline-flex items-center gap-0.5 text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded font-mono"><Zap size={8} />ELECTRICA</span>
                   </div>
                 )}
               </div>
@@ -283,8 +283,8 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
 
           {/* Confirmación propietario encontrado */}
           {propietario && (
-            <div className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-800/40">
-              <div className="w-7 h-7 rounded-full bg-emerald-100 dark:bg-emerald-500/15 flex items-center justify-center shrink-0">
+            <div className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+              <div className="w-7 h-7 rounded-full bg-emerald-100 flex items-center justify-center shrink-0">
                 <User size={13} className="text-emerald-600" />
               </div>
               <div className="min-w-0 flex-1">
@@ -317,7 +317,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
                           ? tipo === 'carro'
                             ? 'border-blue-500 bg-blue-500 text-white shadow-md shadow-blue-200'
                             : 'border-violet-500 bg-violet-500 text-white shadow-md shadow-violet-200'
-                          : 'border-gray-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-gray-400 dark:text-gray-500 hover:border-gray-300 dark:border-neutral-600'}
+                          : 'border-gray-200 bg-white text-gray-400 hover:border-gray-300'}
                         ${bloqueadoPorPlaca ? 'cursor-default' : 'cursor-pointer'}
                       `}
                     >
@@ -331,7 +331,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
                 })}
               </div>
               {placaInfo?.tipo && (
-                <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-1 ml-0.5">Detectado por la placa</p>
+                <p className="text-[11px] text-gray-400 mt-1 ml-0.5">Detectado por la placa</p>
               )}
             </div>
 
@@ -342,7 +342,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
                 value={vigilanteId}
                 onChange={e => setVigilanteId(e.target.value)}
                 className={`${inputClass} cursor-pointer font-semibold py-3.5 sm:h-[88px] rounded-xl
-                  ${!vigilanteId ? 'border-red-200 dark:border-red-800/40 bg-red-50/60 text-gray-400 dark:text-gray-500' : 'border-emerald-300 dark:border-emerald-700/40 bg-white dark:bg-neutral-900'}`}
+                  ${!vigilanteId ? 'border-red-200 bg-red-50/60 text-gray-400' : 'border-emerald-300 bg-white'}`}
               >
                 <option value="">— Tu nombre —</option>
                 {vigilantes.map(v => <option key={v.id} value={v.id}>{v.nombre}</option>)}
@@ -360,7 +360,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
 
           {/* Error general */}
           {errorSubmit && (
-            <div className="flex items-center gap-2.5 px-4 py-3 bg-red-50 dark:bg-red-500/10 border border-red-100 dark:border-red-800/40 rounded-xl">
+            <div className="flex items-center gap-2.5 px-4 py-3 bg-red-50 border border-red-100 rounded-xl">
               <AlertCircle size={14} className="text-red-400 shrink-0" />
               <p className="text-xs text-red-600 font-medium">{errorSubmit}</p>
             </div>

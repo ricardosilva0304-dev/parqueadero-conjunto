@@ -140,7 +140,7 @@ export default function ThermalPrintButton({
             )}
 
             {/* Indicador: muestra la impresora detectada o el modo */}
-            <p className="text-[10px] text-center text-gray-300 dark:text-gray-600">
+            <p className="text-[10px] text-center text-gray-300">
                 {impresoraFija
                     ? `Impresora: ${impresoraFija}`
                     : impresoraDetectada
