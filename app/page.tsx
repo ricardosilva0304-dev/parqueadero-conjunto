@@ -98,7 +98,7 @@ function GraficaBarras({ datos, hoy }: { datos: DatosDia[]; hoy: string }) {
 
               {/* Valor encima */}
               <span className={`text-[9px] sm:text-[10px] font-bold leading-none tabular-nums
-              ${esHoy ? 'text-gray-900' : 'text-gray-400'}
+              ${esHoy ? 'text-gray-900 dark:text-gray-100' : 'text-gray-400 dark:text-gray-500'}
               ${tieneData ? 'opacity-100' : 'opacity-0'}
             `}>
                 {d.ingresos >= 1000
@@ -117,8 +117,8 @@ function GraficaBarras({ datos, hoy }: { datos: DatosDia[]; hoy: string }) {
                   ${esHoy
                       ? 'bg-gray-900'
                       : tieneData
-                        ? 'bg-gray-200 group-hover:bg-gray-300'
-                        : 'bg-gray-100'
+                        ? 'bg-gray-200 dark:bg-neutral-700 group-hover:bg-gray-300'
+                        : 'bg-gray-100 dark:bg-neutral-800'
                     }
                 `}
                   style={{ height: `${Math.max(pct, tieneData ? 4 : 2)}%` }}
@@ -131,7 +131,7 @@ function GraficaBarras({ datos, hoy }: { datos: DatosDia[]; hoy: string }) {
 
               {/* Etiqueta día */}
               <span className={`text-[10px] sm:text-[11px] font-semibold capitalize leading-none
-              ${esHoy ? 'text-gray-900' : 'text-gray-400'}
+              ${esHoy ? 'text-gray-900 dark:text-gray-100' : 'text-gray-400 dark:text-gray-500'}
             `}>
                 {esHoy ? 'Hoy' : nombreDia}
               </span>
@@ -260,21 +260,21 @@ export default function ResumenPage() {
           {/* ── Header ──────────────────────────────────────── */}
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h1 className="text-lg sm:text-xl lg:text-2xl font-black text-gray-900 capitalize">
+              <h1 className="text-lg sm:text-xl lg:text-2xl font-black text-gray-900 dark:text-gray-100 capitalize">
                 {fechaHoyTexto}
               </h1>
-              <p className="text-xs sm:text-sm text-gray-400 mt-0.5">
+              <p className="text-xs sm:text-sm text-gray-400 dark:text-gray-500 mt-0.5">
                 Resumen en tiempo real
               </p>
             </div>
             {/* Indicador ocupación */}
-            <div className="shrink-0 flex items-center gap-2 bg-white rounded-xl border border-gray-100 px-3 py-2">
+            <div className="shrink-0 flex items-center gap-2 bg-white dark:bg-neutral-900 rounded-xl border border-gray-100 dark:border-neutral-800 px-3 py-2">
               <span className={`w-2 h-2 rounded-full shrink-0 ${pctOcupado >= 90 ? 'bg-red-400 animate-pulse' :
                 pctOcupado >= 60 ? 'bg-amber-400' : 'bg-emerald-400'
                 }`} />
-              <span className="text-xs font-semibold text-gray-700">{libres} libres</span>
-              <span className="text-xs text-gray-300">·</span>
-              <span className="text-xs text-gray-400">{pctOcupado}% ocupado</span>
+              <span className="text-xs font-semibold text-gray-700 dark:text-gray-300">{libres} libres</span>
+              <span className="text-xs text-gray-300 dark:text-gray-600">·</span>
+              <span className="text-xs text-gray-400 dark:text-gray-500">{pctOcupado}% ocupado</span>
             </div>
           </div>
 
@@ -313,26 +313,26 @@ export default function ResumenPage() {
             </div>
 
             {/* Vehículos activos ahora */}
-            <div className="bg-white rounded-2xl border border-gray-100 p-4 sm:p-5">
+            <div className="bg-white dark:bg-neutral-900 rounded-2xl border border-gray-100 dark:border-neutral-800 p-4 sm:p-5">
               <div className="flex items-center gap-2 mb-3">
-                <div className="w-8 h-8 rounded-xl bg-gray-100 flex items-center justify-center">
-                  <CircleDot size={15} className="text-gray-500" />
+                <div className="w-8 h-8 rounded-xl bg-gray-100 dark:bg-neutral-800 flex items-center justify-center">
+                  <CircleDot size={15} className="text-gray-500 dark:text-gray-400" />
                 </div>
-                <span className="text-xs text-gray-400 font-medium">Dentro ahora</span>
+                <span className="text-xs text-gray-400 dark:text-gray-500 font-medium">Dentro ahora</span>
               </div>
-              <p className="text-3xl font-black text-gray-900 tabular-nums leading-none">{ocupados}</p>
-              <p className="text-xs text-gray-400 mt-2">de {totalPuestos} puestos</p>
+              <p className="text-3xl font-black text-gray-900 dark:text-gray-100 tabular-nums leading-none">{ocupados}</p>
+              <p className="text-xs text-gray-400 dark:text-gray-500 mt-2">de {totalPuestos} puestos</p>
             </div>
 
             {/* Entradas hoy */}
-            <div className="bg-white rounded-2xl border border-gray-100 p-4 sm:p-5">
+            <div className="bg-white dark:bg-neutral-900 rounded-2xl border border-gray-100 dark:border-neutral-800 p-4 sm:p-5">
               <div className="flex items-center gap-2 mb-3">
-                <div className="w-8 h-8 rounded-xl bg-blue-50 flex items-center justify-center">
+                <div className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-500/10 flex items-center justify-center">
                   <Users size={15} className="text-blue-500" />
                 </div>
-                <span className="text-xs text-gray-400 font-medium">Entradas hoy</span>
+                <span className="text-xs text-gray-400 dark:text-gray-500 font-medium">Entradas hoy</span>
               </div>
-              <p className="text-3xl font-black text-gray-900 tabular-nums leading-none">{registrosHoy.length}</p>
+              <p className="text-3xl font-black text-gray-900 dark:text-gray-100 tabular-nums leading-none">{registrosHoy.length}</p>
               <div className="flex items-center gap-2 mt-2">
                 <span className="text-[10px] text-blue-500 font-semibold flex items-center gap-0.5">
                   <Car size={9} />{carrosHoy}
@@ -348,14 +348,14 @@ export default function ResumenPage() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
 
             {/* Resumen semana - izq */}
-            <div className="bg-white rounded-2xl border border-gray-100 p-4 sm:p-5 flex flex-col gap-4">
+            <div className="bg-white dark:bg-neutral-900 rounded-2xl border border-gray-100 dark:border-neutral-800 p-4 sm:p-5 flex flex-col gap-4">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-gray-100 flex items-center justify-center">
-                  <CalendarDays size={15} className="text-gray-500" />
+                <div className="w-8 h-8 rounded-xl bg-gray-100 dark:bg-neutral-800 flex items-center justify-center">
+                  <CalendarDays size={15} className="text-gray-500 dark:text-gray-400" />
                 </div>
                 <div>
-                  <p className="text-xs text-gray-400 font-medium">Total del mes</p>
-                  <p className="text-xl font-black text-gray-900 tabular-nums leading-none mt-0.5">
+                  <p className="text-xs text-gray-400 dark:text-gray-500 font-medium">Total del mes</p>
+                  <p className="text-xl font-black text-gray-900 dark:text-gray-100 tabular-nums leading-none mt-0.5">
                     {formatPesos(totalSemana)}
                   </p>
                 </div>
@@ -368,17 +368,17 @@ export default function ResumenPage() {
                   return (
                     <div key={d.fecha} className="flex items-center gap-2.5">
                       <span className={`text-[10px] font-semibold w-7 capitalize shrink-0
-                        ${esHoy ? 'text-gray-900' : 'text-gray-400'}`}>
+                        ${esHoy ? 'text-gray-900 dark:text-gray-100' : 'text-gray-400 dark:text-gray-500'}`}>
                         {esHoy ? 'Hoy' : nombreDiaCorto(d.fecha)}
                       </span>
-                      <div className="flex-1 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                      <div className="flex-1 h-1.5 bg-gray-100 dark:bg-neutral-800 rounded-full overflow-hidden">
                         <div
                           className={`h-full rounded-full transition-all duration-700 ${esHoy ? 'bg-gray-900' : 'bg-gray-300'}`}
                           style={{ width: `${pct}%` }}
                         />
                       </div>
                       <span className={`text-[10px] font-bold tabular-nums w-14 text-right shrink-0
-                        ${esHoy ? 'text-gray-900' : 'text-gray-400'}`}>
+                        ${esHoy ? 'text-gray-900 dark:text-gray-100' : 'text-gray-400 dark:text-gray-500'}`}>
                         {formatPesos(d.ingresos)}
                       </span>
                     </div>
@@ -388,20 +388,20 @@ export default function ResumenPage() {
             </div>
 
             {/* Gráfica de barras - der */}
-            <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-100 p-4 sm:p-5">
+            <div className="lg:col-span-2 bg-white dark:bg-neutral-900 rounded-2xl border border-gray-100 dark:border-neutral-800 p-4 sm:p-5">
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <p className="text-sm font-bold text-gray-900">Ingresos — mes actual</p>
-                  <p className="text-xs text-gray-400 mt-0.5">
+                  <p className="text-sm font-bold text-gray-900 dark:text-gray-100">Ingresos — mes actual</p>
+                  <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
                     {fmtFechaTextoCol(dias[0], { day: 'numeric', month: 'short' })} →{' '}
                     {fmtFechaTextoCol(hoy, { day: 'numeric', month: 'short' })}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-sm bg-gray-900 inline-block" />
-                  <span className="text-[11px] text-gray-400 font-medium">Hoy</span>
-                  <span className="w-2.5 h-2.5 rounded-sm bg-gray-200 inline-block ml-1" />
-                  <span className="text-[11px] text-gray-400 font-medium">Días anteriores</span>
+                  <span className="text-[11px] text-gray-400 dark:text-gray-500 font-medium">Hoy</span>
+                  <span className="w-2.5 h-2.5 rounded-sm bg-gray-200 dark:bg-neutral-700 inline-block ml-1" />
+                  <span className="text-[11px] text-gray-400 dark:text-gray-500 font-medium">Días anteriores</span>
                 </div>
               </div>
               <div className="h-40 sm:h-48">
@@ -412,15 +412,15 @@ export default function ResumenPage() {
 
           {/* ── Fila 3: Estado de puestos visual ──────────── */}
           {parqueaderos.length > 0 && (
-            <div className="bg-white rounded-2xl border border-gray-100 p-4 sm:p-5">
+            <div className="bg-white dark:bg-neutral-900 rounded-2xl border border-gray-100 dark:border-neutral-800 p-4 sm:p-5">
               <div className="flex items-center justify-between mb-4">
-                <p className="text-sm font-bold text-gray-900">Puestos</p>
+                <p className="text-sm font-bold text-gray-900 dark:text-gray-100">Puestos</p>
                 <div className="flex items-center gap-3 text-[11px] font-medium">
-                  <span className="flex items-center gap-1.5 text-gray-400">
+                  <span className="flex items-center gap-1.5 text-gray-400 dark:text-gray-500">
                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block" />
                     Libre ({libres})
                   </span>
-                  <span className="flex items-center gap-1.5 text-gray-400">
+                  <span className="flex items-center gap-1.5 text-gray-400 dark:text-gray-500">
                     <span className="w-2.5 h-2.5 rounded-full bg-gray-800 inline-block" />
                     Ocupado ({ocupados})
                   </span>
@@ -437,7 +437,7 @@ export default function ResumenPage() {
                         w-8 h-8 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center
                         text-[10px] sm:text-[11px] font-black transition-colors
                         ${libre
-                          ? 'bg-emerald-50 text-emerald-600 border border-emerald-100'
+                          ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 border border-emerald-100 dark:border-emerald-800/40'
                           : 'bg-gray-900 text-white'
                         }
                       `}

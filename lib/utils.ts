@@ -102,3 +102,29 @@ export function fmtFechaTextoCol(fechaYMD: string, opts?: Intl.DateTimeFormatOpt
 export function ahoraCol(): Date {
   return new Date(Date.now() + COL_OFFSET_MS)
 }
+
+/**
+ * Retorna "HH:mm" (24h) correspondiente a un ISO string, en hora Colombia.
+ * Útil para precargar un <input type="time"> con la hora de entrada actual.
+ */
+export function horaHHmmCol(iso: string): string {
+  const d = new Date(new Date(iso).getTime() + COL_OFFSET_MS)
+  const hh = String(d.getUTCHours()).padStart(2, '0')
+  const mm = String(d.getUTCMinutes()).padStart(2, '0')
+  return `${hh}:${mm}`
+}
+
+/**
+ * Combina el día calendario (en Colombia) de `fechaOriginalIso` con una
+ * nueva hora "HH:mm" (también en Colombia) y devuelve el ISO string UTC
+ * resultante, listo para guardar en la base de datos.
+ * Ej: corregir la hora de entrada de un registro sin cambiar el día.
+ */
+export function combinarFechaConHoraCol(fechaOriginalIso: string, horaHHmm: string): string {
+  const original = new Date(new Date(fechaOriginalIso).getTime() + COL_OFFSET_MS)
+  const [hh, mm] = horaHHmm.split(':').map(Number)
+  const combinadoComoUTC = new Date(Date.UTC(
+    original.getUTCFullYear(), original.getUTCMonth(), original.getUTCDate(), hh || 0, mm || 0, 0
+  ))
+  return new Date(combinadoComoUTC.getTime() - COL_OFFSET_MS).toISOString()
+}

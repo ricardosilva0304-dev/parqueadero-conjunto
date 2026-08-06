@@ -61,6 +61,41 @@
   --radius: 0.5rem;
   --sidebar-w: 240px;
   --topbar-h: 56px;
+
+  /* Colores de fondo "planos" usados fuera de las variables shadcn
+     (app-layout, tarjetas con hex fijo, etc.) — tema claro */
+  --app-bg: #f5f5f5;
+  --surface-bg: #f0f2f5;
+}
+
+/* =============================================
+   TEMA OSCURO
+   Se activa añadiendo la clase .dark al <html>.
+   El cambio automático (6am–6pm claro / 6pm–6am
+   oscuro, hora Colombia) lo controla ThemeSync.
+   ============================================= */
+.dark {
+  --background: oklch(0.15 0 0);
+  --foreground: oklch(0.93 0 0);
+  --card: oklch(0.19 0 0);
+  --card-foreground: oklch(0.93 0 0);
+  --popover: oklch(0.19 0 0);
+  --popover-foreground: oklch(0.93 0 0);
+  --primary: oklch(0.93 0 0);
+  --primary-foreground: oklch(0.13 0 0);
+  --secondary: oklch(0.24 0 0);
+  --secondary-foreground: oklch(0.93 0 0);
+  --muted: oklch(0.24 0 0);
+  --muted-foreground: oklch(0.64 0 0);
+  --accent: oklch(0.26 0 0);
+  --accent-foreground: oklch(0.93 0 0);
+  --destructive: oklch(0.60 0.20 27);
+  --border: oklch(0.28 0 0);
+  --input: oklch(0.28 0 0);
+  --ring: oklch(0.45 0 0);
+
+  --app-bg: #0a0a0a;
+  --surface-bg: #0e0e0e;
 }
 
 @layer base {
@@ -71,6 +106,7 @@
 
   body {
     @apply bg-background text-foreground;
+    transition: background-color 0.35s ease, color 0.35s ease;
   }
 
   html {
@@ -91,8 +127,9 @@
 .app-layout {
   display: flex;
   min-height: 100dvh;
-  background: #f5f5f5;
+  background: var(--app-bg);
   overflow-x: hidden;
+  transition: background-color 0.35s ease;
 }
 
 /* =============================================

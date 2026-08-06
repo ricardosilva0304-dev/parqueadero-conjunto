@@ -9,9 +9,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Clock, ShieldCheck, UserPlus, Car, Pencil, Trash2, AlertTriangle } from 'lucide-react'
 import { fmtFechaCol } from '@/lib/utils'
 
-const inputClass = `w-full px-3 py-3 text-sm rounded-lg border border-gray-200
-  focus:outline-none focus:border-gray-400 bg-white text-gray-900 transition-colors`
-const labelClass = "block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5"
+const inputClass = `w-full px-3 py-3 text-sm rounded-lg border border-gray-200 dark:border-neutral-700
+  focus:outline-none focus:border-gray-400 dark:border-neutral-600 bg-white dark:bg-neutral-900 text-gray-900 dark:text-gray-100 transition-colors`
+const labelClass = "block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1.5"
 
 // Ahora apunta a la tabla vigilantes, no a perfiles
 type Vigilante = { id: string; nombre: string; cedula: string; created_at: string }
@@ -100,21 +100,21 @@ export default function ConfiguracionPage() {
                 <main className="p-3 sm:p-5 lg:p-8 space-y-4 sm:space-y-6 fade-in">
 
                     <div>
-                        <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">Configuración</h1>
-                        <p className="text-xs sm:text-sm text-gray-500 mt-0.5">Tarifas y gestión de vigilantes</p>
+                        <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900 dark:text-gray-100">Configuración</h1>
+                        <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-0.5">Tarifas y gestión de vigilantes</p>
                     </div>
 
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
 
                         {/* TARIFAS */}
-                        <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-100 p-4 sm:p-6">
+                        <div className="bg-white dark:bg-neutral-900 rounded-xl sm:rounded-2xl border border-gray-100 dark:border-neutral-800 p-4 sm:p-6">
                             <div className="flex items-center gap-2 mb-4">
-                                <Car size={16} className="text-gray-500" />
-                                <h2 className="font-semibold text-gray-900 text-sm sm:text-base">Tarifas de visitantes</h2>
+                                <Car size={16} className="text-gray-500 dark:text-gray-400" />
+                                <h2 className="font-semibold text-gray-900 dark:text-gray-100 text-sm sm:text-base">Tarifas de visitantes</h2>
                             </div>
-                            <div className="flex items-start gap-3 p-3 rounded-xl bg-gray-50 border border-gray-100 mb-4">
-                                <Clock size={15} className="text-gray-400 mt-0.5 shrink-0" />
-                                <p className="text-xs text-gray-500 leading-relaxed">
+                            <div className="flex items-start gap-3 p-3 rounded-xl bg-gray-50 dark:bg-neutral-800/60 border border-gray-100 dark:border-neutral-800 mb-4">
+                                <Clock size={15} className="text-gray-400 dark:text-gray-500 mt-0.5 shrink-0" />
+                                <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
                                     Las primeras <strong>2 horas son gratuitas</strong>. Luego se cobra 1 tarifa por cada <strong>12 horas</strong> o fracción.
                                 </p>
                             </div>
@@ -139,10 +139,10 @@ export default function ConfiguracionPage() {
                         </div>
 
                         {/* CREAR VIGILANTE */}
-                        <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-100 p-4 sm:p-6">
+                        <div className="bg-white dark:bg-neutral-900 rounded-xl sm:rounded-2xl border border-gray-100 dark:border-neutral-800 p-4 sm:p-6">
                             <div className="flex items-center gap-2 mb-4">
-                                <UserPlus size={16} className="text-gray-500" />
-                                <h2 className="font-semibold text-gray-900 text-sm sm:text-base">Crear vigilante</h2>
+                                <UserPlus size={16} className="text-gray-500 dark:text-gray-400" />
+                                <h2 className="font-semibold text-gray-900 dark:text-gray-100 text-sm sm:text-base">Crear vigilante</h2>
                             </div>
                             <form onSubmit={handleCrear} className="space-y-3">
                                 <div>
@@ -154,7 +154,7 @@ export default function ConfiguracionPage() {
                                     <input name="nombre" placeholder="Nombre del vigilante" required className={inputClass} />
                                 </div>
                                 {errorCrear && (
-                                    <p className="text-xs text-red-500 bg-red-50 border border-red-100 rounded-lg px-3 py-2">{errorCrear}</p>
+                                    <p className="text-xs text-red-500 bg-red-50 dark:bg-red-500/10 border border-red-100 dark:border-red-800/40 rounded-lg px-3 py-2">{errorCrear}</p>
                                 )}
                                 <button type="submit" disabled={loadingCrear}
                                     className="w-full py-3 rounded-xl bg-gray-900 text-white text-sm font-semibold hover:bg-gray-800 active:scale-[0.98] transition-all disabled:opacity-50">
@@ -165,39 +165,39 @@ export default function ConfiguracionPage() {
                     </div>
 
                     {/* LISTA VIGILANTES */}
-                    <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-100 overflow-hidden">
-                        <div className="flex items-center gap-2 px-4 sm:px-6 py-4 border-b border-gray-100">
-                            <ShieldCheck size={16} className="text-gray-500" />
-                            <h2 className="font-semibold text-gray-900 text-sm sm:text-base">Personal activo</h2>
-                            <span className="ml-auto text-xs text-gray-400">
+                    <div className="bg-white dark:bg-neutral-900 rounded-xl sm:rounded-2xl border border-gray-100 dark:border-neutral-800 overflow-hidden">
+                        <div className="flex items-center gap-2 px-4 sm:px-6 py-4 border-b border-gray-100 dark:border-neutral-800">
+                            <ShieldCheck size={16} className="text-gray-500 dark:text-gray-400" />
+                            <h2 className="font-semibold text-gray-900 dark:text-gray-100 text-sm sm:text-base">Personal activo</h2>
+                            <span className="ml-auto text-xs text-gray-400 dark:text-gray-500">
                                 {vigilantes.length} vigilante{vigilantes.length !== 1 ? 's' : ''}
                             </span>
                         </div>
 
                         {vigilantes.length === 0 ? (
-                            <p className="text-sm text-gray-400 text-center py-10">Sin vigilantes registrados</p>
+                            <p className="text-sm text-gray-400 dark:text-gray-500 text-center py-10">Sin vigilantes registrados</p>
                         ) : (
                             <div className="divide-y divide-gray-50">
                                 {vigilantes.map(v => (
                                     <div key={v.id} className="flex items-center gap-3 px-4 sm:px-6 py-3.5">
-                                        <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gray-100 flex items-center justify-center shrink-0">
-                                            <span className="text-xs font-bold text-gray-500">{v.nombre?.charAt(0)?.toUpperCase()}</span>
+                                        <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gray-100 dark:bg-neutral-800 flex items-center justify-center shrink-0">
+                                            <span className="text-xs font-bold text-gray-500 dark:text-gray-400">{v.nombre?.charAt(0)?.toUpperCase()}</span>
                                         </div>
                                         <div className="flex-1 min-w-0">
-                                            <p className="text-sm font-semibold text-gray-900 truncate">{v.nombre}</p>
-                                            <p className="text-xs text-gray-400 font-mono">{v.cedula}</p>
+                                            <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 truncate">{v.nombre}</p>
+                                            <p className="text-xs text-gray-400 dark:text-gray-500 font-mono">{v.cedula}</p>
                                         </div>
-                                        <p className="text-xs text-gray-300 hidden sm:block shrink-0">
+                                        <p className="text-xs text-gray-300 dark:text-gray-600 hidden sm:block shrink-0">
                                             {fmtFechaCol(v.created_at)}
                                         </p>
                                         <div className="flex items-center gap-1 shrink-0">
                                             <button onClick={() => { setEditando(v); setError('') }}
-                                                className="p-2 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-50 transition-colors"
+                                                className="p-2 rounded-lg text-gray-400 dark:text-gray-500 hover:text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:bg-neutral-800/60 transition-colors"
                                                 title="Editar">
                                                 <Pencil size={15} />
                                             </button>
                                             <button onClick={() => { setEliminando(v); setError('') }}
-                                                className="p-2 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+                                                className="p-2 rounded-lg text-gray-400 dark:text-gray-500 hover:text-red-500 hover:bg-red-50 dark:bg-red-500/10 transition-colors"
                                                 title="Eliminar">
                                                 <Trash2 size={15} />
                                             </button>
@@ -213,13 +213,13 @@ export default function ConfiguracionPage() {
 
             {/* MODAL EDITAR */}
             <Dialog open={!!editando} onOpenChange={o => { if (!o) setEditando(null) }}>
-                <DialogContent className="sm:max-w-md rounded-2xl border-gray-100 p-0 overflow-hidden w-[calc(100vw-2rem)] sm:w-full">
-                    <DialogHeader className="px-5 pt-5 pb-4 border-b border-gray-100">
+                <DialogContent className="sm:max-w-md rounded-2xl border-gray-100 dark:border-neutral-800 p-0 overflow-hidden w-[calc(100vw-2rem)] sm:w-full">
+                    <DialogHeader className="px-5 pt-5 pb-4 border-b border-gray-100 dark:border-neutral-800">
                         <DialogTitle className="text-base font-semibold">Editar vigilante</DialogTitle>
                     </DialogHeader>
                     <form onSubmit={handleEditar} className="px-5 py-5 space-y-3">
                         {error && (
-                            <p className="text-xs text-red-500 bg-red-50 border border-red-100 rounded-lg px-3 py-2">{error}</p>
+                            <p className="text-xs text-red-500 bg-red-50 dark:bg-red-500/10 border border-red-100 dark:border-red-800/40 rounded-lg px-3 py-2">{error}</p>
                         )}
                         <div>
                             <label className={labelClass}>Cédula</label>
@@ -233,7 +233,7 @@ export default function ConfiguracionPage() {
                         </div>
                         <div className="flex gap-3 pt-1">
                             <button type="button" onClick={() => setEditando(null)}
-                                className="flex-1 py-3 rounded-xl border border-gray-200 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+                                className="flex-1 py-3 rounded-xl border border-gray-200 dark:border-neutral-700 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:bg-neutral-800/60 transition-colors">
                                 Cancelar
                             </button>
                             <button type="submit" disabled={loadingEdit}
@@ -247,24 +247,24 @@ export default function ConfiguracionPage() {
 
             {/* MODAL CONFIRMAR ELIMINACIÓN */}
             <Dialog open={!!eliminando} onOpenChange={o => { if (!o) setEliminando(null) }}>
-                <DialogContent className="sm:max-w-sm rounded-2xl border-gray-100 p-0 overflow-hidden w-[calc(100vw-2rem)] sm:w-full">
+                <DialogContent className="sm:max-w-sm rounded-2xl border-gray-100 dark:border-neutral-800 p-0 overflow-hidden w-[calc(100vw-2rem)] sm:w-full">
                     <DialogTitle className="sr-only">Confirmar eliminación de vigilante</DialogTitle>
                     <div className="px-5 py-6 space-y-4">
-                        <div className="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center">
+                        <div className="w-10 h-10 rounded-full bg-red-50 dark:bg-red-500/10 flex items-center justify-center">
                             <AlertTriangle size={18} className="text-red-500" />
                         </div>
                         <div>
-                            <h3 className="font-semibold text-gray-900 text-base">¿Eliminar vigilante?</h3>
-                            <p className="text-sm text-gray-500 mt-1">
+                            <h3 className="font-semibold text-gray-900 dark:text-gray-100 text-base">¿Eliminar vigilante?</h3>
+                            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
                                 Se eliminará permanentemente a <strong>{eliminando?.nombre}</strong> y su nombre dejará de aparecer en los registros.
                             </p>
                         </div>
                         {error && (
-                            <p className="text-xs text-red-500 bg-red-50 border border-red-100 rounded-lg px-3 py-2">{error}</p>
+                            <p className="text-xs text-red-500 bg-red-50 dark:bg-red-500/10 border border-red-100 dark:border-red-800/40 rounded-lg px-3 py-2">{error}</p>
                         )}
                         <div className="flex gap-3">
                             <button onClick={() => setEliminando(null)}
-                                className="flex-1 py-3 rounded-xl border border-gray-200 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+                                className="flex-1 py-3 rounded-xl border border-gray-200 dark:border-neutral-700 text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:bg-neutral-800/60 transition-colors">
                                 Cancelar
                             </button>
                             <button onClick={handleEliminar} disabled={loadingDel}
