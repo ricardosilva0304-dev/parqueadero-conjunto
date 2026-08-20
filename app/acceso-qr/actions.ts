@@ -189,17 +189,18 @@ export async function validarQR(codigo: string): Promise<ResultadoScanQR> {
 }
 
 // ── Helper: número de recibo atómico ──────────────────────────
+// IMPORTANTE: no usar un fallback de "SELECT max(numero_recibo)+1" aquí.
+// Ese cálculo no es atómico: si dos vigilantes registran un ingreso al mismo
+// tiempo, ambos podrían leer el mismo último número y generar un recibo
+// duplicado. La función get_next_numero_recibo() en la base de datos usa
+// un advisory lock para garantizar unicidad; si esa RPC falla, es mejor
+// detener el registro con un error claro que arriesgarse a un duplicado.
 async function getNextNumeroRecibo(supabase: any): Promise<number> {
     const { data, error } = await supabase.rpc('get_next_numero_recibo')
-    if (!error && typeof data === 'number') return data
-    // Fallback si la RPC aún no existe
-    const { data: last } = await supabase
-        .from('registros')
-        .select('numero_recibo')
-        .order('numero_recibo', { ascending: false })
-        .limit(1)
-        .single()
-    return (last?.numero_recibo || 0) + 1
+    if (error || typeof data !== 'number') {
+        throw new Error('No se pudo generar el número de recibo. Intenta de nuevo en unos segundos.')
+    }
+    return data
 }
 
 // ── Registrar acceso QR con vigilante ────────────────────────
