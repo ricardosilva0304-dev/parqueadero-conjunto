@@ -940,18 +940,23 @@ export default function VisitantesPage() {
 
                       {/* Visita a / Vigilante entrada */}
                       {(seleccionado.visita_a || seleccionado.vigilante_entrada_id || seleccionado.vigilante_nombre) && (
-                        <div className="mt-4 space-y-2">
+                        <div className="mt-4 grid grid-cols-2 gap-2">
                           {seleccionado.visita_a && (
-                            <div className="flex items-center gap-2 px-3 py-2.5 bg-gray-50 rounded-xl">
-                              <Building2 size={13} className="text-gray-400 shrink-0" />
-                              <p className="text-sm font-medium text-gray-700 truncate">{seleccionado.visita_a}</p>
+                            <div className={`px-3 py-3 bg-gray-50 rounded-xl ${(seleccionado.vigilante_entrada_id || seleccionado.vigilante_nombre) ? '' : 'col-span-2'}`}>
+                              <div className="w-7 h-7 rounded-lg bg-white border border-gray-200 flex items-center justify-center mb-2.5">
+                                <Building2 size={13} className="text-gray-400" />
+                              </div>
+                              <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Visita a</p>
+                              <p className="text-sm font-semibold text-gray-700 truncate">{seleccionado.visita_a}</p>
                             </div>
                           )}
                           {(seleccionado.vigilante_entrada_id || seleccionado.vigilante_nombre) && (
-                            <div className="flex items-center gap-2 px-3 py-2.5 bg-gray-50 rounded-xl">
-                              <User size={13} className="text-gray-400 shrink-0" />
-                              <p className="text-sm text-gray-600 truncate">
-                                <span className="font-medium">Vig. entrada: </span>
+                            <div className={`px-3 py-3 bg-gray-50 rounded-xl ${seleccionado.visita_a ? '' : 'col-span-2'}`}>
+                              <div className="w-7 h-7 rounded-lg bg-white border border-gray-200 flex items-center justify-center mb-2.5">
+                                <User size={13} className="text-gray-400" />
+                              </div>
+                              <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Vig. entrada</p>
+                              <p className="text-sm font-semibold text-gray-700 truncate">
                                 {vigilantes.find(v => v.id === seleccionado.vigilante_entrada_id)?.nombre || '—'}
                               </p>
                             </div>
