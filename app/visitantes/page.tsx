@@ -905,16 +905,14 @@ export default function VisitantesPage() {
 
               {/* DETALLE ACTIVO */}
               {mostrarDetalle && (
-                <div className="p-4 sm:p-6 max-w-md mx-auto w-full space-y-4 fade-in" key={seleccionado.id}>
+                <div className="p-4 lg:p-8 w-full fade-in" key={seleccionado.id}>
+                  <div className="max-w-md mx-auto lg:max-w-none lg:mx-0 lg:grid lg:grid-cols-[1.15fr_1fr] lg:gap-6 lg:items-stretch space-y-3 lg:space-y-0">
 
-                  {/* Card identidad */}
-                  <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden">
-                    {/* Franja de color */}
-                    <div className={`h-1.5 ${seleccionado.tipo_vehiculo?.toLowerCase() === 'carro' ? 'bg-blue-400' : 'bg-violet-400'}`} />
-                    <div className="p-5">
+                    {/* Columna izquierda: identidad */}
+                    <div className="bg-white rounded-2xl border border-gray-200 p-5 lg:p-7 lg:flex lg:flex-col">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <div className="flex items-center gap-2 mb-1">
+                          <div className="flex items-center gap-2 mb-1.5">
                             {seleccionado.tipo_vehiculo?.toLowerCase() === 'carro'
                               ? <div className="w-7 h-7 rounded-lg bg-blue-50 flex items-center justify-center shrink-0">
                                 <Car size={14} className="text-blue-500" />
@@ -929,39 +927,41 @@ export default function VisitantesPage() {
                             }
                             <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Placa</span>
                           </div>
-                          <h2 className="text-4xl sm:text-5xl font-black text-gray-900 tracking-widest leading-none">
+                          <h2 className="text-3xl lg:text-[2.5rem] font-bold text-gray-900 tracking-wide leading-none">
                             {seleccionado.placa?.toUpperCase() || '—'}
                           </h2>
                           <p className="text-xs text-gray-400 mt-2 capitalize">{seleccionado.tipo_vehiculo}</p>
                         </div>
                         <div className="text-right shrink-0">
                           <p className="text-[10px] text-gray-400 uppercase tracking-wider mb-1">Recibo</p>
-                          <p className="text-2xl font-mono font-black text-gray-900">#{seleccionado.numero_recibo}</p>
+                          <p className="text-xl lg:text-2xl font-mono font-bold text-gray-900">#{seleccionado.numero_recibo}</p>
                         </div>
                       </div>
 
-                      {/* Visita a */}
-                      {seleccionado.visita_a && (
-                        <div className="mt-4 flex items-center gap-2 px-3 py-2.5 bg-gray-50 rounded-xl">
-                          <Building2 size={13} className="text-gray-400 shrink-0" />
-                          <p className="text-sm font-semibold text-gray-700 truncate">{seleccionado.visita_a}</p>
-                        </div>
-                      )}
-
-                      {/* Vigilante entrada */}
-                      {(seleccionado.vigilante_entrada_id || seleccionado.vigilante_nombre) && (
-                        <div className="mt-2 flex items-center gap-2 px-3 py-2.5 bg-gray-50 rounded-xl">
-                          <User size={13} className="text-gray-400 shrink-0" />
-                          <p className="text-sm text-gray-600 truncate">
-                            <span className="font-semibold">Vig. entrada: </span>
-                            {vigilantes.find(v => v.id === seleccionado.vigilante_entrada_id)?.nombre || '—'}
-                          </p>
+                      {/* Visita a / Vigilante entrada */}
+                      {(seleccionado.visita_a || seleccionado.vigilante_entrada_id || seleccionado.vigilante_nombre) && (
+                        <div className="mt-4 space-y-2">
+                          {seleccionado.visita_a && (
+                            <div className="flex items-center gap-2 px-3 py-2.5 bg-gray-50 rounded-xl">
+                              <Building2 size={13} className="text-gray-400 shrink-0" />
+                              <p className="text-sm font-medium text-gray-700 truncate">{seleccionado.visita_a}</p>
+                            </div>
+                          )}
+                          {(seleccionado.vigilante_entrada_id || seleccionado.vigilante_nombre) && (
+                            <div className="flex items-center gap-2 px-3 py-2.5 bg-gray-50 rounded-xl">
+                              <User size={13} className="text-gray-400 shrink-0" />
+                              <p className="text-sm text-gray-600 truncate">
+                                <span className="font-medium">Vig. entrada: </span>
+                                {vigilantes.find(v => v.id === seleccionado.vigilante_entrada_id)?.nombre || '—'}
+                              </p>
+                            </div>
+                          )}
                         </div>
                       )}
 
                       {/* Acciones admin */}
                       {esAdmin && (
-                        <div className="flex gap-2 mt-4 pt-4 border-t border-gray-100">
+                        <div className="flex gap-2 mt-4 pt-4 border-t border-gray-100 lg:mt-auto">
                           <button onClick={() => { setErrorAccion(''); setModalEditar(true) }}
                             className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-200 text-xs font-semibold text-gray-600 hover:bg-gray-50 transition-colors">
                             <Pencil size={13} /> Editar
@@ -974,60 +974,63 @@ export default function VisitantesPage() {
                         </div>
                       )}
                     </div>
-                  </div>
 
-                  {/* Error */}
-                  {errorAccion && (
-                    <div className="flex items-center gap-2 px-4 py-3 bg-red-50 border border-red-100 rounded-xl">
-                      <AlertTriangle size={13} className="text-red-400 shrink-0" />
-                      <p className="text-xs text-red-600 flex-1">{errorAccion}</p>
-                      <button onClick={() => setErrorAccion('')} className="text-red-300 hover:text-red-500"><X size={13} /></button>
-                    </div>
-                  )}
-
-                  {/* Entrada + cobro */}
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="bg-white rounded-2xl border border-gray-100 p-4">
-                      <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2">Entrada</p>
-                      <p className="font-black text-gray-900 text-base">{formatHora(seleccionado.fecha_entrada)}</p>
-                      <p className="text-xs text-gray-400 mt-0.5">{formatFecha(seleccionado.fecha_entrada)}</p>
-                    </div>
-                    <div className="bg-white rounded-2xl border border-gray-100 p-4">
-                      <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2">
-                        <Clock size={10} className="inline mr-1" />Tiempo
-                      </p>
-                      <p className="font-black text-gray-900 text-base">
-                        {duracionTexto(calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo).mins)}
-                      </p>
-                      <p className="text-xs text-gray-400 mt-0.5">desde entrada</p>
-                    </div>
-                  </div>
-
-                  {/* Total en tiempo real */}
-                  <div className="bg-gray-900 rounded-2xl p-5 flex items-center justify-between">
-                    <div>
-                      <p className="text-xs text-white/40 uppercase tracking-wider mb-1">A cobrar ahora</p>
-                      <p className="text-4xl font-black text-white">
-                        {formatPesos(calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo).total)}
-                      </p>
-                      {calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo).total === 0 && (
-                        <p className="text-xs text-white/40 mt-1">Las primeras 2 horas son gratuitas</p>
+                    {/* Columna derecha: estado + acción */}
+                    <div className="space-y-3 mt-3 lg:mt-0 lg:flex lg:flex-col">
+                      {/* Error */}
+                      {errorAccion && (
+                        <div className="flex items-center gap-2 px-4 py-3 bg-red-50 border border-red-100 rounded-xl">
+                          <AlertTriangle size={13} className="text-red-400 shrink-0" />
+                          <p className="text-xs text-red-600 flex-1">{errorAccion}</p>
+                          <button onClick={() => setErrorAccion('')} className="text-red-300 hover:text-red-500"><X size={13} /></button>
+                        </div>
                       )}
-                    </div>
-                    <div className="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center">
-                      <LogOut size={22} className="text-white/60" />
+
+                      {/* Entrada + tiempo */}
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="bg-white rounded-2xl border border-gray-200 p-3.5 lg:p-4">
+                          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1.5">Entrada</p>
+                          <p className="font-bold text-gray-900 text-base">{formatHora(seleccionado.fecha_entrada)}</p>
+                          <p className="text-xs text-gray-400 mt-0.5">{formatFecha(seleccionado.fecha_entrada)}</p>
+                        </div>
+                        <div className="bg-white rounded-2xl border border-gray-200 p-3.5 lg:p-4">
+                          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1.5 flex items-center gap-1">
+                            <Clock size={10} />Tiempo
+                          </p>
+                          <p className="font-bold text-gray-900 text-base">
+                            {duracionTexto(calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo).mins)}
+                          </p>
+                          <p className="text-xs text-gray-400 mt-0.5">desde entrada</p>
+                        </div>
+                      </div>
+
+                      {/* Total en tiempo real */}
+                      <div className="bg-gray-900 rounded-2xl p-5 flex items-center justify-between lg:flex-1">
+                        <div>
+                          <p className="text-xs text-white/40 uppercase tracking-wider mb-1">A cobrar ahora</p>
+                          <p className="text-3xl lg:text-4xl font-bold text-white">
+                            {formatPesos(calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo).total)}
+                          </p>
+                          {calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo).total === 0 && (
+                            <p className="text-xs text-white/40 mt-1">Las primeras 2 horas son gratuitas</p>
+                          )}
+                        </div>
+                        <div className="w-11 h-11 rounded-2xl bg-white/10 flex items-center justify-center shrink-0">
+                          <LogOut size={20} className="text-white/60" />
+                        </div>
+                      </div>
+
+                      {/* Botón salida */}
+                      <button
+                        onClick={() => setModalSalida(true)}
+                        className="w-full flex items-center justify-center gap-2.5 py-3.5 lg:py-4 rounded-2xl
+                          bg-gray-900 text-white font-bold text-base
+                          hover:bg-gray-800 active:scale-[0.98] transition-all shadow-sm"
+                      >
+                        <LogOut size={20} /> Registrar salida
+                      </button>
                     </div>
                   </div>
-
-                  {/* Botón salida */}
-                  <button
-                    onClick={() => setModalSalida(true)}
-                    className="w-full flex items-center justify-center gap-2.5 py-4 rounded-2xl
-                      bg-gray-900 text-white font-black text-base
-                      hover:bg-gray-800 active:scale-[0.98] transition-all shadow-sm"
-                  >
-                    <LogOut size={20} /> Registrar salida
-                  </button>
                 </div>
               )}
 
