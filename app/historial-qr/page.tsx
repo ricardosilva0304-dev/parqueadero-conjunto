@@ -242,7 +242,7 @@ export default function ControlPropietariosPage() {
             <div className="flex flex-col min-h-dvh lg:ml-60">
                 <TopBar titulo="Control de Propietarios" />
 
-                <main className="p-3 sm:p-5 lg:p-6 space-y-4 fade-in">
+                <main className="p-3 sm:p-5 lg:p-6 pb-24 lg:pb-6 space-y-4 fade-in">
 
                     {/* ── Controles ──────────────────────────────── */}
                     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-3 sm:p-4">

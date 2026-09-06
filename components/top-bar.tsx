@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Car, Menu } from 'lucide-react'
+import { Car } from 'lucide-react'
 
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
@@ -39,8 +39,6 @@ export function TopBar({ titulo }: { titulo: string }) {
         ? `${DIAS[ahora.getUTCDay()]}, ${ahora.getUTCDate()} ${MESES[ahora.getUTCMonth()]}. ${ahora.getUTCFullYear()}`
         : ''
 
-    const abrirSidebar = () => window.dispatchEvent(new CustomEvent('sidebar:open'))
-
     return (
         <>
             {/* Topbar móvil — visible solo en < lg */}
@@ -50,17 +48,13 @@ export function TopBar({ titulo }: { titulo: string }) {
                         <Car size={14} className="text-black" />
                     </div>
                     <div className="min-w-0">
-                        <p className="font-bold text-white text-xs leading-tight">Agrupación Residencial</p>
+                        <p className="font-bold text-white text-xs leading-tight">{titulo}</p>
                         <p className="font-bold text-white/60 text-[10px] leading-tight truncate">El Parque de las Flores</p>
                     </div>
                 </div>
-                <button
-                    onClick={abrirSidebar}
-                    className="p-2 text-white/70 hover:text-white shrink-0 ml-2"
-                    aria-label="Abrir menú"
-                >
-                    <Menu size={22} />
-                </button>
+                <span className="font-mono text-white/70 text-xs font-semibold tabular-nums shrink-0 ml-2">
+                    {hora}
+                </span>
             </header>
 
             {/* Topbar desktop — visible solo en >= lg */}

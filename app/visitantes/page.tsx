@@ -681,7 +681,7 @@ export default function VisitantesPage() {
         <div className="flex flex-col min-h-dvh lg:ml-60">
           <TopBar titulo="Visitantes" />
 
-          <div className="flex h-[calc(100dvh-56px)] lg:h-[calc(100dvh-0px)] overflow-hidden">
+          <div className="flex h-[calc(100dvh-56px-64px)] lg:h-[calc(100dvh-0px)] overflow-hidden">
 
             {/* ══ COLUMNA LISTA ══════════════════════════════ */}
             <div className={`w-full lg:w-80 xl:w-96 shrink-0 flex flex-col bg-white border-r border-gray-100
