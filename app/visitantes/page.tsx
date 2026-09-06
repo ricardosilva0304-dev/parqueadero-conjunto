@@ -912,7 +912,7 @@ export default function VisitantesPage() {
                     <div className="bg-white rounded-2xl border border-gray-200 p-5 lg:p-7 lg:flex lg:flex-col">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <div className="flex items-center gap-2 mb-2.5">
+                          <div className="flex items-center gap-2 mb-1.5">
                             {seleccionado.tipo_vehiculo?.toLowerCase() === 'carro'
                               ? <div className="w-7 h-7 rounded-lg bg-blue-50 flex items-center justify-center shrink-0">
                                 <Car size={14} className="text-blue-500" />
@@ -927,25 +927,14 @@ export default function VisitantesPage() {
                             }
                             <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Placa</span>
                           </div>
-
-                          {/* Placa estilo Colombia */}
-                          <div className="inline-block rounded-md border-[3px] border-gray-900 overflow-hidden shadow-sm">
-                            <div className="h-1.5 bg-blue-600" />
-                            <div className="bg-[#FFCC00] px-4 pt-1.5 pb-2 flex flex-col items-center">
-                              <p className="text-3xl lg:text-[2.25rem] font-black text-gray-900 tracking-[0.1em] leading-none font-mono">
-                                {seleccionado.placa?.toUpperCase() || '—'}
-                              </p>
-                              <p className="text-[8px] font-bold text-gray-900/70 tracking-[0.35em] mt-1">COLOMBIA</p>
-                            </div>
-                          </div>
-
-                          <p className="text-xs font-medium text-gray-400 mt-2.5 capitalize">{seleccionado.tipo_vehiculo}</p>
+                          <h2 className="text-3xl lg:text-[2.5rem] font-bold text-gray-900 tracking-wide leading-none">
+                            {seleccionado.placa?.toUpperCase() || '—'}
+                          </h2>
+                          <p className="text-xs text-gray-400 mt-2 capitalize">{seleccionado.tipo_vehiculo}</p>
                         </div>
                         <div className="text-right shrink-0">
                           <p className="text-[10px] text-gray-400 uppercase tracking-wider mb-1">Recibo</p>
-                          <p className="inline-block px-2.5 py-1 rounded-lg bg-gray-100 text-lg lg:text-xl font-mono font-bold text-gray-900">
-                            #{seleccionado.numero_recibo}
-                          </p>
+                          <p className="text-xl lg:text-2xl font-mono font-bold text-gray-900">#{seleccionado.numero_recibo}</p>
                         </div>
                       </div>
 
