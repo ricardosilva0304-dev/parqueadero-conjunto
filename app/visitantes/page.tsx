@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { TopBar } from '@/components/top-bar'
 import { useReactToPrint } from 'react-to-print'
 import ThermalPrintButton from '@/components/thermal-print-button'
@@ -15,8 +15,27 @@ import RegistroVisitanteModal from '@/components/registro-visitante-modal'
 import {
   Car, LogOut, ChevronLeft, CheckCircle2, AlertCircle,
   X, Pencil, Trash2, Bike, AlertTriangle, Save,
-  Clock, Zap, User, Building2
+  Clock, Zap, User, Building2, CalendarDays, RotateCcw
 } from 'lucide-react'
+import { hoyCol, diaColAUTC, fmtFechaTextoCol } from '@/lib/utils'
+
+// ── Helpers de fecha para los totales (día / mes) ──────────────
+function mesActualCol(): string {
+  return hoyCol().slice(0, 7) // "YYYY-MM"
+}
+function mesColAUTC(mesYYYYMM: string): { desde: string; hasta: string } {
+  const [y, m] = mesYYYYMM.split('-').map(Number)
+  const ultimoDia = new Date(y, m, 0).getDate()
+  return {
+    desde: `${mesYYYYMM}-01T00:00:00-05:00`,
+    hasta: `${mesYYYYMM}-${String(ultimoDia).padStart(2, '0')}T23:59:59-05:00`,
+  }
+}
+function labelMes(mesYYYYMM: string): string {
+  const d = new Date(mesYYYYMM + '-01T12:00:00')
+  const txt = d.toLocaleDateString('es-CO', { month: 'long', year: 'numeric' })
+  return txt.charAt(0).toUpperCase() + txt.slice(1)
+}
 
 // ── Helpers ───────────────────────────────────────────────────
 function formatHora(iso: string) {
@@ -40,6 +59,110 @@ const inputCls = `w-full px-3 py-3 text-sm rounded-xl border border-gray-200
 const selectCls = `w-full px-3 py-3 text-sm rounded-xl border border-gray-200
   focus:outline-none focus:border-gray-400 bg-white text-gray-900 transition-colors cursor-pointer`
 const labelCls = "block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2"
+
+// ── Totales del día / mes (fusión con lo que era "Resumen") ────
+// Visible para todos los roles. Por defecto muestra hoy y el mes en
+// curso, con opción de elegir cualquier otro día o mes.
+function TotalesPeriodo() {
+  const supabase = useRef(createClient()).current
+  const [diaFiltro, setDiaFiltro] = useState(hoyCol())
+  const [mesFiltro, setMesFiltro] = useState(mesActualCol())
+  const [pickerDia, setPickerDia] = useState(false)
+  const [pickerMes, setPickerMes] = useState(false)
+  const [totalDia, setTotalDia] = useState({ total: 0, count: 0 })
+  const [totalMes, setTotalMes] = useState({ total: 0, count: 0 })
+
+  const fetchDia = useCallback(async () => {
+    const { desde, hasta } = diaColAUTC(diaFiltro)
+    const { data } = await supabase.from('registros').select('valor_cobrado')
+      .eq('estado_registro', 'finalizado').gte('fecha_salida', desde).lte('fecha_salida', hasta)
+    setTotalDia({ total: (data || []).reduce((s, r) => s + (r.valor_cobrado || 0), 0), count: data?.length || 0 })
+  }, [diaFiltro])
+
+  const fetchMes = useCallback(async () => {
+    const { desde, hasta } = mesColAUTC(mesFiltro)
+    const { data } = await supabase.from('registros').select('valor_cobrado')
+      .eq('estado_registro', 'finalizado').gte('fecha_salida', desde).lte('fecha_salida', hasta)
+    setTotalMes({ total: (data || []).reduce((s, r) => s + (r.valor_cobrado || 0), 0), count: data?.length || 0 })
+  }, [mesFiltro])
+
+  useEffect(() => { fetchDia() }, [fetchDia])
+  useEffect(() => { fetchMes() }, [fetchMes])
+
+  useEffect(() => {
+    const ch = supabase.channel('totales_periodo_rt')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'registros' }, () => { fetchDia(); fetchMes() })
+      .subscribe()
+    return () => { supabase.removeChannel(ch) }
+  }, [fetchDia, fetchMes]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const diaEsHoy = diaFiltro === hoyCol()
+  const mesEsActual = mesFiltro === mesActualCol()
+
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      {/* Total del día */}
+      <div className="rounded-xl bg-gray-900 p-3 min-w-0">
+        <div className="flex items-center justify-between gap-1 mb-1.5">
+          <span className="text-[9px] font-bold text-white/50 uppercase tracking-wider">Total del día</span>
+          <div className="flex items-center gap-1 shrink-0">
+            {!diaEsHoy && (
+              <button onClick={() => setDiaFiltro(hoyCol())} title="Volver a hoy" className="text-white/40 hover:text-white transition-colors">
+                <RotateCcw size={11} />
+              </button>
+            )}
+            <button onClick={() => setPickerDia(v => !v)} title="Elegir día" className="text-white/40 hover:text-white transition-colors">
+              <CalendarDays size={12} />
+            </button>
+          </div>
+        </div>
+        {pickerDia ? (
+          <input type="date" autoFocus value={diaFiltro} max={hoyCol()}
+            onChange={e => { if (e.target.value) setDiaFiltro(e.target.value); setPickerDia(false) }}
+            onBlur={() => setPickerDia(false)}
+            className="w-full text-xs bg-white/10 text-white rounded-lg px-2 py-1.5 border border-white/10 focus:outline-none [color-scheme:dark]" />
+        ) : (
+          <>
+            <p className="text-base sm:text-lg font-black text-white leading-none tabular-nums truncate">{formatPesos(totalDia.total)}</p>
+            <p className="text-[10px] text-white/40 mt-1.5 truncate">
+              {diaEsHoy ? 'Hoy' : fmtFechaTextoCol(diaFiltro, { day: 'numeric', month: 'short' })} · {totalDia.count} cobro{totalDia.count !== 1 ? 's' : ''}
+            </p>
+          </>
+        )}
+      </div>
+
+      {/* Total del mes */}
+      <div className="rounded-xl bg-white border border-gray-200 p-3 min-w-0">
+        <div className="flex items-center justify-between gap-1 mb-1.5">
+          <span className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">Total del mes</span>
+          <div className="flex items-center gap-1 shrink-0">
+            {!mesEsActual && (
+              <button onClick={() => setMesFiltro(mesActualCol())} title="Volver a este mes" className="text-gray-300 hover:text-gray-700 transition-colors">
+                <RotateCcw size={11} />
+              </button>
+            )}
+            <button onClick={() => setPickerMes(v => !v)} title="Elegir mes" className="text-gray-300 hover:text-gray-700 transition-colors">
+              <CalendarDays size={12} />
+            </button>
+          </div>
+        </div>
+        {pickerMes ? (
+          <input type="month" autoFocus value={mesFiltro} max={mesActualCol()}
+            onChange={e => { if (e.target.value) setMesFiltro(e.target.value); setPickerMes(false) }}
+            onBlur={() => setPickerMes(false)}
+            className="w-full text-xs bg-gray-50 text-gray-900 rounded-lg px-2 py-1.5 border border-gray-200 focus:outline-none" />
+        ) : (
+          <>
+            <p className="text-base sm:text-lg font-black text-gray-900 leading-none tabular-nums truncate">{formatPesos(totalMes.total)}</p>
+            <p className="text-[10px] text-gray-400 mt-1.5 truncate">
+              {mesEsActual ? 'Este mes' : labelMes(mesFiltro)} · {totalMes.count} cobro{totalMes.count !== 1 ? 's' : ''}
+            </p>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
 
 // ── Tarjeta de vehículo en lista ──────────────────────────────
 function TarjetaVehiculo({ v, activa, calcularCobro, onClick, tick }: {
@@ -709,6 +832,8 @@ export default function VisitantesPage() {
                   </div>
                   <RegistroVisitanteModal onSuccess={() => setRefreshKey(k => k + 1)} />
                 </div>
+
+                <TotalesPeriodo />
               </div>
 
               {/* Lista de vehículos */}

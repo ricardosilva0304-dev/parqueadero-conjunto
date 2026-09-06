@@ -6,12 +6,11 @@ import { usePathname } from 'next/navigation'
 import { logout } from '@/app/login/actions'
 import { createClient } from '@/lib/supabase/client'
 import {
-  LayoutDashboard, Car, Users, BarChart3, Settings,
+  Car, Users, BarChart3, Settings,
   LogOut, X, ChevronRight, ParkingSquare, AlertCircle, History, ShieldCheck, Menu
 } from 'lucide-react'
 
 const NAV = [
-  { href: '/', label: 'Resumen', icon: LayoutDashboard },
   { href: '/visitantes', label: 'Visitantes', icon: Car },
   { href: '/residentes', label: 'Propietarios', icon: Users },
   { href: '/vehiculos', label: 'Vehículos', icon: ParkingSquare },
@@ -26,8 +25,8 @@ const NAV_ADMIN = [
 
 // Ítems que viven siempre visibles en la barra inferior móvil.
 // El resto (incluido lo de admin) queda detrás del botón "Más".
+// "Resumen" se fusionó con "Visitantes", ya no existe como ítem aparte.
 const NAV_MOVIL_PRINCIPAL = [
-  { href: '/', label: 'Resumen', icon: LayoutDashboard },
   { href: '/visitantes', label: 'Visitantes', icon: Car },
   { href: '/residentes', label: 'Propietarios', icon: Users },
   { href: '/vehiculos', label: 'Vehículos', icon: ParkingSquare },
@@ -130,7 +129,7 @@ export function Sidebar() {
       {/* ═══════════════ MÓVIL: barra de botones inferior ═══════════════ */}
       <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0a0a0a] border-t border-white/10
                        pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(0,0,0,0.25)]">
-        <div className="grid grid-cols-5 h-[64px]">
+        <div className="grid grid-cols-4 h-[64px]">
           {NAV_MOVIL_PRINCIPAL.map(({ href, label, icon: Icon }) => {
             const active = pathname === href
             return (

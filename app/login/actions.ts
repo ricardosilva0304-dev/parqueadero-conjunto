@@ -106,7 +106,7 @@ export async function login(formData: FormData) {
   }
 
   await limpiarIntentos(ip)
-  redirect('/')
+  redirect('/visitantes')
 }
 
 export async function logout() {

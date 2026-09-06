@@ -9,7 +9,7 @@ async function verificarAdmin() {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) redirect('/login')
     const { data } = await supabase.from('perfiles').select('rol').eq('id', user.id).single()
-    if (data?.rol !== 'admin') redirect('/')
+    if (data?.rol !== 'admin') redirect('/visitantes')
     return { supabase, user }
 }
 
