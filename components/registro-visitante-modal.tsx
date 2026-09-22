@@ -142,8 +142,8 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <button className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gray-900 text-white text-sm font-bold hover:bg-gray-800 transition-colors shadow-sm active:scale-[0.97]">
-          <Plus size={16} /> Registrar Visitante
+        <button className="w-full flex items-center justify-center gap-2 px-3 py-3 rounded-2xl bg-gray-900 text-white text-sm font-bold hover:bg-gray-800 transition-colors shadow-sm active:scale-[0.97]">
+          <Plus size={16} className="shrink-0" /> Visitante
         </button>
       </DialogTrigger>
 

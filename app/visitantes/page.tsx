@@ -13,7 +13,7 @@ import { Sidebar } from '@/components/sidebar'
 import { ReciboPrint } from '@/components/recibo-print'
 import RegistroVisitanteModal from '@/components/registro-visitante-modal'
 import RegistrarPropietarioModal from '@/components/registrar-propietario-modal'
-import { VehiculoContador, VehiculoIcon } from '@/components/vehiculo-icon'
+import { VehiculoIcon } from '@/components/vehiculo-icon'
 import {
   Car, LogOut, ChevronLeft, CheckCircle2, AlertCircle,
   X, Pencil, Trash2, Bike, AlertTriangle, Save,
@@ -793,10 +793,6 @@ export default function VisitantesPage() {
   const mostrarPanelRecibo = !!registroFinalizado
   const mostrarDetalle = !mostrarPanelRecibo && !!seleccionado
 
-  // ── Métricas rápidas de la lista ──
-  const countCarros = visitantes.filter(v => v.tipo_vehiculo?.toLowerCase() === 'carro').length
-  const countMotos = visitantes.filter(v => v.tipo_vehiculo?.toLowerCase() !== 'carro').length
-
   return (
     <>
       <style>{`
@@ -819,29 +815,13 @@ export default function VisitantesPage() {
             <div className={`w-full lg:w-80 xl:w-96 shrink-0 flex flex-col bg-white border-r border-gray-100
               ${vistaMovil === 'detalle' ? 'hidden lg:flex' : 'flex'}`}>
 
-              {/* Cabecera lista */}
-              <div className="px-4 py-4 border-b border-gray-100 shrink-0 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h1 className="font-black text-gray-900">Vehículos adentro</h1>
-                    <div className="flex items-center gap-2 mt-0.5">
-                      <span className="text-xs text-gray-400">{visitantes.length} activo{visitantes.length !== 1 ? 's' : ''}</span>
-                      {visitantes.length > 0 && (
-                        <>
-                          <span className="text-gray-200 text-xs">·</span>
-                          <VehiculoContador tipo="carro" count={countCarros} />
-                          <VehiculoContador tipo="moto" count={countMotos} />
-                        </>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <RegistrarPropietarioModal onSuccess={() => setRefreshKey(k => k + 1)} />
-                    <RegistroVisitanteModal onSuccess={() => setRefreshKey(k => k + 1)} />
-                  </div>
+              {/* Cabecera lista — compacta: solo título y los dos botones de registro */}
+              <div className="px-4 py-3.5 border-b border-gray-100 shrink-0 space-y-3">
+                <h1 className="font-black text-gray-900 text-[15px]">Vehículos adentro</h1>
+                <div className="grid grid-cols-2 gap-2">
+                  <RegistrarPropietarioModal onSuccess={() => setRefreshKey(k => k + 1)} />
+                  <RegistroVisitanteModal onSuccess={() => setRefreshKey(k => k + 1)} />
                 </div>
-
-                <TotalesPeriodo />
               </div>
 
               {/* Lista de vehículos */}

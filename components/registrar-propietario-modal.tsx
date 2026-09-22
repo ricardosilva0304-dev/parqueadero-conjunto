@@ -191,9 +191,9 @@ export default function RegistrarPropietarioModal({ onSuccess }: { onSuccess?: (
     <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) detenerCamara() }}>
       <button
         onClick={() => setOpen(true)}
-        className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-gray-200 text-gray-800 text-sm font-bold hover:bg-gray-50 transition-colors shadow-sm active:scale-[0.97]"
+        className="w-full flex items-center justify-center gap-2 px-3 py-3 rounded-2xl bg-white border border-gray-200 text-gray-800 text-sm font-bold hover:bg-gray-50 hover:border-gray-300 transition-colors active:scale-[0.97]"
       >
-        <QrCode size={16} className="text-emerald-600" /> Registrar Propietario
+        <QrCode size={16} className="text-emerald-600 shrink-0" /> Propietario
       </button>
 
       <DialogContent className="rounded-2xl border-gray-100 p-0 overflow-hidden w-[calc(100vw-1.5rem)] sm:w-full sm:max-w-md max-h-[92dvh] overflow-y-auto">
