@@ -239,7 +239,9 @@ function TarjetaRegistro({ r }: { r: Registro }) {
 function BloqueDia({ fecha, registros, esHoy }: { fecha: string; registros: Registro[]; esHoy: boolean }) {
     const [expandido, setExpandido] = useState(esHoy)
 
-    const totalCobrado = registros.reduce((s, r) => s + (r.valor_cobrado || 0), 0)
+    // Solo cuenta lo ya pagado: mientras un registro esté "pendiente" esa
+    // plata no ha entrado y no debe sumar en el total de este día.
+    const totalCobrado = registros.reduce((s, r) => s + (r.estado_pago === 'pendiente' ? 0 : (r.valor_cobrado || 0)), 0)
     const countPagado = registros.filter(r => r.estado_pago !== 'pendiente').length
     const countPendiente = registros.filter(r => r.estado_pago === 'pendiente').length
     const countCarros = registros.filter(r => r.tipo_vehiculo?.toLowerCase() === 'carro').length
@@ -418,8 +420,8 @@ export default function HistorialPage() {
         if (registrosPorDia[dia]) registrosPorDia[dia].push(r)
     }
 
-    // Totales del mes
-    const totalMes = registros.reduce((s, r) => s + (r.valor_cobrado || 0), 0)
+    // Totales del mes — igual que arriba, se excluyen los pendientes.
+    const totalMes = registros.reduce((s, r) => s + (r.estado_pago === 'pendiente' ? 0 : (r.valor_cobrado || 0)), 0)
     const totalRegistros = registros.length
 
     return (

@@ -16,9 +16,9 @@ const NAV = [
   { href: '/vehiculos', label: 'Vehículos', icon: ParkingSquare },
   { href: '/historial', label: 'Historial', icon: History },
   { href: '/reportes', label: 'Reportes', icon: BarChart3 },
+  { href: '/pagos-pendientes', label: 'Pagos pendientes', icon: AlertCircle },
 ]
 const NAV_ADMIN = [
-  { href: '/pagos-pendientes', label: 'Pagos pendientes', icon: AlertCircle },
   { href: '/configuracion', label: 'Configuración', icon: Settings },
 ]
 

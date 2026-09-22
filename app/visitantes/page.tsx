@@ -72,17 +72,24 @@ function TotalesPeriodo() {
   const [totalDia, setTotalDia] = useState({ total: 0, count: 0 })
   const [totalMes, setTotalMes] = useState({ total: 0, count: 0 })
 
+  // NOTA: se filtra por fecha_efectiva_pago (no por fecha_salida), que es
+  // pagado_en cuando el cobro se resolvió desde "Pagos pendientes", o
+  // fecha_salida cuando se pagó de inmediato al salir. Los registros que
+  // siguen en estado 'pendiente' tienen fecha_efectiva_pago = NULL, así
+  // que quedan excluidos automáticamente: esa plata aún no ha entrado.
   const fetchDia = useCallback(async () => {
     const { desde, hasta } = diaColAUTC(diaFiltro)
     const { data } = await supabase.from('registros').select('valor_cobrado')
-      .eq('estado_registro', 'finalizado').gte('fecha_salida', desde).lte('fecha_salida', hasta)
+      .eq('estado_registro', 'finalizado').eq('estado_pago', 'pagado')
+      .gte('fecha_efectiva_pago', desde).lte('fecha_efectiva_pago', hasta)
     setTotalDia({ total: (data || []).reduce((s, r) => s + (r.valor_cobrado || 0), 0), count: data?.length || 0 })
   }, [diaFiltro])
 
   const fetchMes = useCallback(async () => {
     const { desde, hasta } = mesColAUTC(mesFiltro)
     const { data } = await supabase.from('registros').select('valor_cobrado')
-      .eq('estado_registro', 'finalizado').gte('fecha_salida', desde).lte('fecha_salida', hasta)
+      .eq('estado_registro', 'finalizado').eq('estado_pago', 'pagado')
+      .gte('fecha_efectiva_pago', desde).lte('fecha_efectiva_pago', hasta)
     setTotalMes({ total: (data || []).reduce((s, r) => s + (r.valor_cobrado || 0), 0), count: data?.length || 0 })
   }, [mesFiltro])
 

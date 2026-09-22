@@ -4,17 +4,19 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 
-async function verificarAdmin() {
+// Antes esta sección era exclusiva de admin. Ahora cualquier usuario
+// autenticado (vigilante o admin) puede ver y resolver pagos pendientes,
+// ya que son ellos quienes reciben el pago en portería cuando el
+// residente/visitante finalmente cancela.
+async function getAuthUser() {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) redirect('/login')
-    const { data } = await supabase.from('perfiles').select('rol').eq('id', user.id).single()
-    if (data?.rol !== 'admin') redirect('/visitantes')
     return { supabase, user }
 }
 
 export async function getPagosPendientes() {
-    const { supabase } = await verificarAdmin()
+    const { supabase } = await getAuthUser()
 
     const { data, error } = await supabase
         .from('registros')
@@ -45,9 +47,7 @@ export async function getPagosPendientes() {
 }
 
 export async function marcarComoPagado(id: string) {
-    // ✅ FIX: Cambiado de verificarAdmin() que sólo devolvía { supabase }
-    // a la versión que también devuelve { user }, necesario para el audit log.
-    const { supabase, user } = await verificarAdmin()
+    const { supabase, user } = await getAuthUser()
 
     // Obtener datos del registro antes de actualizar para incluirlos en el log
     const { data: registro } = await supabase

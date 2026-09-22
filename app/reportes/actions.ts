@@ -93,7 +93,9 @@ export async function getReporteData(filtros: FiltrosReporte): Promise<{
     }))
 
     const totalRegistros = registrosConNombre.length
-    const totalIngresos = registrosConNombre.reduce((sum: number, r: any) => sum + (r.valor_cobrado || 0), 0)
+    // Solo se cuenta como ingreso lo que ya está pagado; un registro en
+    // estado 'pendiente' todavía no representa plata recibida.
+    const totalIngresos = registrosConNombre.reduce((sum: number, r: any) => sum + (r.estado_pago === 'pendiente' ? 0 : (r.valor_cobrado || 0)), 0)
     const carros = registrosConNombre.filter((r: any) => r.tipo_vehiculo?.toLowerCase() === 'carro').length
     const motos = registrosConNombre.filter((r: any) => r.tipo_vehiculo?.toLowerCase() === 'moto').length
 
