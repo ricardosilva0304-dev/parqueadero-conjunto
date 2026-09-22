@@ -16,10 +16,19 @@ function esCarro(tipo: Tipo) {
 }
 
 /** Ícono de vehículo con fondo de color a modo de "badge" — reemplaza los
- *  Car/Bike sueltos que se veían muy planos. Carro = azul, moto = violeta. */
-export function VehiculoIcon({ tipo, size = 'md', className = '' }: { tipo: Tipo; size?: Tamano; className?: string }) {
+ *  Car/Bike sueltos que se veían muy planos. Carro = azul, moto = violeta.
+ *  Con mono=true se usa una versión sin color, solo el trazo en gris
+ *  (para contextos donde no se quiere tanto color, como el ticket). */
+export function VehiculoIcon({ tipo, size = 'md', className = '', mono = false }: { tipo: Tipo; size?: Tamano; className?: string; mono?: boolean }) {
   const carro = esCarro(tipo)
   const { caja, icono } = TAMANOS[size]
+
+  if (mono) {
+    return carro
+      ? <CarFront size={icono} className={`text-gray-500 shrink-0 ${className}`} strokeWidth={2.2} />
+      : <Bike size={icono} className={`text-gray-500 shrink-0 ${className}`} strokeWidth={2.2} />
+  }
+
   return (
     <span
       className={`inline-flex items-center justify-center shrink-0 ${caja}
