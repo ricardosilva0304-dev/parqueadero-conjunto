@@ -1,6 +1,7 @@
 'use server'
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
+import { hoyCol, primerDiaMesCol, diaColAUTC } from '@/lib/utils'
 
 async function getAuthUser() {
   const supabase = await createClient()
@@ -180,6 +181,38 @@ export async function eliminarRegistroAdmin(id: string): Promise<{ ok: boolean; 
   } catch (e: any) {
     return { ok: false, error: e.message }
   }
+}
+
+// ── NUEVO: Totales recaudados hoy y en el mes actual ───────────
+// Mismo criterio que reportes/actions.ts: registros finalizados,
+// filtrados por fecha_salida en horario de Bogotá (offset fijo
+// -05:00). Reutiliza los helpers de lib/utils para no duplicar
+// el cálculo de "hoy" / "inicio de mes" en Colombia.
+export async function getTotalesRecaudo(): Promise<{ hoy: number; mes: number }> {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { hoy: 0, mes: 0 }
+
+  const { desde: inicioHoy } = diaColAUTC(hoyCol())
+  const inicioMes = `${primerDiaMesCol()}T00:00:00-05:00`
+  const finAhora = new Date().toISOString()
+
+  const { data, error } = await supabase
+    .from('registros')
+    .select('valor_cobrado, fecha_salida')
+    .eq('estado_registro', 'finalizado')
+    .gte('fecha_salida', inicioMes)
+    .lte('fecha_salida', finAhora)
+
+  if (error || !data) return { hoy: 0, mes: 0 }
+
+  let hoy = 0, mes = 0
+  for (const r of data) {
+    const valor = r.valor_cobrado || 0
+    mes += valor
+    if (r.fecha_salida >= inicioHoy) hoy += valor
+  }
+  return { hoy, mes }
 }
 
 // ── NUEVO: Rol del usuario actual ─────────────────────────────
