@@ -65,12 +65,13 @@ function InfoChip({ icon, label, color }: { icon: React.ReactNode; label: string
 // ════════════════════════════════════════════════════════════════
 // PÁGINA PRINCIPAL
 // ════════════════════════════════════════════════════════════════
-type Tab = 'escanear' | 'admin'
-
+// NOTA: el escaneo diario de QR de propietarios se movió a la sección
+// "Accesos" (botón "Registrar Propietario"). Esta página quedó solo para
+// que el administrador genere y administre los códigos QR — por eso ya
+// no tiene pestañas ni el panel de escaneo visible.
 export default function AccesoQRPage() {
     const [perfil, setPerfil] = useState<any>(null)
     const [cargando, setCargando] = useState(true)
-    const [tab, setTab] = useState<Tab>('escanear')
     const router = useRouter()
     const supabase = useRef(createClient()).current
 
@@ -86,50 +87,27 @@ export default function AccesoQRPage() {
     if (cargando) return null
 
     const isAdmin = perfil?.rol === 'admin'
-    const isVigilante = perfil?.rol === 'vigilante' || isAdmin
 
     return (
         <div className="min-h-dvh bg-[#f0f2f5]">
             <Sidebar />
             <div className="flex flex-col min-h-dvh lg:ml-60">
-                <TopBar titulo="Acceso QR" />
+                <TopBar titulo="Gestionar QR" />
                 <main className="w-full p-3 sm:p-5 lg:p-8 space-y-4 fade-in">
 
-                    {/* Header + Tabs */}
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
-                        <div className="flex-1">
-                            <h1 className="text-lg sm:text-xl lg:text-2xl font-black text-gray-900 flex items-center gap-2.5">
-                                <div className="w-8 h-8 rounded-xl bg-gray-900 flex items-center justify-center shrink-0">
-                                    <QrCode size={16} className="text-white" />
-                                </div>
-                                Acceso QR
-                            </h1>
-                        </div>
-                        {/* Tabs: solo si es admin muestra ambas */}
-                        {isAdmin && (
-                            <div className="flex gap-1 bg-white border border-gray-100 rounded-xl p-1 shadow-sm w-fit">
-                                <button
-                                    onClick={() => setTab('escanear')}
-                                    className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all
-                                        ${tab === 'escanear' ? 'bg-gray-900 text-white shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'}`}
-                                >
-                                    <Scan size={13} />Escanear
-                                </button>
-                                <button
-                                    onClick={() => setTab('admin')}
-                                    className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all
-                                        ${tab === 'admin' ? 'bg-gray-900 text-white shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'}`}
-                                >
-                                    <QrCode size={13} />Administrar QR
-                                </button>
+                    <div>
+                        <h1 className="text-lg sm:text-xl lg:text-2xl font-black text-gray-900 flex items-center gap-2.5">
+                            <div className="w-8 h-8 rounded-xl bg-gray-900 flex items-center justify-center shrink-0">
+                                <QrCode size={16} className="text-white" />
                             </div>
-                        )}
+                            Gestionar QR
+                        </h1>
+                        <p className="text-xs sm:text-sm text-gray-400 mt-1 ml-[42px]">
+                            Genera y administra los códigos QR de propietarios y visitantes
+                        </p>
                     </div>
 
-                    {tab === 'escanear' && isVigilante && <PanelEscaneo perfil={perfil} />}
-                    {tab === 'escanear' && !isVigilante && <AccesoDenegado />}
-                    {tab === 'admin' && isAdmin && <PanelAdminQR />}
-                    {tab === 'admin' && !isAdmin && <AccesoDenegado />}
+                    {isAdmin ? <PanelAdminQR /> : <AccesoDenegado />}
 
                 </main>
             </div>

@@ -188,6 +188,97 @@ export async function validarQR(codigo: string): Promise<ResultadoScanQR> {
     }
 }
 
+// ── Búsqueda manual de apartamento (respaldo cuando no se puede ──
+// escanear el QR: celular sin cámara, código dañado, etc.) ──────
+export type ResultadoBusquedaManual =
+    | { ok: true; apartamento: any; vehiculos: any[]; ultimoAcceso: any | null; codigoQrId: string | null }
+    | { ok: false; error: string }
+
+export async function buscarApartamentoManual(torre: string, numero: string): Promise<ResultadoBusquedaManual> {
+    try {
+        const { supabase } = await verificarVigilante()
+        const { data: apartamento } = await supabase
+            .from('apartamentos')
+            .select('torre, numero, titular_nombre, titular_telefono, miembros')
+            .eq('torre', torre).eq('numero', numero).maybeSingle()
+        if (!apartamento) return { ok: false, error: `No existe el apartamento T${torre}-${numero}.` }
+
+        const { data: vehiculos } = await supabase
+            .from('vehiculos_residentes')
+            .select('placa, tipo_vehiculo, descripcion, relacion')
+            .eq('torre', torre).eq('numero', numero).eq('activo', true)
+
+        const { data: ultimoAcceso } = await supabase
+            .from('accesos_qr')
+            .select('tipo_acceso, fecha_acceso')
+            .eq('apartamento_torre', torre).eq('apartamento_numero', numero)
+            .order('fecha_acceso', { ascending: false }).limit(1).maybeSingle()
+
+        // Si el apto tiene un QR activo lo referenciamos (solo para trazabilidad,
+        // no es obligatorio: la búsqueda manual funciona igual sin QR generado).
+        const { data: qr } = await supabase
+            .from('codigos_qr')
+            .select('id')
+            .eq('apartamento_torre', torre).eq('apartamento_numero', numero)
+            .eq('tipo', 'propietario').eq('activo', true).maybeSingle()
+
+        return {
+            ok: true,
+            apartamento,
+            vehiculos: vehiculos || [],
+            ultimoAcceso: ultimoAcceso || null,
+            codigoQrId: qr?.id || null,
+        }
+    } catch (err: any) {
+        return { ok: false, error: err.message || 'Error al buscar el apartamento.' }
+    }
+}
+
+// ── Historial de accesos QR de propietarios (para la sección ────
+// "Accesos QR" del menú) ─────────────────────────────────────────
+export type FiltrosHistorialQR = {
+    desde?: string
+    hasta?: string
+    torre?: string
+    numero?: string
+    tipo_acceso?: 'entrada' | 'salida' | 'todos'
+    placa?: string
+}
+
+export async function getHistorialAccesosQR(filtros: FiltrosHistorialQR = {}) {
+    const { supabase } = await getUser()
+    let query = supabase
+        .from('accesos_qr')
+        .select('*, codigos_qr(tipo, visitante_nombre)')
+        .order('fecha_acceso', { ascending: false })
+        .limit(500)
+
+    if (filtros.desde) query = query.gte('fecha_acceso', `${filtros.desde}T00:00:00-05:00`)
+    if (filtros.hasta) query = query.lte('fecha_acceso', `${filtros.hasta}T23:59:59-05:00`)
+    if (filtros.torre) query = query.eq('apartamento_torre', filtros.torre)
+    if (filtros.numero) query = query.eq('apartamento_numero', filtros.numero)
+    if (filtros.tipo_acceso && filtros.tipo_acceso !== 'todos') query = query.eq('tipo_acceso', filtros.tipo_acceso)
+    if (filtros.placa?.trim()) query = query.ilike('placa', `%${filtros.placa.trim()}%`)
+
+    const { data, error } = await query
+    if (error) throw new Error(error.message)
+
+    const filtrados = (data || []).filter((r: any) => r.codigos_qr?.tipo === 'propietario' || (!r.codigo_qr_id && r.apartamento_torre))
+
+    const vigIds = [...new Set(filtrados.map((r: any) => r.vigilante_id).filter(Boolean))]
+    let vigMap: Record<string, string> = {}
+    if (vigIds.length) {
+        const { data: vigs } = await supabase.from('vigilantes').select('id, nombre').in('id', vigIds)
+        if (vigs) vigMap = Object.fromEntries(vigs.map((v: any) => [v.id, v.nombre]))
+    }
+
+    return filtrados.map((r: any) => ({
+        ...r,
+        vigilante_nombre: r.vigilante_id ? (vigMap[r.vigilante_id] || '—') : '—',
+        titular_o_arrendatario: r.info_snapshot?.arrendatario || r.info_snapshot?.titular || null,
+    }))
+}
+
 // ── Helper: número de recibo atómico ──────────────────────────
 // IMPORTANTE: no usar un fallback de "SELECT max(numero_recibo)+1" aquí.
 // Ese cálculo no es atómico: si dos vigilantes registran un ingreso al mismo
@@ -205,7 +296,7 @@ async function getNextNumeroRecibo(supabase: any): Promise<number> {
 
 // ── Registrar acceso QR con vigilante ────────────────────────
 export async function registrarAccesoQR(payload: {
-    codigo_qr_id: string
+    codigo_qr_id?: string | null
     tipo_acceso: 'entrada' | 'salida'
     placa?: string
     tipo_vehiculo?: string
@@ -214,6 +305,11 @@ export async function registrarAccesoQR(payload: {
     estado_pago?: 'pagado' | 'pendiente'
     valor_cobrado?: number
     motivo_pendiente?: string
+    // Búsqueda manual de propietario (sin escanear QR): se pasa la torre/apto
+    // directamente y metodo:'manual' para dejar rastro de cómo se registró.
+    apartamento_torre?: string
+    apartamento_numero?: string
+    metodo?: 'camara' | 'manual'
 }) {
     const { supabase, user } = await verificarVigilante()
     let registro_id: string | undefined
@@ -270,8 +366,15 @@ export async function registrarAccesoQR(payload: {
         // se continúa igualmente para registrar el acceso_qr de salida.
     }
 
+    // Para propietarios denormalizamos torre/número en accesos_qr (venga del
+    // QR escaneado o de la búsqueda manual) para poder filtrar el historial
+    // y calcular "último acceso" sin importar el método usado.
+    const snap = payload.info_snapshot
+    const torre = payload.apartamento_torre || (snap?.tipo === 'propietario' ? snap.torre : null)
+    const numero = payload.apartamento_numero || (snap?.tipo === 'propietario' ? snap.numero : null)
+
     const { data, error } = await supabase.from('accesos_qr').insert({
-        codigo_qr_id: payload.codigo_qr_id,
+        codigo_qr_id: payload.codigo_qr_id || null,
         tipo_acceso: payload.tipo_acceso,
         escaneado_por: user.id,
         vigilante_id: payload.vigilante_id || null,
@@ -279,14 +382,18 @@ export async function registrarAccesoQR(payload: {
         tipo_vehiculo: payload.tipo_vehiculo || null,
         registro_id: registro_id || null,
         info_snapshot: payload.info_snapshot || null,
+        apartamento_torre: torre || null,
+        apartamento_numero: numero || null,
+        metodo: payload.metodo || 'camara',
         fecha_acceso: new Date().toISOString(),
     }).select().single()
 
     if (error) throw new Error(error.message)
 
-    await auditLog(supabase, { usuario_id: user.id, accion: `acceso_qr_${payload.tipo_acceso}`, tabla: 'accesos_qr', registro_id: data.id, detalle: { tipo_acceso: payload.tipo_acceso, vigilante_id: payload.vigilante_id, ...payload.info_snapshot } })
+    await auditLog(supabase, { usuario_id: user.id, accion: `acceso_qr_${payload.tipo_acceso}`, tabla: 'accesos_qr', registro_id: data.id, detalle: { tipo_acceso: payload.tipo_acceso, vigilante_id: payload.vigilante_id, metodo: payload.metodo || 'camara', ...payload.info_snapshot } })
 
     revalidatePath('/acceso-qr')
+    revalidatePath('/accesos-qr')
     revalidatePath('/visitantes')
     revalidatePath('/historial')
     return data

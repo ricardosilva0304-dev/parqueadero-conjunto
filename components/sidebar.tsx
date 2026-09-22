@@ -7,18 +7,20 @@ import { logout } from '@/app/login/actions'
 import { createClient } from '@/lib/supabase/client'
 import {
   Car, Users, BarChart3, Settings,
-  LogOut, X, ChevronRight, ParkingSquare, AlertCircle, History, Menu
+  LogOut, X, ChevronRight, ParkingSquare, AlertCircle, History, Menu, QrCode
 } from 'lucide-react'
 
 const NAV = [
-  { href: '/visitantes', label: 'Visitantes', icon: Car },
+  { href: '/visitantes', label: 'Accesos', icon: Car },
   { href: '/residentes', label: 'Propietarios', icon: Users },
   { href: '/vehiculos', label: 'Vehículos', icon: ParkingSquare },
   { href: '/historial', label: 'Historial', icon: History },
   { href: '/reportes', label: 'Reportes', icon: BarChart3 },
   { href: '/pagos-pendientes', label: 'Pagos pendientes', icon: AlertCircle },
+  { href: '/accesos-qr', label: 'Accesos QR', icon: QrCode },
 ]
 const NAV_ADMIN = [
+  { href: '/acceso-qr', label: 'Gestionar QR', icon: QrCode },
   { href: '/configuracion', label: 'Configuración', icon: Settings },
 ]
 
@@ -26,7 +28,7 @@ const NAV_ADMIN = [
 // El resto (incluido lo de admin) queda detrás del botón "Más".
 // "Resumen" se fusionó con "Visitantes", ya no existe como ítem aparte.
 const NAV_MOVIL_PRINCIPAL = [
-  { href: '/visitantes', label: 'Visitantes', icon: Car },
+  { href: '/visitantes', label: 'Accesos', icon: Car },
   { href: '/residentes', label: 'Propietarios', icon: Users },
   { href: '/vehiculos', label: 'Vehículos', icon: ParkingSquare },
 ]

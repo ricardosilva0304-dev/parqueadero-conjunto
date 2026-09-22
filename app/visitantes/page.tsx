@@ -12,6 +12,8 @@ import {
 import { Sidebar } from '@/components/sidebar'
 import { ReciboPrint } from '@/components/recibo-print'
 import RegistroVisitanteModal from '@/components/registro-visitante-modal'
+import RegistrarPropietarioModal from '@/components/registrar-propietario-modal'
+import { VehiculoContador, VehiculoIcon } from '@/components/vehiculo-icon'
 import {
   Car, LogOut, ChevronLeft, CheckCircle2, AlertCircle,
   X, Pencil, Trash2, Bike, AlertTriangle, Save,
@@ -409,7 +411,7 @@ function ModalEditar({ registro, vigilantes, onGuardar, onClose }: {
                 <button key={tipo} type="button" onClick={() => setTipoVehiculo(tipo)}
                   className={`flex items-center justify-center gap-2 py-3 rounded-xl border-2 font-bold text-sm transition-all capitalize
                     ${tipoVehiculo === tipo ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-200 bg-white text-gray-400 hover:border-gray-300'}`}>
-                  {tipo === 'carro' ? <Car size={16} /> : <Bike size={16} />} {tipo}
+                  <VehiculoIcon tipo={tipo} size="xs" /> {tipo}
                 </button>
               ))}
             </div>
@@ -809,7 +811,7 @@ export default function VisitantesPage() {
       <div className="min-h-dvh bg-[#f0f2f5]">
         <Sidebar />
         <div className="flex flex-col min-h-dvh lg:ml-60">
-          <TopBar titulo="Visitantes" />
+          <TopBar titulo="Accesos" />
 
           <div className="flex h-[calc(100dvh-56px-64px)] lg:h-[calc(100dvh-0px)] overflow-hidden">
 
@@ -819,7 +821,7 @@ export default function VisitantesPage() {
 
               {/* Cabecera lista */}
               <div className="px-4 py-4 border-b border-gray-100 shrink-0 space-y-3">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h1 className="font-black text-gray-900">Vehículos adentro</h1>
                     <div className="flex items-center gap-2 mt-0.5">
@@ -827,17 +829,16 @@ export default function VisitantesPage() {
                       {visitantes.length > 0 && (
                         <>
                           <span className="text-gray-200 text-xs">·</span>
-                          <span className="inline-flex items-center gap-1 text-[11px] text-blue-500 font-semibold">
-                            <Car size={10} />{countCarros}
-                          </span>
-                          <span className="inline-flex items-center gap-1 text-[11px] text-violet-500 font-semibold">
-                            <Bike size={10} />{countMotos}
-                          </span>
+                          <VehiculoContador tipo="carro" count={countCarros} />
+                          <VehiculoContador tipo="moto" count={countMotos} />
                         </>
                       )}
                     </div>
                   </div>
-                  <RegistroVisitanteModal onSuccess={() => setRefreshKey(k => k + 1)} />
+                  <div className="flex items-center gap-2">
+                    <RegistrarPropietarioModal onSuccess={() => setRefreshKey(k => k + 1)} />
+                    <RegistroVisitanteModal onSuccess={() => setRefreshKey(k => k + 1)} />
+                  </div>
                 </div>
 
                 <TotalesPeriodo />

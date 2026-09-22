@@ -143,7 +143,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <button className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gray-900 text-white text-sm font-bold hover:bg-gray-800 transition-colors shadow-sm active:scale-[0.97]">
-          <Plus size={16} /> Registrar entrada
+          <Plus size={16} /> Registrar Visitante
         </button>
       </DialogTrigger>
 
@@ -151,7 +151,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
         <DialogHeader className="px-5 pt-5 pb-4 border-b border-gray-100 bg-gray-900">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-              <DialogTitle className="text-base font-black text-white">Registrar entrada</DialogTitle>
+              <DialogTitle className="text-base font-black text-white">Registrar Visitante</DialogTitle>
               <p className="text-xs text-white/50 mt-0.5">Rellena todos los campos obligatorios</p>
             </div>
             <div className="flex items-center gap-1.5 bg-white/10 rounded-xl px-3 py-1.5 self-start">
