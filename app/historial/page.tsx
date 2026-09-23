@@ -118,8 +118,11 @@ function TarjetaRegistro({ r }: { r: Registro }) {
                         </div>
                     </div>
 
-                    {/* Separador */}
-                    <div className="border-t border-gray-100 mb-3" />
+                    {/* Separador estilo boleto */}
+                    <div className="relative border-t border-dashed border-gray-200 mb-3">
+                        <div className={`absolute -left-4 -top-[9px] w-4 h-4 rounded-full border border-gray-100 ${pagado ? 'bg-white' : 'bg-amber-50'}`} />
+                        <div className={`absolute -right-4 -top-[9px] w-4 h-4 rounded-full border border-gray-100 ${pagado ? 'bg-white' : 'bg-amber-50'}`} />
+                    </div>
 
                     {/* Visita a */}
                     <div className="flex items-center gap-1.5 mb-2.5 px-2.5 py-1.5 rounded-lg bg-gray-50">
@@ -448,25 +451,25 @@ export default function HistorialPage() {
 
                     {/* ── Resumen de la semana ──────────────────────── */}
                     <div className="grid grid-cols-2 gap-2 sm:gap-3">
-                        <div className="bg-gray-900 rounded-2xl p-3.5 sm:p-5">
+                        <div className="bg-emerald-50 border border-emerald-100 rounded-2xl p-3.5 sm:p-5">
                             {/* Móvil: ícono + etiqueta arriba, monto abajo a todo el ancho */}
                             <div className="flex sm:hidden items-center gap-2 mb-2">
-                                <div className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
-                                    <Receipt size={14} className="text-white" />
+                                <div className="w-7 h-7 rounded-lg bg-emerald-100 flex items-center justify-center shrink-0">
+                                    <Receipt size={14} className="text-emerald-600" />
                                 </div>
-                                <p className="text-[11px] text-white/50 font-medium">Total del mes</p>
+                                <p className="text-[11px] text-emerald-600/70 font-medium">Total del mes</p>
                             </div>
-                            <p className="sm:hidden text-lg font-black text-white leading-tight break-words tabular-nums">
+                            <p className="sm:hidden text-lg font-black text-emerald-600 leading-tight break-words tabular-nums">
                                 {fmtPesos(totalMes)}
                             </p>
                             {/* Escritorio: ícono a la izquierda, etiqueta + monto a la derecha */}
                             <div className="hidden sm:flex items-center gap-4">
-                                <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
-                                    <Receipt size={18} className="text-white" />
+                                <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0">
+                                    <Receipt size={18} className="text-emerald-600" />
                                 </div>
                                 <div className="min-w-0">
-                                    <p className="text-xs text-white/50 font-medium">Total del mes</p>
-                                    <p className="text-2xl font-black text-white leading-none mt-0.5 truncate">
+                                    <p className="text-xs text-emerald-600/70 font-medium">Total del mes</p>
+                                    <p className="text-2xl font-black text-emerald-600 leading-none mt-0.5 truncate">
                                         {fmtPesos(totalMes)}
                                     </p>
                                 </div>

@@ -7,7 +7,7 @@ import ThermalPrintButton from '@/components/thermal-print-button'
 import { createClient } from '@/lib/supabase/client'
 import {
   finalizarSalida, getVigilantes, editarRegistro,
-  eliminarRegistroAdmin, getRolUsuario
+  eliminarRegistroAdmin, getRolUsuario, getTotalesRecaudo
 } from './actions'
 import { Sidebar } from '@/components/sidebar'
 import { ReciboPrint } from '@/components/recibo-print'
@@ -548,8 +548,8 @@ function PanelReciboListo({ registro, total, vigilanteEntrada, vigilanteSalida, 
         </div>
       </div>
 
-      {/* Detalle de tiempos y vigilantes */}
-      <div className="bg-white rounded-2xl border border-gray-100 divide-y divide-gray-50">
+      {/* Detalle de tiempos, vigilantes y total — una sola tarjeta boleta */}
+      <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden">
         <div className="grid grid-cols-2 divide-x divide-gray-50">
           <div className="p-4">
             <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Entrada</p>
@@ -563,7 +563,7 @@ function PanelReciboListo({ registro, total, vigilanteEntrada, vigilanteSalida, 
           </div>
         </div>
         {(vigilanteEntrada || vigilanteSalida) && (
-          <div className="grid grid-cols-2 divide-x divide-gray-50">
+          <div className="grid grid-cols-2 divide-x divide-gray-50 border-t border-gray-50">
             {vigilanteEntrada && (
               <div className="p-4">
                 <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Vig. entrada</p>
@@ -578,17 +578,20 @@ function PanelReciboListo({ registro, total, vigilanteEntrada, vigilanteSalida, 
             )}
           </div>
         )}
-      </div>
 
-      {/* Total cobrado */}
-      <div className="bg-gray-900 rounded-2xl p-5 flex items-center justify-between">
-        <div>
-          <p className="text-xs text-white/40 uppercase tracking-wider mb-1">Total cobrado</p>
-          <p className="text-3xl font-black text-white">{formatPesos(total)}</p>
-          {total === 0 && <p className="text-xs text-white/40 mt-0.5">Menos de 2 horas — sin cobro</p>}
+        {/* Borde perforado estilo boleto */}
+        <div className="relative mx-5 border-t border-dashed border-gray-200">
+          <div className="absolute -left-[34px] -top-[9px] w-4 h-4 rounded-full bg-[#f0f2f5] border border-gray-100" />
+          <div className="absolute -right-[34px] -top-[9px] w-4 h-4 rounded-full bg-[#f0f2f5] border border-gray-100" />
         </div>
-        <div className="text-right">
-          <p className="text-xs text-white/40 uppercase tracking-wider mb-1">Estado</p>
+
+        {/* Total cobrado — resaltado en color de acento, no en caja oscura */}
+        <div className={`p-5 flex items-center justify-between ${pagado ? 'bg-emerald-50/40' : 'bg-amber-50/40'}`}>
+          <div>
+            <p className={`text-xs uppercase tracking-wider mb-1 ${pagado ? 'text-emerald-600/70' : 'text-amber-600/70'}`}>Total cobrado</p>
+            <p className={`text-3xl font-black ${pagado ? 'text-emerald-600' : 'text-amber-600'}`}>{formatPesos(total)}</p>
+            {total === 0 && <p className="text-xs text-gray-400 mt-0.5">Menos de 2 horas — sin cobro</p>}
+          </div>
           <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black
             ${pagado ? 'bg-emerald-500 text-white' : 'bg-amber-500 text-white'}`}>
             {pagado ? <CheckCircle2 size={12} /> : <AlertCircle size={12} />}
@@ -596,6 +599,7 @@ function PanelReciboListo({ registro, total, vigilanteEntrada, vigilanteSalida, 
           </span>
         </div>
       </div>
+
 
       {registro.motivo_pendiente && (
         <div className="flex items-start gap-2 px-4 py-3 bg-amber-50 border border-amber-100 rounded-xl">
@@ -665,6 +669,7 @@ export default function VisitantesPage() {
   const [esAdmin, setEsAdmin] = useState(false)
   const [tick, setTick] = useState(0)
   const [refreshKey, setRefreshKey] = useState(0)
+  const [totales, setTotales] = useState<{ hoy: number; mes: number }>({ hoy: 0, mes: 0 })
 
   // Post-salida
   const [registroFinalizado, setRegistroFinalizado] = useState<any>(null)
@@ -705,9 +710,14 @@ export default function VisitantesPage() {
         .order('fecha_entrada', { ascending: false })
       if (data) setVisitantes(data)
     }
+    const fetchTotales = () => { getTotalesRecaudo().then(setTotales) }
     fetchV()
+    fetchTotales()
     const ch = supabase.channel(`visitantes_rt_${refreshKey}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'registros' }, fetchV)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'registros' }, () => {
+        fetchV()
+        fetchTotales()
+      })
       .subscribe()
     return () => { supabase.removeChannel(ch) }
   }, [refreshKey]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -815,12 +825,29 @@ export default function VisitantesPage() {
             <div className={`w-full lg:w-80 xl:w-96 shrink-0 flex flex-col bg-white border-r border-gray-100
               ${vistaMovil === 'detalle' ? 'hidden lg:flex' : 'flex'}`}>
 
-              {/* Cabecera lista — compacta: solo título y los dos botones de registro */}
+              {/* Cabecera lista — título, contador, botones y totales del día/mes */}
               <div className="px-4 py-3.5 border-b border-gray-100 shrink-0 space-y-3">
-                <h1 className="font-black text-gray-900 text-[15px]">Vehículos adentro</h1>
+                <div className="flex items-center justify-between">
+                  <h1 className="font-black text-gray-900 text-[15px]">Vehículos adentro</h1>
+                  <span className="text-xs text-gray-400">
+                    {visitantes.length} {visitantes.length === 1 ? 'activo' : 'activos'}
+                  </span>
+                </div>
                 <div className="grid grid-cols-2 gap-2">
                   <RegistrarPropietarioModal onSuccess={() => setRefreshKey(k => k + 1)} />
                   <RegistroVisitanteModal onSuccess={() => setRefreshKey(k => k + 1)} />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="bg-gray-50 rounded-xl px-3 py-2">
+                    <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5 flex items-center gap-1">
+                      <CalendarDays size={11} /> Hoy
+                    </p>
+                    <p className="text-[15px] font-black text-emerald-600 leading-none">{formatPesos(totales.hoy)}</p>
+                  </div>
+                  <div className="bg-gray-50 rounded-xl px-3 py-2">
+                    <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Este mes</p>
+                    <p className="text-[15px] font-black text-gray-900 leading-none">{formatPesos(totales.mes)}</p>
+                  </div>
                 </div>
               </div>
 
@@ -891,42 +918,49 @@ export default function VisitantesPage() {
                 </>
               )}
 
-              {/* DETALLE ACTIVO */}
+              {/* DETALLE ACTIVO — todo fusionado en una sola tarjeta tipo boleta */}
               {mostrarDetalle && (
                 <div className="p-4 lg:p-8 w-full fade-in" key={seleccionado.id}>
-                  <div className="max-w-md mx-auto lg:max-w-none lg:mx-0 lg:grid lg:grid-cols-[1.15fr_1fr] lg:gap-6 lg:items-stretch space-y-3 lg:space-y-0">
+                  <div className="max-w-md mx-auto lg:max-w-md space-y-3">
 
-                    {/* Columna izquierda: ticket de identidad */}
-                    <div className="bg-white rounded-3xl border border-gray-200 overflow-hidden lg:flex lg:flex-col">
-                      <div className="p-5 lg:p-7">
+                    {/* Error */}
+                    {errorAccion && (
+                      <div className="flex items-center gap-2 px-4 py-3 bg-red-50 border border-red-100 rounded-xl">
+                        <AlertTriangle size={13} className="text-red-400 shrink-0" />
+                        <p className="text-xs text-red-600 flex-1">{errorAccion}</p>
+                        <button onClick={() => setErrorAccion('')} className="text-red-300 hover:text-red-500"><X size={13} /></button>
+                      </div>
+                    )}
+
+                    <div className="bg-white rounded-3xl border border-gray-200 overflow-hidden">
+                      {/* Encabezado: tipo + placa + número de recibo */}
+                      <div className="p-5 lg:p-6">
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
                             <span className="inline-flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-full border border-gray-200 text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-3">
                               <VehiculoIcon tipo={seleccionado.tipo_vehiculo} size="xs" mono />
                               {seleccionado.placa?.toUpperCase() === 'ELECTRICA' ? 'Eléctrica' : seleccionado.tipo_vehiculo}
                             </span>
-                            <h2 className="text-3xl lg:text-[2.5rem] font-bold text-gray-900 tracking-[0.06em] leading-none font-mono">
+                            <h2 className="text-3xl lg:text-[2.25rem] font-bold text-gray-900 tracking-[0.06em] leading-none font-mono">
                               {seleccionado.placa?.toUpperCase() || '—'}
                             </h2>
                           </div>
                           <div className="text-right shrink-0 pt-1">
                             <p className="text-[10px] text-gray-400 uppercase tracking-wider mb-1">Recibo</p>
-                            <p className="text-xl lg:text-2xl font-mono font-bold text-gray-900">#{seleccionado.numero_recibo}</p>
+                            <p className="text-xl font-mono font-bold text-gray-900">#{seleccionado.numero_recibo}</p>
                           </div>
                         </div>
                       </div>
 
                       {/* Borde perforado estilo boleto */}
-                      {(seleccionado.visita_a || seleccionado.vigilante_entrada_id || seleccionado.vigilante_nombre) && (
-                        <div className="relative mx-5 lg:mx-7 border-t border-dashed border-gray-200">
-                          <div className="absolute -left-[34px] -top-[9px] w-4 h-4 rounded-full bg-[#f0f2f5] border border-gray-100" />
-                          <div className="absolute -right-[34px] -top-[9px] w-4 h-4 rounded-full bg-[#f0f2f5] border border-gray-100" />
-                        </div>
-                      )}
+                      <div className="relative mx-5 lg:mx-6 border-t border-dashed border-gray-200">
+                        <div className="absolute -left-[34px] -top-[9px] w-4 h-4 rounded-full bg-[#f0f2f5] border border-gray-100" />
+                        <div className="absolute -right-[34px] -top-[9px] w-4 h-4 rounded-full bg-[#f0f2f5] border border-gray-100" />
+                      </div>
 
-                      {/* Visita a / Vigilante entrada — filas simples, sin cajas de color */}
+                      {/* Visita a / Vigilante — filas simples */}
                       {(seleccionado.visita_a || seleccionado.vigilante_entrada_id || seleccionado.vigilante_nombre) && (
-                        <div className="px-5 lg:px-7 py-5 grid grid-cols-2 gap-5">
+                        <div className="px-5 lg:px-6 py-4 grid grid-cols-2 gap-4">
                           {seleccionado.visita_a && (
                             <div className={(seleccionado.vigilante_entrada_id || seleccionado.vigilante_nombre) ? '' : 'col-span-2'}>
                               <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Visita a</p>
@@ -944,9 +978,38 @@ export default function VisitantesPage() {
                         </div>
                       )}
 
+                      {/* Entrada / Tiempo */}
+                      <div className="px-5 lg:px-6 py-4 grid grid-cols-2 gap-4 border-t border-gray-100">
+                        <div>
+                          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Entrada</p>
+                          <p className="text-sm font-semibold text-gray-800">{formatHora(seleccionado.fecha_entrada)}</p>
+                          <p className="text-xs text-gray-400 mt-0.5">{formatFecha(seleccionado.fecha_entrada)}</p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1 flex items-center gap-1">
+                            <Clock size={10} />Tiempo
+                          </p>
+                          <p className="text-sm font-semibold text-gray-800">
+                            {duracionTexto(calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo).mins)}
+                          </p>
+                          <p className="text-xs text-gray-400 mt-0.5">desde entrada</p>
+                        </div>
+                      </div>
+
+                      {/* A cobrar ahora — destacado en color de acento, no en caja oscura */}
+                      <div className="px-5 lg:px-6 py-4 border-t border-gray-100 bg-emerald-50/40">
+                        <p className="text-[10px] font-semibold text-emerald-600/70 uppercase tracking-wider mb-1">A cobrar ahora</p>
+                        <p className="text-4xl font-bold text-emerald-600 tracking-tight">
+                          {formatPesos(calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo).total)}
+                        </p>
+                        {calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo).total === 0 && (
+                          <p className="text-xs text-emerald-600/60 mt-1">Las primeras 2 horas son gratuitas</p>
+                        )}
+                      </div>
+
                       {/* Acciones admin */}
                       {esAdmin && (
-                        <div className="flex items-center gap-2 px-5 lg:px-7 py-4 border-t border-gray-100 lg:mt-auto">
+                        <div className="flex items-center gap-2 px-5 lg:px-6 py-3 border-t border-gray-100">
                           <button onClick={() => { setErrorAccion(''); setModalEditar(true) }}
                             className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-200 text-xs font-semibold text-gray-600 hover:bg-gray-50 transition-colors">
                             <Pencil size={13} /> Editar
@@ -958,57 +1021,18 @@ export default function VisitantesPage() {
                           <span className="ml-auto text-[10px] text-gray-300">Solo admin</span>
                         </div>
                       )}
-                    </div>
 
-                    {/* Columna derecha: estado + acción */}
-                    <div className="space-y-3 mt-3 lg:mt-0 lg:flex lg:flex-col">
-                      {/* Error */}
-                      {errorAccion && (
-                        <div className="flex items-center gap-2 px-4 py-3 bg-red-50 border border-red-100 rounded-xl">
-                          <AlertTriangle size={13} className="text-red-400 shrink-0" />
-                          <p className="text-xs text-red-600 flex-1">{errorAccion}</p>
-                          <button onClick={() => setErrorAccion('')} className="text-red-300 hover:text-red-500"><X size={13} /></button>
-                        </div>
-                      )}
-
-                      {/* Ticket de tiempo + cobro, unificado en una sola tarjeta oscura */}
-                      <div className="bg-gray-900 rounded-3xl overflow-hidden lg:flex-1 lg:flex lg:flex-col">
-                        <div className="grid grid-cols-2 divide-x divide-white/10 border-b border-white/10">
-                          <div className="p-4 lg:p-5">
-                            <p className="text-[10px] font-semibold text-white/35 uppercase tracking-wider mb-1.5">Entrada</p>
-                            <p className="font-bold text-white text-lg leading-none">{formatHora(seleccionado.fecha_entrada)}</p>
-                            <p className="text-[11px] text-white/30 mt-1.5">{formatFecha(seleccionado.fecha_entrada)}</p>
-                          </div>
-                          <div className="p-4 lg:p-5">
-                            <p className="text-[10px] font-semibold text-white/35 uppercase tracking-wider mb-1.5 flex items-center gap-1">
-                              <Clock size={10} />Tiempo
-                            </p>
-                            <p className="font-bold text-white text-lg leading-none">
-                              {duracionTexto(calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo).mins)}
-                            </p>
-                            <p className="text-[11px] text-white/30 mt-1.5">desde entrada</p>
-                          </div>
-                        </div>
-                        <div className="p-5 lg:p-6 lg:flex-1 lg:flex lg:flex-col lg:justify-center">
-                          <p className="text-[10px] font-semibold text-white/35 uppercase tracking-wider mb-1.5">A cobrar ahora</p>
-                          <p className="text-4xl lg:text-5xl font-bold text-white tracking-tight">
-                            {formatPesos(calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo).total)}
-                          </p>
-                          {calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo).total === 0 && (
-                            <p className="text-xs text-white/35 mt-1.5">Las primeras 2 horas son gratuitas</p>
-                          )}
-                        </div>
+                      {/* Botón salida — integrado dentro de la misma tarjeta */}
+                      <div className="px-5 lg:px-6 pb-5 lg:pb-6 pt-1">
+                        <button
+                          onClick={() => setModalSalida(true)}
+                          className="w-full flex items-center justify-center gap-2.5 py-3.5 rounded-2xl
+                            bg-gray-900 text-white font-bold text-base
+                            hover:bg-gray-800 active:scale-[0.98] transition-all shadow-sm"
+                        >
+                          <LogOut size={20} /> Registrar salida
+                        </button>
                       </div>
-
-                      {/* Botón salida */}
-                      <button
-                        onClick={() => setModalSalida(true)}
-                        className="w-full flex items-center justify-center gap-2.5 py-3.5 lg:py-4 rounded-2xl
-                          bg-gray-900 text-white font-bold text-base
-                          hover:bg-gray-800 active:scale-[0.98] transition-all shadow-sm"
-                      >
-                        <LogOut size={20} /> Registrar salida
-                      </button>
                     </div>
                   </div>
                 </div>
