@@ -18,8 +18,7 @@ import {
   Car, LogOut, ChevronLeft, CheckCircle2, AlertCircle,
   X, Pencil, Trash2, Bike, AlertTriangle, Save,
   Clock, Zap, CalendarDays, RotateCcw,
-  User, ShieldCheck,
-  Search, Copy, Check, Wallet
+  User, ShieldCheck, Timer, DollarSign
 } from 'lucide-react'
 import { hoyCol, diaColAUTC, fmtFechaTextoCol } from '@/lib/utils'
 
@@ -56,59 +55,6 @@ function duracionTexto(mins: number) {
   const h = Math.floor(mins / 60)
   const m = mins % 60
   return m > 0 ? `${h}h ${m}m` : `${h}h`
-}
-
-// Clasifica el tiempo dentro del parqueadero en 3 estados visuales:
-// libre (dentro de las horas gratis), cobrando, o tiempo prolongado
-// (más de 6h) — para dar una alerta visual de vehículos que llevan
-// mucho tiempo adentro. Los strings de clases van completos (no
-// interpolados) para que Tailwind los detecte al compilar.
-function estadoTiempo(mins: number, total: number) {
-  const horas = mins / 60
-  if (total === 0) {
-    return { dot: 'bg-blue-400', text: 'text-blue-600', bg: 'bg-blue-50', barra: 'bg-blue-400', anillo: '#3b82f6', label: 'Tiempo gratis' }
-  }
-  if (horas < 6) {
-    return { dot: 'bg-emerald-400', text: 'text-emerald-600', bg: 'bg-emerald-50', barra: 'bg-emerald-400', anillo: '#10b981', label: 'Cobrando' }
-  }
-  return { dot: 'bg-rose-400', text: 'text-rose-600', bg: 'bg-rose-50', barra: 'bg-rose-400', anillo: '#f43f5e', label: 'Tiempo prolongado' }
-}
-
-// Progreso circular (conic-gradient) — muestra qué tan avanzado va el
-// tiempo dentro del bloque actual (las 2h gratis, o el bloque de 12h
-// de cobro vigente). Es puramente visual/informativo.
-function AnilloTiempo({ mins, total, size = 84 }: { mins: number; total: number; size?: number }) {
-  const estado = estadoTiempo(mins, total)
-  const pct = total === 0
-    ? Math.min(mins / 120, 1)
-    : Math.min(((mins - 120) % 720) / 720, 1)
-  return (
-    <div
-      className="relative shrink-0 rounded-full flex items-center justify-center"
-      style={{ width: size, height: size, background: `conic-gradient(${estado.anillo} ${pct * 360}deg, #eef1f4 0deg)` }}
-    >
-      <div className="absolute inset-[7px] rounded-full bg-white flex flex-col items-center justify-center">
-        <p className="text-sm font-black text-gray-900 leading-none">{duracionTexto(mins)}</p>
-        <p className="text-[8px] text-gray-400 mt-1 uppercase tracking-wide">transcurrido</p>
-      </div>
-    </div>
-  )
-}
-
-// Fila de información con ícono — usada en el detalle del vehículo en
-// vez de la antigua grilla de tarjetas, para un layout tipo "lista".
-function FilaInfo({ icon: Icon, label, value }: { icon: any; label: string; value: string }) {
-  return (
-    <div className="flex items-center gap-2.5 py-1.5">
-      <div className="w-7 h-7 rounded-lg bg-gray-50 flex items-center justify-center shrink-0 text-gray-400">
-        <Icon size={13} />
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="text-[9px] font-bold text-gray-400 uppercase tracking-wider leading-none mb-0.5">{label}</p>
-        <p className="text-[13px] font-bold text-gray-800 truncate leading-tight">{value}</p>
-      </div>
-    </div>
-  )
 }
 
 const inputCls = `w-full px-3 py-3 text-sm rounded-xl border border-gray-200
@@ -239,42 +185,59 @@ function TarjetaVehiculo({ v, activa, calcularCobro, onClick, tick }: {
   const { total, mins } = calcularCobro(v.fecha_entrada, v.tipo_vehiculo)
   const esCarro = v.tipo_vehiculo?.toLowerCase() === 'carro'
   const esElectrica = v.placa?.toUpperCase() === 'ELECTRICA'
-  const estado = estadoTiempo(mins, total)
 
   return (
     <button
       onClick={onClick}
-      className={`w-full text-left p-3 rounded-2xl border transition-all active:scale-[0.98]
+      className={`relative w-full text-left pl-4 pr-3.5 py-3.5 border-b border-gray-100 transition-all active:scale-[0.99]
         ${activa
-          ? 'border-gray-900 ring-1 ring-gray-900 bg-white shadow-md'
-          : 'border-gray-100 bg-white hover:border-gray-200 hover:shadow-sm'}`}
+          ? 'bg-gray-900 border-b-gray-900'
+          : 'bg-white hover:bg-gray-50'}`}
     >
-      <div className="flex items-start justify-between gap-2 mb-2.5">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${esCarro ? 'bg-blue-50' : 'bg-violet-50'}`}>
-            {esCarro
-              ? <Car size={18} className="text-blue-500" />
-              : esElectrica
-                ? <Zap size={18} className="text-violet-500" />
-                : <Bike size={18} className="text-violet-500" />}
+      {/* Barra de acento cuando está activa/seleccionada */}
+      {activa && <span className="absolute left-0 top-0 bottom-0 w-1 bg-emerald-400" />}
+
+      <div className="flex items-center gap-3">
+        {/* Ícono tipo vehículo */}
+        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0
+          ${activa
+            ? esCarro ? 'bg-blue-500' : 'bg-violet-500'
+            : esCarro ? 'bg-blue-50' : 'bg-violet-50'}`}>
+          {esCarro
+            ? <Car size={18} className={activa ? 'text-white' : 'text-blue-500'} />
+            : esElectrica
+              ? <Zap size={18} className={activa ? 'text-white' : 'text-violet-500'} />
+              : <Bike size={18} className={activa ? 'text-white' : 'text-violet-500'} />}
+        </div>
+
+        {/* Info */}
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <span className={`font-black text-base tracking-widest ${activa ? 'text-white' : 'text-gray-900'}`}>
+              {v.placa?.toUpperCase() || '—'}
+            </span>
+            {total > 0
+              ? <span className={`text-xs font-black shrink-0 px-2 py-0.5 rounded-full
+                  ${activa ? 'bg-emerald-400/15 text-emerald-400' : 'bg-emerald-50 text-emerald-600'}`}>
+                {formatPesos(total)}
+              </span>
+              : <span className={`text-xs font-semibold shrink-0 ${activa ? 'text-white/40' : 'text-gray-300'}`}>
+                Gratis
+              </span>
+            }
           </div>
-          <div className="min-w-0">
-            <p className="font-black text-[15px] text-gray-900 tracking-wide truncate">{v.placa?.toUpperCase() || '—'}</p>
-            <p className="text-[11px] text-gray-400">Entró {formatHora(v.fecha_entrada)}</p>
+          <div className="flex items-center gap-2 mt-1">
+            <span className={`inline-flex items-center gap-1.5 text-xs ${activa ? 'text-white/50' : 'text-gray-400'}`}>
+              <span className="w-1 h-1 rounded-full bg-emerald-500 shrink-0" />
+              Entró {formatHora(v.fecha_entrada)}
+            </span>
+            <span className={`text-xs ${activa ? 'text-white/30' : 'text-gray-200'}`}>·</span>
+            <span className={`inline-flex items-center gap-1 text-xs font-semibold
+              ${activa ? 'text-white/60' : 'text-gray-500'}`}>
+              <Clock size={10} />{duracionTexto(mins)}
+            </span>
           </div>
         </div>
-        <span className={`inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wide px-2 py-1 rounded-full shrink-0 ${estado.bg} ${estado.text}`}>
-          <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${estado.dot}`} />
-          {estado.label}
-        </span>
-      </div>
-      <div className="flex items-center justify-between pt-2.5 border-t border-gray-50">
-        <span className="inline-flex items-center gap-1 text-xs font-semibold text-gray-500">
-          <Clock size={11} />{duracionTexto(mins)}
-        </span>
-        {total > 0
-          ? <span className="text-sm font-black text-gray-900">{formatPesos(total)}</span>
-          : <span className="text-xs font-semibold text-gray-300">Sin cobro aún</span>}
       </div>
     </button>
   )
@@ -714,13 +677,6 @@ export default function VisitantesPage() {
   const [refreshKey, setRefreshKey] = useState(0)
   const [totales, setTotales] = useState<{ hoy: number; mes: number }>({ hoy: 0, mes: 0 })
 
-  // Búsqueda y filtro por tipo en la lista de vehículos activos
-  const [busqueda, setBusqueda] = useState('')
-  const [filtroTipo, setFiltroTipo] = useState<'todos' | 'carro' | 'moto'>('todos')
-
-  // Copiar recibo al portapapeles (detalle del vehículo activo)
-  const [copiado, setCopiado] = useState(false)
-
   // Post-salida
   const [registroFinalizado, setRegistroFinalizado] = useState<any>(null)
   const [totalFinalizado, setTotalFinalizado] = useState(0)
@@ -782,37 +738,6 @@ export default function VisitantesPage() {
       total = bloques * tarifa
     }
     return { total, mins }
-  }
-
-  // Lista filtrada por texto de búsqueda (placa) y tipo de vehículo
-  const visitantesFiltrados = visitantes.filter(v => {
-    if (filtroTipo !== 'todos' && v.tipo_vehiculo?.toLowerCase() !== filtroTipo) return false
-    if (busqueda.trim() && !v.placa?.toLowerCase().includes(busqueda.trim().toLowerCase())) return false
-    return true
-  })
-  const totalCarros = visitantes.filter(v => v.tipo_vehiculo?.toLowerCase() === 'carro').length
-  const totalMotos = visitantes.filter(v => v.tipo_vehiculo?.toLowerCase() === 'moto').length
-
-  // Copia un resumen del recibo activo al portapapeles
-  const copiarRecibo = async () => {
-    if (!seleccionado) return
-    const { total, mins } = calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo)
-    const texto = [
-      `Recibo #${seleccionado.numero_recibo}`,
-      `Placa: ${seleccionado.placa?.toUpperCase()}`,
-      `Tipo: ${seleccionado.tipo_vehiculo}`,
-      seleccionado.visita_a ? `Visita a: ${seleccionado.visita_a}` : null,
-      `Entrada: ${formatHora(seleccionado.fecha_entrada)} · ${formatFecha(seleccionado.fecha_entrada)}`,
-      `Tiempo transcurrido: ${duracionTexto(mins)}`,
-      `A cobrar ahora: ${formatPesos(total)}`,
-    ].filter(Boolean).join('\n')
-    try {
-      await navigator.clipboard.writeText(texto)
-      setCopiado(true)
-      setTimeout(() => setCopiado(false), 1600)
-    } catch {
-      // Portapapeles no disponible (permiso denegado, navegador viejo, etc). Silencioso.
-    }
   }
 
   const handlePrint = useReactToPrint({
@@ -884,18 +809,6 @@ export default function VisitantesPage() {
   const mostrarPanelRecibo = !!registroFinalizado
   const mostrarDetalle = !mostrarPanelRecibo && !!seleccionado
 
-  // Datos derivados del vehículo seleccionado, usados en el detalle
-  // (anillo de tiempo, estado por color, desglose de la tarifa)
-  const cobroActivo = seleccionado
-    ? calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo)
-    : { total: 0, mins: 0 }
-  const horasActivo = cobroActivo.mins / 60
-  const bloquesActivo = horasActivo > 2 ? Math.ceil(horasActivo / 12) : 0
-  const tarifaActivo = seleccionado && config
-    ? (seleccionado.tipo_vehiculo?.toLowerCase() === 'moto' ? config.tarifa_moto : config.tarifa_carro)
-    : 0
-  const estadoActivo = estadoTiempo(cobroActivo.mins, cobroActivo.total)
-
   return (
     <>
       <style>{`
@@ -918,84 +831,34 @@ export default function VisitantesPage() {
             <div className={`w-full lg:w-80 xl:w-96 shrink-0 flex flex-col bg-white border-r border-gray-100
               ${vistaMovil === 'detalle' ? 'hidden lg:flex' : 'flex'}`}>
 
-              {/* Cabecera lista — título, botones, stats y búsqueda/filtro */}
+              {/* Cabecera lista — título, contador, botones y totales del día/mes */}
               <div className="px-4 py-3.5 border-b border-gray-100 shrink-0 space-y-3">
-                <div>
-                  <h1 className="font-black text-gray-900 text-[17px] leading-none">Vehículos adentro</h1>
-                  <p className="text-[11px] text-gray-400 mt-1">
-                    {visitantes.length} {visitantes.length === 1 ? 'activo' : 'activos'} en este momento
-                  </p>
+                <div className="flex items-center justify-between">
+                  <h1 className="font-black text-gray-900 text-[15px]">Vehículos adentro</h1>
+                  <span className="text-xs text-gray-400">
+                    {visitantes.length} {visitantes.length === 1 ? 'activo' : 'activos'}
+                  </span>
                 </div>
-
                 <div className="grid grid-cols-2 gap-2">
                   <RegistrarPropietarioModal onSuccess={() => setRefreshKey(k => k + 1)} />
                   <RegistroVisitanteModal onSuccess={() => setRefreshKey(k => k + 1)} />
                 </div>
-
-                {/* Stats — franja horizontal de mini-tarjetas */}
-                <div className="flex gap-2 overflow-x-auto scrollbar-none">
-                  <div className="flex items-center gap-2 shrink-0 bg-gray-50 rounded-xl px-3 py-2 min-w-[112px]">
-                    <div className="w-7 h-7 rounded-lg bg-white shadow-sm flex items-center justify-center shrink-0">
-                      <CalendarDays size={13} className="text-emerald-500" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-[9px] font-bold text-gray-400 uppercase tracking-wide leading-none">Hoy</p>
-                      <p className="text-[13px] font-black text-emerald-600 leading-tight truncate">{formatPesos(totales.hoy)}</p>
-                    </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="bg-gray-50 rounded-xl px-3 py-2">
+                    <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5 flex items-center gap-1">
+                      <CalendarDays size={11} /> Hoy
+                    </p>
+                    <p className="text-[15px] font-black text-emerald-600 leading-none">{formatPesos(totales.hoy)}</p>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0 bg-gray-50 rounded-xl px-3 py-2 min-w-[112px]">
-                    <div className="w-7 h-7 rounded-lg bg-white shadow-sm flex items-center justify-center shrink-0">
-                      <Wallet size={13} className="text-gray-500" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-[9px] font-bold text-gray-400 uppercase tracking-wide leading-none">Este mes</p>
-                      <p className="text-[13px] font-black text-gray-900 leading-tight truncate">{formatPesos(totales.mes)}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0 bg-gray-50 rounded-xl px-3 py-2 min-w-[92px]">
-                    <div className="w-7 h-7 rounded-lg bg-white shadow-sm flex items-center justify-center shrink-0">
-                      <Car size={13} className="text-blue-500" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-[9px] font-bold text-gray-400 uppercase tracking-wide leading-none">Activos</p>
-                      <p className="text-[13px] font-black text-gray-900 leading-tight">{visitantes.length}</p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Búsqueda por placa + filtro por tipo */}
-                <div className="flex items-center gap-2">
-                  <div className="relative flex-1 min-w-0">
-                    <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-300 pointer-events-none" />
-                    <input
-                      value={busqueda}
-                      onChange={e => setBusqueda(e.target.value)}
-                      placeholder="Buscar placa…"
-                      className="w-full pl-8 pr-2.5 py-2 text-xs rounded-lg border border-gray-200 bg-white
-                        focus:outline-none focus:border-gray-400 placeholder:text-gray-300 text-gray-900 transition-colors"
-                    />
-                  </div>
-                  <div className="flex items-center gap-0.5 bg-gray-50 rounded-lg p-0.5 shrink-0">
-                    {([
-                      { v: 'todos', label: 'Todos' },
-                      { v: 'carro', label: `Carros${totalCarros ? ` · ${totalCarros}` : ''}` },
-                      { v: 'moto', label: `Motos${totalMotos ? ` · ${totalMotos}` : ''}` },
-                    ] as const).map(op => (
-                      <button
-                        key={op.v}
-                        onClick={() => setFiltroTipo(op.v)}
-                        className={`px-2 py-1.5 rounded-md text-[10px] font-bold whitespace-nowrap transition-colors
-                          ${filtroTipo === op.v ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-400 hover:text-gray-600'}`}
-                      >
-                        {op.label}
-                      </button>
-                    ))}
+                  <div className="bg-gray-50 rounded-xl px-3 py-2">
+                    <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Este mes</p>
+                    <p className="text-[15px] font-black text-gray-900 leading-none">{formatPesos(totales.mes)}</p>
                   </div>
                 </div>
               </div>
 
               {/* Lista de vehículos */}
-              <div className="flex-1 overflow-y-auto overscroll-contain p-3 space-y-2">
+              <div className="flex-1 overflow-y-auto overscroll-contain">
                 {visitantes.length === 0 ? (
                   <div className="flex flex-col items-center justify-center h-48 gap-3 px-4">
                     <div className="w-16 h-16 rounded-2xl bg-gray-50 flex items-center justify-center">
@@ -1006,18 +869,8 @@ export default function VisitantesPage() {
                       <p className="text-xs text-gray-300 mt-0.5">Los vehículos aparecen aquí al registrar la entrada</p>
                     </div>
                   </div>
-                ) : visitantesFiltrados.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center h-48 gap-3 px-4">
-                    <div className="w-16 h-16 rounded-2xl bg-gray-50 flex items-center justify-center">
-                      <Search size={24} strokeWidth={1.5} className="text-gray-200" />
-                    </div>
-                    <div className="text-center">
-                      <p className="text-sm font-semibold text-gray-400">Sin resultados</p>
-                      <p className="text-xs text-gray-300 mt-0.5">Prueba con otra placa o quita el filtro</p>
-                    </div>
-                  </div>
                 ) : (
-                  visitantesFiltrados.map(v => (
+                  visitantes.map(v => (
                     <TarjetaVehiculo
                       key={v.id}
                       v={v}
@@ -1086,71 +939,104 @@ export default function VisitantesPage() {
                     )}
 
                     <div className="bg-white rounded-3xl border border-gray-200 overflow-hidden shadow-sm">
-                      {/* Franja superior de estado — color según cuánto tiempo lleva */}
-                      <div className={`h-1.5 w-full ${estadoActivo.barra}`} />
+                      {/* Encabezado tipo hero: fondo oscuro con resplandores de acento */}
+                      <div className="relative overflow-hidden bg-gray-900 p-5 lg:p-6">
+                        <div className="pointer-events-none absolute -right-10 -top-16 w-56 h-56 rounded-full bg-emerald-500/20 blur-3xl" />
+                        <div className="pointer-events-none absolute -left-16 -bottom-24 w-56 h-56 rounded-full bg-blue-500/10 blur-3xl" />
 
-                      {/* Encabezado centrado tipo "perfil" */}
-                      <div className="px-5 lg:px-7 pt-7 pb-5 flex flex-col items-center text-center">
-                        <VehiculoIcon tipo={seleccionado.tipo_vehiculo} size="lg" className="mb-3 shadow-sm" />
-                        <h2 className="text-3xl lg:text-4xl font-black text-gray-900 tracking-[0.05em] font-mono">
-                          {seleccionado.placa?.toUpperCase() || '—'}
-                        </h2>
-                        <div className="flex flex-wrap items-center justify-center gap-1.5 mt-3">
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gray-100 text-[10px] font-bold text-gray-500 uppercase tracking-wide">
-                            {seleccionado.placa?.toUpperCase() === 'ELECTRICA' ? 'Eléctrica' : seleccionado.tipo_vehiculo}
-                          </span>
-                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wide ${estadoActivo.bg} ${estadoActivo.text}`}>
-                            <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${estadoActivo.dot}`} />
-                            {estadoActivo.label}
-                          </span>
-                          <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-gray-100 text-[10px] font-bold text-gray-500 uppercase tracking-wide font-mono">
-                            #{seleccionado.numero_recibo}
-                          </span>
+                        <div className="relative flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5 mb-3">
+                              <span className="inline-flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-full bg-white/10 border border-white/10 text-[10px] font-bold text-white/70 uppercase tracking-wider">
+                                <VehiculoIcon tipo={seleccionado.tipo_vehiculo} size="xs" mono className="!text-white/70" />
+                                {seleccionado.placa?.toUpperCase() === 'ELECTRICA' ? 'Eléctrica' : seleccionado.tipo_vehiculo}
+                              </span>
+                              <span className="inline-flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/20 text-[10px] font-bold text-emerald-400 uppercase tracking-wider">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                                Activo
+                              </span>
+                            </div>
+                            <h2 className="text-3xl lg:text-[2.25rem] font-bold text-white tracking-[0.06em] leading-none font-mono">
+                              {seleccionado.placa?.toUpperCase() || '—'}
+                            </h2>
+                          </div>
+                          <div className="text-right shrink-0 pt-1">
+                            <p className="text-[10px] text-white/40 uppercase tracking-wider mb-1">Recibo</p>
+                            <p className="text-xl font-mono font-bold text-white">#{seleccionado.numero_recibo}</p>
+                          </div>
                         </div>
                       </div>
 
-                      {/* Anillo de tiempo + datos en formato lista */}
-                      <div className="px-5 lg:px-7 pb-5 pt-5 border-t border-gray-100 flex items-center gap-5">
-                        <AnilloTiempo mins={cobroActivo.mins} total={cobroActivo.total} />
-                        <div className="flex-1 min-w-0 divide-y divide-gray-50">
-                          <FilaInfo
-                            icon={Clock}
-                            label="Entrada"
-                            value={`${formatHora(seleccionado.fecha_entrada)} · ${formatFecha(seleccionado.fecha_entrada)}`}
-                          />
-                          {seleccionado.visita_a && (
-                            <FilaInfo icon={User} label="Visita a" value={seleccionado.visita_a} />
-                          )}
-                          {(seleccionado.vigilante_entrada_id || seleccionado.vigilante_nombre) && (
-                            <FilaInfo
-                              icon={ShieldCheck}
-                              label="Vigilante"
-                              value={vigilantes.find(v => v.id === seleccionado.vigilante_entrada_id)?.nombre || '—'}
-                            />
-                          )}
-                        </div>
+                      {/* Borde perforado estilo boleto */}
+                      <div className="relative mx-5 lg:mx-6 border-t border-dashed border-gray-200">
+                        <div className="absolute -left-[34px] -top-[9px] w-4 h-4 rounded-full bg-[#f0f2f5] border border-gray-100" />
+                        <div className="absolute -right-[34px] -top-[9px] w-4 h-4 rounded-full bg-[#f0f2f5] border border-gray-100" />
                       </div>
 
-                      {/* Desglose de cobro, estilo boleta con borde perforado */}
-                      <div className="relative mx-5 lg:mx-7 border-t border-dashed border-gray-200 pt-4 pb-5">
-                        <div className="absolute -left-[30px] -top-[9px] w-4 h-4 rounded-full bg-[#f0f2f5] border border-gray-100" />
-                        <div className="absolute -right-[30px] -top-[9px] w-4 h-4 rounded-full bg-[#f0f2f5] border border-gray-100" />
-                        <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2">
-                          {cobroActivo.total === 0
-                            ? 'Dentro de las 2 horas gratuitas'
-                            : `Bloque${bloquesActivo > 1 ? 's' : ''} de 12h: ${bloquesActivo} × ${formatPesos(tarifaActivo)}`}
-                        </p>
-                        <div className="flex items-end justify-between gap-3">
-                          <p className="text-xs font-bold text-gray-500 uppercase tracking-wide shrink-0">A cobrar ahora</p>
-                          <p className="text-3xl font-black text-gray-900 tracking-tight leading-none">
-                            {formatPesos(cobroActivo.total)}
+                      {/* Cuadrícula de datos: visita, vigilante, entrada, tiempo */}
+                      <div className="p-5 lg:p-6 grid grid-cols-2 gap-3">
+                        {seleccionado.visita_a && (
+                          <div className="rounded-2xl bg-gray-50 p-3.5">
+                            <div className="flex items-center gap-1.5 mb-1.5 text-gray-400">
+                              <User size={12} />
+                              <p className="text-[10px] font-bold uppercase tracking-wider">Visita a</p>
+                            </div>
+                            <p className="text-sm font-bold text-gray-800 truncate">{seleccionado.visita_a}</p>
+                          </div>
+                        )}
+
+                        {(seleccionado.vigilante_entrada_id || seleccionado.vigilante_nombre) && (
+                          <div className="rounded-2xl bg-gray-50 p-3.5">
+                            <div className="flex items-center gap-1.5 mb-1.5 text-gray-400">
+                              <ShieldCheck size={12} />
+                              <p className="text-[10px] font-bold uppercase tracking-wider">Vigilante</p>
+                            </div>
+                            <p className="text-sm font-bold text-gray-800 truncate">
+                              {vigilantes.find(v => v.id === seleccionado.vigilante_entrada_id)?.nombre || '—'}
+                            </p>
+                          </div>
+                        )}
+
+                        <div className="rounded-2xl bg-gray-50 p-3.5">
+                          <div className="flex items-center gap-1.5 mb-1.5 text-gray-400">
+                            <Clock size={12} />
+                            <p className="text-[10px] font-bold uppercase tracking-wider">Entrada</p>
+                          </div>
+                          <p className="text-sm font-bold text-gray-800">{formatHora(seleccionado.fecha_entrada)}</p>
+                          <p className="text-xs text-gray-400 mt-0.5">{formatFecha(seleccionado.fecha_entrada)}</p>
+                        </div>
+
+                        <div className="rounded-2xl bg-gray-50 p-3.5">
+                          <div className="flex items-center gap-1.5 mb-1.5 text-gray-400">
+                            <Timer size={12} />
+                            <p className="text-[10px] font-bold uppercase tracking-wider">Tiempo</p>
+                          </div>
+                          <p className="text-sm font-bold text-gray-800">
+                            {duracionTexto(calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo).mins)}
                           </p>
+                          <p className="text-xs text-gray-400 mt-0.5">desde entrada</p>
+                        </div>
+                      </div>
+
+                      {/* A cobrar ahora — destacado en color de acento, no en caja oscura */}
+                      <div className="mx-5 lg:mx-6 mb-5 lg:mb-6 rounded-2xl bg-emerald-50/60 border border-emerald-100 px-4 py-4 flex items-center gap-3">
+                        <div className="w-11 h-11 rounded-xl bg-emerald-500 flex items-center justify-center shrink-0">
+                          <DollarSign size={20} className="text-white" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-bold text-emerald-600/70 uppercase tracking-wider mb-0.5">A cobrar ahora</p>
+                          <p className="text-3xl font-bold text-emerald-600 tracking-tight leading-none">
+                            {formatPesos(calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo).total)}
+                          </p>
+                          {calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo).total === 0 && (
+                            <p className="text-xs text-emerald-600/60 mt-1">Las primeras 2 horas son gratuitas</p>
+                          )}
                         </div>
                       </div>
 
                       {/* Acciones admin */}
                       {esAdmin && (
-                        <div className="flex items-center gap-2 px-5 lg:px-7 py-3 border-t border-gray-100">
+                        <div className="flex items-center gap-2 px-5 lg:px-6 py-3 border-t border-gray-100">
                           <button onClick={() => { setErrorAccion(''); setModalEditar(true) }}
                             className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-200 text-xs font-semibold text-gray-600 hover:bg-gray-50 transition-colors">
                             <Pencil size={13} /> Editar
@@ -1163,19 +1049,11 @@ export default function VisitantesPage() {
                         </div>
                       )}
 
-                      {/* Copiar recibo + Registrar salida */}
-                      <div className="px-5 lg:px-7 pb-6 pt-1 flex items-center gap-2">
-                        <button
-                          onClick={copiarRecibo}
-                          title="Copiar resumen del recibo"
-                          className="shrink-0 w-[52px] h-[52px] flex items-center justify-center rounded-2xl
-                            border border-gray-200 text-gray-500 hover:bg-gray-50 active:scale-[0.96] transition-all"
-                        >
-                          {copiado ? <Check size={19} className="text-emerald-500" /> : <Copy size={18} />}
-                        </button>
+                      {/* Botón salida — integrado dentro de la misma tarjeta */}
+                      <div className="px-5 lg:px-6 pb-5 lg:pb-6 pt-1">
                         <button
                           onClick={() => setModalSalida(true)}
-                          className="flex-1 flex items-center justify-center gap-2.5 py-3.5 rounded-2xl
+                          className="w-full flex items-center justify-center gap-2.5 py-3.5 rounded-2xl
                             bg-gray-900 text-white font-bold text-base
                             hover:bg-gray-800 active:scale-[0.98] transition-all shadow-sm"
                         >
