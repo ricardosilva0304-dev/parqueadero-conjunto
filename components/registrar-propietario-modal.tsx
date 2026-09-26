@@ -24,6 +24,35 @@ type InfoResuelta = {
   ultimoAcceso: { tipo_acceso: string; fecha_acceso: string } | null
 }
 
+// Indicador de pasos — refleja en qué punto del flujo está el usuario
+// (Apartamento → Propietario → Confirmación), con la misma paleta que
+// el resto de la app (gris oscuro = activo, esmeralda = completado).
+function StepperPropietario({ paso }: { paso: 1 | 2 | 3 }) {
+  const pasos = [
+    { n: 1 as const, label: 'Apartamento' },
+    { n: 2 as const, label: 'Propietario' },
+    { n: 3 as const, label: 'Confirmación' },
+  ]
+  return (
+    <div className="flex items-start px-5 pt-4 pb-1">
+      {pasos.map((p, i) => (
+        <div key={p.n} className={`flex items-center ${i < pasos.length - 1 ? 'flex-1' : ''}`}>
+          <div className="flex flex-col items-center gap-1 shrink-0">
+            <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold transition-colors
+              ${paso === p.n ? 'bg-gray-900 text-white' : paso > p.n ? 'bg-emerald-500 text-white' : 'bg-gray-100 text-gray-400'}`}>
+              {paso > p.n ? <CheckCircle2 size={12} /> : p.n}
+            </div>
+            <span className={`text-[9px] font-semibold whitespace-nowrap ${paso >= p.n ? 'text-gray-600' : 'text-gray-300'}`}>{p.label}</span>
+          </div>
+          {i < pasos.length - 1 && (
+            <div className={`h-0.5 flex-1 mx-1.5 mb-3.5 rounded-full ${paso > p.n ? 'bg-emerald-400' : 'bg-gray-100'}`} />
+          )}
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export default function RegistrarPropietarioModal({ onSuccess }: { onSuccess?: () => void }) {
   const [open, setOpen] = useState(false)
   const [modo, setModo] = useState<'inicio' | 'camara' | 'manual' | 'resultado'>('inicio')
@@ -211,6 +240,10 @@ export default function RegistrarPropietarioModal({ onSuccess }: { onSuccess?: (
           </div>
         </DialogHeader>
 
+        {modo !== 'inicio' && (
+          <StepperPropietario paso={accionHecha ? 3 : modo === 'resultado' ? 2 : 1} />
+        )}
+
         <div className="p-5 space-y-4">
           {errorGeneral && (
             <div className="flex items-start gap-2.5 px-4 py-3 bg-red-50 border border-red-100 rounded-2xl">
@@ -222,19 +255,37 @@ export default function RegistrarPropietarioModal({ onSuccess }: { onSuccess?: (
 
           {/* ── Inicio: elegir cámara o manual ───────────────── */}
           {modo === 'inicio' && (
-            <div className="flex flex-col items-center gap-5 py-4">
-              <div className="w-24 h-24 rounded-3xl bg-gray-900 flex items-center justify-center shadow-lg">
-                <QrCode size={44} className="text-white" />
+            <div className="flex flex-col items-center gap-4 py-2">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600 text-[10px] font-bold uppercase tracking-wider">
+                <CheckCircle2 size={11} /> Rápido y seguro
+              </span>
+
+              <div className="w-full rounded-3xl bg-gray-50 border border-gray-100 py-8 flex flex-col items-center gap-4">
+                <div className="w-20 h-20 rounded-3xl bg-gray-900 flex items-center justify-center shadow-lg">
+                  <QrCode size={38} className="text-white" />
+                </div>
+                <div className="text-center px-6">
+                  <p className="font-black text-gray-900 text-sm">Escanea el código QR del apartamento</p>
+                  <p className="text-xs text-gray-400 mt-1">Con un solo escaneo podrás registrar el acceso del propietario de forma fácil y segura.</p>
+                </div>
               </div>
+
               <button
                 onClick={abrirCamara}
                 className="w-full flex items-center justify-center gap-2.5 px-6 py-3.5 bg-gray-900 text-white rounded-2xl text-sm font-bold hover:bg-gray-800 transition-colors shadow-sm active:scale-[0.97]"
               >
                 <Camera size={18} /> Escanear código QR
               </button>
+
+              <div className="flex items-center gap-3 w-full">
+                <span className="h-px flex-1 bg-gray-100" />
+                <span className="text-[10px] text-gray-300 font-semibold uppercase">o</span>
+                <span className="h-px flex-1 bg-gray-100" />
+              </div>
+
               <button
                 onClick={irAManual}
-                className="flex items-center gap-2 text-xs font-semibold text-gray-400 hover:text-gray-700 transition-colors"
+                className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-gray-200 text-xs font-semibold text-gray-500 hover:bg-gray-50 hover:text-gray-700 transition-colors"
               >
                 <Keyboard size={13} /> ¿No puedes escanear? Buscar manualmente
               </button>
@@ -268,6 +319,16 @@ export default function RegistrarPropietarioModal({ onSuccess }: { onSuccess?: (
           {/* ── Búsqueda manual ────────────────────────────────── */}
           {modo === 'manual' && (
             <div className="space-y-4">
+              <div className="rounded-2xl bg-gray-50 border border-gray-100 p-4 flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-white border border-gray-200 flex items-center justify-center shrink-0">
+                  <Building2 size={16} className="text-gray-400" />
+                </div>
+                <div>
+                  <p className="text-xs font-black text-gray-700">Selecciona el apartamento</p>
+                  <p className="text-[11px] text-gray-400">Completa los datos para continuar con el registro.</p>
+                </div>
+              </div>
+
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Torre</label>
@@ -293,6 +354,11 @@ export default function RegistrarPropietarioModal({ onSuccess }: { onSuccess?: (
               >
                 <Search size={15} /> {buscandoManual ? 'Buscando…' : 'Buscar apartamento'}
               </button>
+
+              <p className="flex items-center gap-2 text-[11px] text-emerald-600 bg-emerald-50 border border-emerald-100 rounded-xl px-3 py-2.5">
+                <CheckCircle2 size={13} className="shrink-0" />
+                Una vez selecciones el apartamento, podrás continuar con el registro.
+              </p>
             </div>
           )}
 
@@ -396,4 +462,4 @@ export default function RegistrarPropietarioModal({ onSuccess }: { onSuccess?: (
       </DialogContent>
     </Dialog>
   )
-}
+}

@@ -51,4 +51,4 @@ export function VehiculoContador({ tipo, count }: { tipo: Tipo; count: number })
       {count}
     </span>
   )
-}
+}

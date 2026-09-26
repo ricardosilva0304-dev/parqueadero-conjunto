@@ -52,6 +52,7 @@ export async function registrarVisitante(formData: any) {
     fecha_entrada: new Date().toISOString(),
     registrado_por: user.id,
     vigilante_entrada_id: formData.vigilante_entrada_id || null,
+    notas_internas: formData.notas_internas?.trim() || null,
   }
   const { error } = await supabase.from('registros').insert([payload])
   if (error) throw new Error(error.message)

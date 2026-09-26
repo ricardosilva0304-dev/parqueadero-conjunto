@@ -17,7 +17,8 @@ import { VehiculoIcon } from '@/components/vehiculo-icon'
 import {
   Car, LogOut, ChevronLeft, CheckCircle2, AlertCircle,
   X, Pencil, Trash2, Bike, AlertTriangle, Save,
-  Clock, Zap, CalendarDays, RotateCcw
+  Clock, Zap, CalendarDays, RotateCcw,
+  User, ShieldCheck, Timer, DollarSign
 } from 'lucide-react'
 import { hoyCol, diaColAUTC, fmtFechaTextoCol } from '@/lib/utils'
 
@@ -188,11 +189,14 @@ function TarjetaVehiculo({ v, activa, calcularCobro, onClick, tick }: {
   return (
     <button
       onClick={onClick}
-      className={`w-full text-left p-3.5 border-b border-gray-100 transition-all active:scale-[0.99]
+      className={`relative w-full text-left pl-4 pr-3.5 py-3.5 border-b border-gray-100 transition-all active:scale-[0.99]
         ${activa
           ? 'bg-gray-900 border-b-gray-900'
           : 'bg-white hover:bg-gray-50'}`}
     >
+      {/* Barra de acento cuando está activa/seleccionada */}
+      {activa && <span className="absolute left-0 top-0 bottom-0 w-1 bg-emerald-400" />}
+
       <div className="flex items-center gap-3">
         {/* Ícono tipo vehículo */}
         <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0
@@ -213,7 +217,8 @@ function TarjetaVehiculo({ v, activa, calcularCobro, onClick, tick }: {
               {v.placa?.toUpperCase() || '—'}
             </span>
             {total > 0
-              ? <span className={`text-xs font-black shrink-0 ${activa ? 'text-emerald-400' : 'text-emerald-600'}`}>
+              ? <span className={`text-xs font-black shrink-0 px-2 py-0.5 rounded-full
+                  ${activa ? 'bg-emerald-400/15 text-emerald-400' : 'bg-emerald-50 text-emerald-600'}`}>
                 {formatPesos(total)}
               </span>
               : <span className={`text-xs font-semibold shrink-0 ${activa ? 'text-white/40' : 'text-gray-300'}`}>
@@ -221,8 +226,9 @@ function TarjetaVehiculo({ v, activa, calcularCobro, onClick, tick }: {
               </span>
             }
           </div>
-          <div className="flex items-center gap-2 mt-0.5">
-            <span className={`text-xs ${activa ? 'text-white/50' : 'text-gray-400'}`}>
+          <div className="flex items-center gap-2 mt-1">
+            <span className={`inline-flex items-center gap-1.5 text-xs ${activa ? 'text-white/50' : 'text-gray-400'}`}>
+              <span className="w-1 h-1 rounded-full bg-emerald-500 shrink-0" />
               Entró {formatHora(v.fecha_entrada)}
             </span>
             <span className={`text-xs ${activa ? 'text-white/30' : 'text-gray-200'}`}>·</span>
@@ -921,7 +927,7 @@ export default function VisitantesPage() {
               {/* DETALLE ACTIVO — todo fusionado en una sola tarjeta tipo boleta */}
               {mostrarDetalle && (
                 <div className="p-4 lg:p-8 w-full fade-in" key={seleccionado.id}>
-                  <div className="max-w-md mx-auto lg:max-w-md space-y-3">
+                  <div className="max-w-md mx-auto lg:max-w-lg space-y-3">
 
                     {/* Error */}
                     {errorAccion && (
@@ -932,22 +938,31 @@ export default function VisitantesPage() {
                       </div>
                     )}
 
-                    <div className="bg-white rounded-3xl border border-gray-200 overflow-hidden">
-                      {/* Encabezado: tipo + placa + número de recibo */}
-                      <div className="p-5 lg:p-6">
-                        <div className="flex items-start justify-between gap-3">
+                    <div className="bg-white rounded-3xl border border-gray-200 overflow-hidden shadow-sm">
+                      {/* Encabezado tipo hero: fondo oscuro con resplandores de acento */}
+                      <div className="relative overflow-hidden bg-gray-900 p-5 lg:p-6">
+                        <div className="pointer-events-none absolute -right-10 -top-16 w-56 h-56 rounded-full bg-emerald-500/20 blur-3xl" />
+                        <div className="pointer-events-none absolute -left-16 -bottom-24 w-56 h-56 rounded-full bg-blue-500/10 blur-3xl" />
+
+                        <div className="relative flex items-start justify-between gap-3">
                           <div className="min-w-0">
-                            <span className="inline-flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-full border border-gray-200 text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-3">
-                              <VehiculoIcon tipo={seleccionado.tipo_vehiculo} size="xs" mono />
-                              {seleccionado.placa?.toUpperCase() === 'ELECTRICA' ? 'Eléctrica' : seleccionado.tipo_vehiculo}
-                            </span>
-                            <h2 className="text-3xl lg:text-[2.25rem] font-bold text-gray-900 tracking-[0.06em] leading-none font-mono">
+                            <div className="flex flex-wrap items-center gap-1.5 mb-3">
+                              <span className="inline-flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-full bg-white/10 border border-white/10 text-[10px] font-bold text-white/70 uppercase tracking-wider">
+                                <VehiculoIcon tipo={seleccionado.tipo_vehiculo} size="xs" mono className="!text-white/70" />
+                                {seleccionado.placa?.toUpperCase() === 'ELECTRICA' ? 'Eléctrica' : seleccionado.tipo_vehiculo}
+                              </span>
+                              <span className="inline-flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/20 text-[10px] font-bold text-emerald-400 uppercase tracking-wider">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                                Activo
+                              </span>
+                            </div>
+                            <h2 className="text-3xl lg:text-[2.25rem] font-bold text-white tracking-[0.06em] leading-none font-mono">
                               {seleccionado.placa?.toUpperCase() || '—'}
                             </h2>
                           </div>
                           <div className="text-right shrink-0 pt-1">
-                            <p className="text-[10px] text-gray-400 uppercase tracking-wider mb-1">Recibo</p>
-                            <p className="text-xl font-mono font-bold text-gray-900">#{seleccionado.numero_recibo}</p>
+                            <p className="text-[10px] text-white/40 uppercase tracking-wider mb-1">Recibo</p>
+                            <p className="text-xl font-mono font-bold text-white">#{seleccionado.numero_recibo}</p>
                           </div>
                         </div>
                       </div>
@@ -958,38 +973,45 @@ export default function VisitantesPage() {
                         <div className="absolute -right-[34px] -top-[9px] w-4 h-4 rounded-full bg-[#f0f2f5] border border-gray-100" />
                       </div>
 
-                      {/* Visita a / Vigilante — filas simples */}
-                      {(seleccionado.visita_a || seleccionado.vigilante_entrada_id || seleccionado.vigilante_nombre) && (
-                        <div className="px-5 lg:px-6 py-4 grid grid-cols-2 gap-4">
-                          {seleccionado.visita_a && (
-                            <div className={(seleccionado.vigilante_entrada_id || seleccionado.vigilante_nombre) ? '' : 'col-span-2'}>
-                              <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Visita a</p>
-                              <p className="text-sm font-semibold text-gray-800 truncate">{seleccionado.visita_a}</p>
+                      {/* Cuadrícula de datos: visita, vigilante, entrada, tiempo */}
+                      <div className="p-5 lg:p-6 grid grid-cols-2 gap-3">
+                        {seleccionado.visita_a && (
+                          <div className="rounded-2xl bg-gray-50 p-3.5">
+                            <div className="flex items-center gap-1.5 mb-1.5 text-gray-400">
+                              <User size={12} />
+                              <p className="text-[10px] font-bold uppercase tracking-wider">Visita a</p>
                             </div>
-                          )}
-                          {(seleccionado.vigilante_entrada_id || seleccionado.vigilante_nombre) && (
-                            <div className={seleccionado.visita_a ? '' : 'col-span-2'}>
-                              <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Vigilante</p>
-                              <p className="text-sm font-semibold text-gray-800 truncate">
-                                {vigilantes.find(v => v.id === seleccionado.vigilante_entrada_id)?.nombre || '—'}
-                              </p>
-                            </div>
-                          )}
-                        </div>
-                      )}
+                            <p className="text-sm font-bold text-gray-800 truncate">{seleccionado.visita_a}</p>
+                          </div>
+                        )}
 
-                      {/* Entrada / Tiempo */}
-                      <div className="px-5 lg:px-6 py-4 grid grid-cols-2 gap-4 border-t border-gray-100">
-                        <div>
-                          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Entrada</p>
-                          <p className="text-sm font-semibold text-gray-800">{formatHora(seleccionado.fecha_entrada)}</p>
+                        {(seleccionado.vigilante_entrada_id || seleccionado.vigilante_nombre) && (
+                          <div className="rounded-2xl bg-gray-50 p-3.5">
+                            <div className="flex items-center gap-1.5 mb-1.5 text-gray-400">
+                              <ShieldCheck size={12} />
+                              <p className="text-[10px] font-bold uppercase tracking-wider">Vigilante</p>
+                            </div>
+                            <p className="text-sm font-bold text-gray-800 truncate">
+                              {vigilantes.find(v => v.id === seleccionado.vigilante_entrada_id)?.nombre || '—'}
+                            </p>
+                          </div>
+                        )}
+
+                        <div className="rounded-2xl bg-gray-50 p-3.5">
+                          <div className="flex items-center gap-1.5 mb-1.5 text-gray-400">
+                            <Clock size={12} />
+                            <p className="text-[10px] font-bold uppercase tracking-wider">Entrada</p>
+                          </div>
+                          <p className="text-sm font-bold text-gray-800">{formatHora(seleccionado.fecha_entrada)}</p>
                           <p className="text-xs text-gray-400 mt-0.5">{formatFecha(seleccionado.fecha_entrada)}</p>
                         </div>
-                        <div>
-                          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1 flex items-center gap-1">
-                            <Clock size={10} />Tiempo
-                          </p>
-                          <p className="text-sm font-semibold text-gray-800">
+
+                        <div className="rounded-2xl bg-gray-50 p-3.5">
+                          <div className="flex items-center gap-1.5 mb-1.5 text-gray-400">
+                            <Timer size={12} />
+                            <p className="text-[10px] font-bold uppercase tracking-wider">Tiempo</p>
+                          </div>
+                          <p className="text-sm font-bold text-gray-800">
                             {duracionTexto(calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo).mins)}
                           </p>
                           <p className="text-xs text-gray-400 mt-0.5">desde entrada</p>
@@ -997,14 +1019,19 @@ export default function VisitantesPage() {
                       </div>
 
                       {/* A cobrar ahora — destacado en color de acento, no en caja oscura */}
-                      <div className="px-5 lg:px-6 py-4 border-t border-gray-100 bg-emerald-50/40">
-                        <p className="text-[10px] font-semibold text-emerald-600/70 uppercase tracking-wider mb-1">A cobrar ahora</p>
-                        <p className="text-4xl font-bold text-emerald-600 tracking-tight">
-                          {formatPesos(calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo).total)}
-                        </p>
-                        {calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo).total === 0 && (
-                          <p className="text-xs text-emerald-600/60 mt-1">Las primeras 2 horas son gratuitas</p>
-                        )}
+                      <div className="mx-5 lg:mx-6 mb-5 lg:mb-6 rounded-2xl bg-emerald-50/60 border border-emerald-100 px-4 py-4 flex items-center gap-3">
+                        <div className="w-11 h-11 rounded-xl bg-emerald-500 flex items-center justify-center shrink-0">
+                          <DollarSign size={20} className="text-white" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-bold text-emerald-600/70 uppercase tracking-wider mb-0.5">A cobrar ahora</p>
+                          <p className="text-3xl font-bold text-emerald-600 tracking-tight leading-none">
+                            {formatPesos(calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo).total)}
+                          </p>
+                          {calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo).total === 0 && (
+                            <p className="text-xs text-emerald-600/60 mt-1">Las primeras 2 horas son gratuitas</p>
+                          )}
+                        </div>
                       </div>
 
                       {/* Acciones admin */}
@@ -1074,4 +1101,4 @@ export default function VisitantesPage() {
 
     </>
   )
-}
+}

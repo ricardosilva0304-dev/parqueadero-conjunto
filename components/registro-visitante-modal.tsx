@@ -3,11 +3,25 @@ import { useState, useEffect, useRef } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { getNextReceiptNumber, registrarVisitante, getVigilantes } from '@/app/visitantes/actions'
 import { createClient } from '@/lib/supabase/client'
-import { Plus, Search, User, X, Car, Bike, AlertCircle, CheckCircle2, Zap, PartyPopper } from 'lucide-react'
+import {
+  Plus, Search, User, X, Car, Bike, AlertCircle, CheckCircle2, Zap, PartyPopper,
+  Building2, ShieldCheck, MessageSquare
+} from 'lucide-react'
 
 const inputClass = `w-full px-3 py-3 text-sm rounded-xl border border-gray-200
   focus:outline-none focus:border-gray-400 bg-white placeholder:text-gray-300 text-gray-900 transition-colors`
-const labelClass = "block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2"
+const labelClass = "flex items-center gap-1.5 text-xs font-bold text-gray-500 uppercase tracking-widest mb-2"
+
+/** Ícono pequeño a modo de "badge" redondo, para acompañar cada label del
+ *  formulario — el mismo lenguaje visual que el resto de la app (íconos
+ *  con fondo suave), aplicado aquí a los títulos de campo. */
+function LabelIcon({ icon: Icon }: { icon: any }) {
+  return (
+    <span className="inline-flex items-center justify-center w-4 h-4 rounded bg-gray-100 text-gray-400 shrink-0">
+      <Icon size={10} />
+    </span>
+  )
+}
 
 function parsearApto(texto: string): { torre: string; numero: string } | null {
   const limpio = texto.trim().replace(/\s/g, '')
@@ -199,6 +213,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
             {/* Apartamento / Salón comunal */}
             <div>
               <label className={labelClass}>
+                <LabelIcon icon={Building2} />
                 {salonComunal ? 'Visita a' : <>Apartamento <span className="text-red-400">*</span></>}
               </label>
               {salonComunal ? (
@@ -248,7 +263,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
 
             {/* Placa */}
             <div>
-              <label className={labelClass}>Placa <span className="text-red-400">*</span></label>
+              <label className={labelClass}><LabelIcon icon={Car} />Placa <span className="text-red-400">*</span></label>
               <div className="relative">
                 <input
                   value={placa}
@@ -271,10 +286,19 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
                     ✓ {placaInfo?.tipo === 'carro' ? 'Carro' : placaInfo?.tipo === 'electrica' ? 'Moto eléctrica' : 'Moto'} detectado
                   </p>
                 ) : (
-                  <div className="flex flex-wrap gap-1">
-                    <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded font-mono">ABC-123</span>
-                    <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded font-mono">ABC-12A</span>
-                    <span className="inline-flex items-center gap-0.5 text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded font-mono"><Zap size={8} />ELECTRICA</span>
+                  <div className="flex flex-wrap gap-1.5">
+                    <button type="button" onClick={() => handlePlacaChange('ABC-123')}
+                      className="text-[10px] text-gray-500 bg-gray-100 hover:bg-gray-200 px-2 py-1 rounded-full font-mono font-semibold transition-colors">
+                      ABC-123
+                    </button>
+                    <button type="button" onClick={() => handlePlacaChange('ABC-12A')}
+                      className="text-[10px] text-gray-500 bg-gray-100 hover:bg-gray-200 px-2 py-1 rounded-full font-mono font-semibold transition-colors">
+                      ABC-12A
+                    </button>
+                    <button type="button" onClick={() => handlePlacaChange('ELECTRICA')}
+                      className="inline-flex items-center gap-1 text-[10px] text-violet-600 bg-violet-50 hover:bg-violet-100 px-2 py-1 rounded-full font-mono font-semibold transition-colors">
+                      <Zap size={9} />ELÉCTRICA
+                    </button>
                   </div>
                 )}
               </div>
@@ -300,7 +324,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
 
             {/* Tipo de vehículo — siempre visible con énfasis visual */}
             <div>
-              <label className={labelClass}>Tipo de vehículo <span className="text-red-400">*</span></label>
+              <label className={labelClass}><LabelIcon icon={Car} />Tipo de vehículo <span className="text-red-400">*</span></label>
               <input type="hidden" name="tipo_vehiculo" value={tipoEfectivo} />
               <div className="grid grid-cols-2 gap-2">
                 {(['carro', 'moto'] as const).map(tipo => {
@@ -325,7 +349,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
                         ? <Car size={22} />
                         : <Bike size={22} />
                       }
-                      <span className="uppercase tracking-wide text-[11px]">{tipo === 'carro' ? '🚗 Carro' : '🏍️ Moto'}</span>
+                      <span className="uppercase tracking-wide text-[11px]">{tipo === 'carro' ? 'Carro' : 'Moto'}</span>
                     </button>
                   )
                 })}
@@ -337,7 +361,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
 
             {/* Vigilante */}
             <div>
-              <label className={labelClass}>Vigilante <span className="text-red-400">*</span></label>
+              <label className={labelClass}><LabelIcon icon={ShieldCheck} />Vigilante <span className="text-red-400">*</span></label>
               <select
                 value={vigilanteId}
                 onChange={e => setVigilanteId(e.target.value)}
@@ -356,6 +380,18 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
                 </p>
               )}
             </div>
+          </div>
+
+          {/* Comentarios (opcional) */}
+          <div>
+            <label className={labelClass}><LabelIcon icon={MessageSquare} />Comentarios <span className="text-gray-300 font-normal normal-case">(opcional)</span></label>
+            <textarea
+              name="notas_internas"
+              placeholder="Agrega alguna observación adicional…"
+              rows={2}
+              maxLength={200}
+              className="w-full px-3 py-3 text-sm rounded-xl border border-gray-200 focus:outline-none focus:border-gray-400 bg-white text-gray-900 placeholder:text-gray-300 resize-none transition-colors"
+            />
           </div>
 
           {/* Error general */}
@@ -379,4 +415,4 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
       </DialogContent>
     </Dialog>
   )
-}
+}
