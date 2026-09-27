@@ -7,7 +7,7 @@ import { guardarApartamento } from './actions'
 import { Sidebar } from '@/components/sidebar'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Users, Trash2, PlusCircle, UserCheck, Eye, Lock } from 'lucide-react'
+import { Users, Trash2, PlusCircle, UserCheck, Eye, Lock, Search, Home, ChevronRight, Building2 } from 'lucide-react'
 
 const TORRES = ['5', '6', '7', '8']
 const PISOS = ['1', '2', '3', '4', '5', '6']
@@ -25,6 +25,7 @@ export default function ResidentesPage() {
     const [perfilCargado, setPerfilCargado] = useState(false)
     const [modalAbierto, setModalAbierto] = useState(false)
     const [torreActiva, setTorreActiva] = useState('5')
+    const [busqueda, setBusqueda] = useState('')
     const [torreSelec, setTorreSelec] = useState('')
     const [aptoSelec, setAptoSelec] = useState('')
     const [titular, setTitular] = useState({ nombre: '', telefono: '', tipo: 'propietario' })
@@ -86,37 +87,99 @@ export default function ResidentesPage() {
 
     const aptoData = (t: string, n: string) => apartamentosBD.find(a => a.torre === t && a.numero === n)
 
+    // Coincide con la búsqueda (por nombre del titular o número de apto).
+    // Los apartamentos que no coinciden se atenúan en vez de ocultarse,
+    // para no romper la disposición física de la grilla.
+    const coincideBusqueda = (numero: string, apto: any) => {
+        if (!busqueda.trim()) return true
+        const q = busqueda.trim().toLowerCase()
+        return numero.includes(q) || (apto?.titular_nombre || '').toLowerCase().includes(q)
+    }
+
+    // Estadísticas globales (todas las torres)
+    const totalAptos = TORRES.length * PISOS.length * APTOS_POR_PISO.length
+    const totalOcupados = apartamentosBD.filter(a => a.titular_nombre).length
+    const totalArrendatarios = apartamentosBD.filter(a => a.titular_tipo === 'arrendatario' && a.titular_nombre).length
+    const totalVacios = totalAptos - totalOcupados
+    const ocupadosPorTorre = (t: string) => apartamentosBD.filter(a => a.torre === t && a.titular_nombre).length
+
     return (
-        <div className="min-h-dvh bg-[#f5f5f5]">
+        <div className="min-h-dvh bg-[#f0f2f5]">
             <Sidebar />
-            <div className="flex flex-col min-h-dvh lg:ml-60">
+            <div className="flex flex-col min-h-dvh lg:ml-64">
                 <TopBar titulo="Propietarios" />
                 <main className="p-3 sm:p-5 lg:p-8 space-y-4 sm:space-y-6 pb-24 lg:pb-8 fade-in">
 
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
-                            <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">Propietarios</h1>
-                            <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
+                            <h1 className="text-lg sm:text-xl lg:text-2xl font-black text-gray-900">Propietarios</h1>
+                            <p className="text-xs sm:text-sm text-gray-400 mt-0.5">
                                 {isAdmin ? 'Gestiona apartamentos y sus propietarios' : 'Consulta la información de los apartamentos'}
                             </p>
                         </div>
                         {perfilCargado && !isAdmin && (
-                            <span className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-gray-100 text-xs font-medium text-gray-500 w-fit">
+                            <span className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-gray-100 text-xs font-bold text-gray-500 uppercase tracking-wide w-fit">
                                 <Eye size={11} /> Solo lectura
                             </span>
                         )}
                     </div>
 
-                    <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-100 overflow-hidden">
-                        {/* Tabs torres — scroll horizontal en móvil */}
-                        <div className="flex border-b border-gray-100 overflow-x-auto scrollbar-none">
-                            {TORRES.map(t => (
-                                <button key={t} onClick={() => setTorreActiva(t)}
-                                    className={`px-4 sm:px-6 py-3 sm:py-3.5 text-sm font-semibold whitespace-nowrap transition-colors border-b-2 flex-shrink-0
-                    ${torreActiva === t ? 'text-gray-900 border-gray-900 bg-gray-50' : 'text-gray-400 border-transparent hover:text-gray-600'}`}>
-                                    Torre {t}
-                                </button>
-                            ))}
+                    {/* Stats globales */}
+                    <div className="grid grid-cols-3 gap-2 sm:gap-3 sm:max-w-lg">
+                        <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-100 px-3 py-2.5 sm:py-3">
+                            <div className="flex items-center gap-1.5 mb-1">
+                                <div className="w-5 h-5 rounded-md bg-blue-50 flex items-center justify-center shrink-0">
+                                    <Building2 size={10} className="text-blue-500" />
+                                </div>
+                                <p className="text-[8px] sm:text-[9px] font-bold text-gray-400 uppercase tracking-wide leading-none truncate">Ocupados</p>
+                            </div>
+                            <p className="text-sm sm:text-base font-black text-gray-900 leading-none">{totalOcupados}<span className="text-gray-300 font-bold text-xs">/{totalAptos}</span></p>
+                        </div>
+                        <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-100 px-3 py-2.5 sm:py-3">
+                            <div className="flex items-center gap-1.5 mb-1">
+                                <div className="w-5 h-5 rounded-md bg-violet-50 flex items-center justify-center shrink-0">
+                                    <UserCheck size={10} className="text-violet-500" />
+                                </div>
+                                <p className="text-[8px] sm:text-[9px] font-bold text-gray-400 uppercase tracking-wide leading-none truncate">Arrendatarios</p>
+                            </div>
+                            <p className="text-sm sm:text-base font-black text-gray-900 leading-none">{totalArrendatarios}</p>
+                        </div>
+                        <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-100 px-3 py-2.5 sm:py-3">
+                            <div className="flex items-center gap-1.5 mb-1">
+                                <div className="w-5 h-5 rounded-md bg-gray-100 flex items-center justify-center shrink-0">
+                                    <Home size={10} className="text-gray-400" />
+                                </div>
+                                <p className="text-[8px] sm:text-[9px] font-bold text-gray-400 uppercase tracking-wide leading-none truncate">Vacíos</p>
+                            </div>
+                            <p className="text-sm sm:text-base font-black text-gray-900 leading-none">{totalVacios}</p>
+                        </div>
+                    </div>
+
+                    <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                        {/* Tabs de torre (segmentadas) + búsqueda */}
+                        <div className="p-3 sm:p-4 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3">
+                            <div className="flex items-center gap-1 bg-gray-50 rounded-xl p-1 overflow-x-auto scrollbar-none shrink-0">
+                                {TORRES.map(t => (
+                                    <button key={t} onClick={() => setTorreActiva(t)}
+                                        className={`px-3.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition-colors shrink-0
+                                            ${torreActiva === t ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-400 hover:text-gray-600'}`}>
+                                        Torre {t}
+                                        <span className={`ml-1.5 text-[10px] font-semibold ${torreActiva === t ? 'text-gray-400' : 'text-gray-300'}`}>
+                                            {ocupadosPorTorre(t)}/{PISOS.length * APTOS_POR_PISO.length}
+                                        </span>
+                                    </button>
+                                ))}
+                            </div>
+                            <div className="relative flex-1 sm:max-w-xs sm:ml-auto">
+                                <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-300 pointer-events-none" />
+                                <input
+                                    value={busqueda}
+                                    onChange={e => setBusqueda(e.target.value)}
+                                    placeholder="Buscar por nombre o apto…"
+                                    className="w-full pl-8 pr-2.5 py-2 text-xs rounded-lg border border-gray-200 bg-white
+                                        focus:outline-none focus:border-gray-400 placeholder:text-gray-300 text-gray-900 transition-colors"
+                                />
+                            </div>
                         </div>
 
                         {/* ── VISTA MÓVIL: lista por piso ── */}
@@ -131,66 +194,71 @@ export default function ResidentesPage() {
                                             const numero = `${piso}${suf}`
                                             const apto = aptoData(torreActiva, numero)
                                             const ocupado = !!apto?.titular_nombre
+                                            const arrendatario = apto?.titular_tipo === 'arrendatario'
                                             const clickeable = isAdmin || ocupado
+                                            const coincide = coincideBusqueda(numero, apto)
                                             return (
                                                 <button key={numero}
                                                     onClick={() => clickeable && abrirApto(torreActiva, numero)}
                                                     disabled={!clickeable}
-                                                    className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors
+                                                    className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-all
                                                         ${clickeable ? 'active:bg-gray-50' : 'opacity-40 cursor-default'}
+                                                        ${!coincide ? 'opacity-25' : ''}
                                                     `}>
-                                                    <div className={`w-12 h-12 rounded-xl flex flex-col items-center justify-center shrink-0 border-2
-                                                        ${ocupado ? 'border-blue-200 bg-blue-50' : 'border-gray-100 bg-white'}`}>
-                                                        <span className="text-[10px] font-bold text-gray-400 leading-none">T{torreActiva}</span>
-                                                        <span className="text-sm font-black text-gray-800 leading-tight">{numero}</span>
+                                                    <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 text-xs font-black
+                                                        ${ocupado
+                                                            ? arrendatario ? 'bg-violet-500 text-white' : 'bg-blue-500 text-white'
+                                                            : 'bg-gray-100 text-gray-300'}`}>
+                                                        {ocupado ? (apto.titular_nombre?.charAt(0)?.toUpperCase() || '?') : <Home size={16} />}
                                                     </div>
                                                     <div className="flex-1 min-w-0">
+                                                        <div className="flex items-center gap-1.5 mb-0.5">
+                                                            <span className="text-[10px] font-bold text-gray-300 shrink-0">T{torreActiva} · {numero}</span>
+                                                            {arrendatario && (
+                                                                <span className="text-[9px] px-1.5 py-0.5 rounded-md bg-violet-50 text-violet-600 font-bold uppercase tracking-wide shrink-0">
+                                                                    Arrendatario
+                                                                </span>
+                                                            )}
+                                                        </div>
                                                         {ocupado ? (
                                                             <>
-                                                                <p className="text-sm font-semibold text-gray-900 leading-tight">{apto.titular_nombre}</p>
+                                                                <p className="text-sm font-bold text-gray-900 leading-tight truncate">{apto.titular_nombre}</p>
                                                                 <div className="flex items-center gap-2 mt-0.5">
                                                                     {apto.titular_telefono && (
-                                                                        <span className="text-xs text-gray-500">{apto.titular_telefono}</span>
+                                                                        <span className="text-xs text-gray-400">{apto.titular_telefono}</span>
                                                                     )}
-                                                                    {apto.titular_tipo && (
-                                                                        <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-medium capitalize
-                                                                            ${apto.titular_tipo === 'arrendatario' ? 'bg-purple-50 text-purple-600' : 'bg-gray-100 text-gray-500'}`}>
-                                                                            {apto.titular_tipo}
+                                                                    {apto.miembros?.length > 0 && (
+                                                                        <span className="text-[11px] text-gray-300">
+                                                                            +{apto.miembros.length} familiar{apto.miembros.length > 1 ? 'es' : ''}
                                                                         </span>
                                                                     )}
                                                                 </div>
-                                                                {apto.miembros?.length > 0 && (
-                                                                    <p className="text-[11px] text-gray-400 mt-0.5">
-                                                                        +{apto.miembros.length} familiar{apto.miembros.length > 1 ? 'es' : ''}
-                                                                    </p>
-                                                                )}
                                                             </>
                                                         ) : (
                                                             <p className="text-sm text-gray-300">{isAdmin ? 'Vacío — toca para registrar' : 'Sin propietario registrado'}</p>
                                                         )}
                                                     </div>
-                                                    {clickeable && (
-                                                        <svg className="w-4 h-4 text-gray-300 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                                                        </svg>
-                                                    )}
+                                                    {clickeable && <ChevronRight size={16} className="text-gray-300 shrink-0" />}
                                                 </button>
                                             )
                                         })}
                                     </div>
                                 </div>
                             ))}
-                            <div className="flex items-center gap-3 px-4 py-3 border-t border-gray-100">
+                            <div className="flex items-center flex-wrap gap-3 px-4 py-3 border-t border-gray-100">
                                 <span className="flex items-center gap-1.5 text-xs text-gray-400">
-                                    <span className="w-3 h-3 rounded border-2 border-blue-200 bg-blue-50 inline-block" /> Ocupado
+                                    <span className="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block" /> Propietario
                                 </span>
                                 <span className="flex items-center gap-1.5 text-xs text-gray-400">
-                                    <span className="w-3 h-3 rounded border-2 border-gray-100 bg-white inline-block" /> Vacío
+                                    <span className="w-2.5 h-2.5 rounded-full bg-violet-500 inline-block" /> Arrendatario
+                                </span>
+                                <span className="flex items-center gap-1.5 text-xs text-gray-400">
+                                    <span className="w-2.5 h-2.5 rounded-full bg-gray-200 inline-block" /> Vacío
                                 </span>
                             </div>
                         </div>
 
-                        {/* ── VISTA DESKTOP: grilla original ── */}
+                        {/* ── VISTA DESKTOP: grilla ── */}
                         <div className="hidden sm:block p-4 lg:p-6">
                             <div className="space-y-3">
                                 {PISOS.map(piso => (
@@ -203,23 +271,37 @@ export default function ResidentesPage() {
                                                 const numero = `${piso}${suf}`
                                                 const apto = aptoData(torreActiva, numero)
                                                 const ocupado = !!apto?.titular_nombre
+                                                const arrendatario = apto?.titular_tipo === 'arrendatario'
                                                 const clickeable = isAdmin || ocupado
+                                                const coincide = coincideBusqueda(numero, apto)
                                                 return (
                                                     <button key={numero} onClick={() => clickeable && abrirApto(torreActiva, numero)}
                                                         disabled={!clickeable}
                                                         className={`
-                                                            relative rounded-xl border-2 p-3 text-left transition-all
-                                                            ${clickeable ? 'hover:scale-[1.02] active:scale-[0.98]' : 'cursor-default opacity-50'}
-                                                            ${ocupado ? 'border-blue-200 bg-blue-50' : isAdmin ? 'border-gray-100 bg-white hover:border-gray-200' : 'border-gray-100 bg-white'}
+                                                            relative rounded-2xl border p-3 text-left transition-all
+                                                            ${clickeable ? 'hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98]' : 'cursor-default opacity-50'}
+                                                            ${!coincide ? 'opacity-20' : ''}
+                                                            ${ocupado ? 'bg-white border-gray-200' : 'bg-gray-50/60 border-gray-100'}
                                                         `}>
-                                                        <p className="text-xs font-bold text-gray-400 mb-1 truncate">
-                                                            {torreActiva}{numero}
-                                                        </p>
+                                                        <div className="flex items-center gap-2 mb-2">
+                                                            <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-[10px] font-black
+                                                                ${ocupado
+                                                                    ? arrendatario ? 'bg-violet-500 text-white' : 'bg-blue-500 text-white'
+                                                                    : 'bg-gray-100 text-gray-300'}`}>
+                                                                {ocupado ? (apto.titular_nombre?.charAt(0)?.toUpperCase() || '?') : <Home size={13} />}
+                                                            </div>
+                                                            <p className="text-[11px] font-bold text-gray-400 truncate">{torreActiva}{numero}</p>
+                                                        </div>
                                                         {ocupado
                                                             ? <>
-                                                                <p className="text-xs font-semibold text-gray-700 leading-tight truncate">{apto.titular_nombre}</p>
+                                                                <p className="text-xs font-bold text-gray-800 leading-tight truncate">{apto.titular_nombre}</p>
                                                                 {apto.titular_telefono && (
-                                                                    <p className="text-xs text-gray-400 leading-tight truncate mt-0.5">{apto.titular_telefono}</p>
+                                                                    <p className="text-[11px] text-gray-400 leading-tight truncate mt-0.5">{apto.titular_telefono}</p>
+                                                                )}
+                                                                {arrendatario && (
+                                                                    <span className="inline-block mt-1.5 text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-violet-50 text-violet-600 uppercase tracking-wide">
+                                                                        Arrendatario
+                                                                    </span>
                                                                 )}
                                                             </>
                                                             : <p className="text-xs text-gray-300">{isAdmin ? 'Vacío' : '—'}</p>
@@ -233,10 +315,13 @@ export default function ResidentesPage() {
                             </div>
                             <div className="flex items-center flex-wrap gap-3 mt-4 pt-3 border-t border-gray-100">
                                 <span className="flex items-center gap-1.5 text-xs text-gray-400">
-                                    <span className="w-3 h-3 rounded border-2 border-blue-200 bg-blue-50 inline-block" /> Ocupado
+                                    <span className="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block" /> Propietario
                                 </span>
                                 <span className="flex items-center gap-1.5 text-xs text-gray-400">
-                                    <span className="w-3 h-3 rounded border-2 border-gray-100 bg-white inline-block" /> Vacío
+                                    <span className="w-2.5 h-2.5 rounded-full bg-violet-500 inline-block" /> Arrendatario
+                                </span>
+                                <span className="flex items-center gap-1.5 text-xs text-gray-400">
+                                    <span className="w-2.5 h-2.5 rounded-full bg-gray-200 inline-block" /> Vacío
                                 </span>
                                 {perfilCargado && !isAdmin && (
                                     <span className="flex items-center gap-1.5 text-xs text-gray-400 ml-auto">
@@ -254,10 +339,18 @@ export default function ResidentesPage() {
             <Dialog open={modalAbierto} onOpenChange={setModalAbierto}>
                 <DialogContent className="sm:max-w-lg rounded-2xl border-gray-100 p-0 overflow-hidden max-h-[92dvh] overflow-y-auto w-[calc(100vw-2rem)] sm:w-full">
                     <DialogHeader className="px-5 pt-5 pb-4 border-b border-gray-100">
-                        <DialogTitle className="text-base font-semibold">
-                            Torre {torreSelec} · Apto {aptoSelec}
-                        </DialogTitle>
-                        {!isAdmin && <p className="text-xs text-gray-400 flex items-center gap-1 mt-1"><Eye size={11} /> Solo lectura</p>}
+                        <div className="flex items-center gap-3">
+                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-sm font-black
+                                ${titular.nombre
+                                    ? titular.tipo === 'arrendatario' ? 'bg-violet-500 text-white' : 'bg-blue-500 text-white'
+                                    : 'bg-gray-100 text-gray-300'}`}>
+                                {titular.nombre ? titular.nombre.charAt(0).toUpperCase() : <Home size={16} />}
+                            </div>
+                            <DialogTitle className="text-base font-semibold">
+                                Torre {torreSelec} · Apto {aptoSelec}
+                            </DialogTitle>
+                        </div>
+                        {!isAdmin && <p className="text-xs text-gray-400 flex items-center gap-1 mt-2"><Eye size={11} /> Solo lectura</p>}
                     </DialogHeader>
 
                     <div className="px-5 py-5 space-y-5">
