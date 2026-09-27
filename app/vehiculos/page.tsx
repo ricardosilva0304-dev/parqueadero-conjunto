@@ -45,10 +45,12 @@ function TipoIcon({ tipo, size = 16, className = '' }: { tipo: string; size?: nu
     return <Bike size={size} className={className} strokeWidth={2} />
 }
 
-const TIPO_CFG: Record<string, { chip: string; accent: string; label: string }> = {
-    carro: { chip: 'bg-slate-900 text-white', accent: 'bg-slate-900', label: 'Carro' },
-    moto: { chip: 'bg-amber-500 text-white', accent: 'bg-amber-500', label: 'Moto' },
-    bicicleta: { chip: 'bg-emerald-600 text-white', accent: 'bg-emerald-600', label: 'Bicicleta' },
+// Paleta de colores por tipo de vehículo — la misma que ya usamos en
+// Accesos (azul = carro, violeta = moto); acá se suma ámbar para bici.
+const TIPO_CFG: Record<string, { chip: string; accent: string; label: string; soft: string; text: string }> = {
+    carro: { chip: 'bg-blue-500 text-white', accent: 'bg-blue-500', label: 'Carro', soft: 'bg-blue-50', text: 'text-blue-600' },
+    moto: { chip: 'bg-violet-500 text-white', accent: 'bg-violet-500', label: 'Moto', soft: 'bg-violet-50', text: 'text-violet-600' },
+    bicicleta: { chip: 'bg-amber-500 text-white', accent: 'bg-amber-500', label: 'Bicicleta', soft: 'bg-amber-50', text: 'text-amber-600' },
 }
 
 // ── Imagen QR (canvas), se ve de una vez, sin botón ────────────
@@ -77,7 +79,7 @@ function VehiculoCard({ v, titular, isAdmin, onEdit, onDelete }: {
     }
 
     return (
-        <div className="group relative bg-white rounded-2xl border border-gray-200/80 hover:border-gray-300 hover:shadow-md transition-all duration-200 overflow-hidden">
+        <div className="group relative bg-white rounded-2xl border border-gray-100 hover:border-gray-300 hover:shadow-md transition-all duration-200 overflow-hidden">
             <div className={`h-[3px] w-full ${cfg.accent}`} />
             <div className="p-4 flex gap-3">
                 <div className="flex-1 min-w-0">
@@ -91,7 +93,7 @@ function VehiculoCard({ v, titular, isAdmin, onEdit, onDelete }: {
                         </div>
                     </div>
 
-                    <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold bg-gray-900 text-white mb-2">
+                    <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold bg-gray-100 text-gray-600 mb-2">
                         T{v.torre}·{v.numero}
                     </span>
 
@@ -104,7 +106,7 @@ function VehiculoCard({ v, titular, isAdmin, onEdit, onDelete }: {
                     {v.descripcion && <p className="text-xs text-gray-400 ml-[21px] truncate mb-1">{v.descripcion}</p>}
 
                     <span className={`inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold capitalize mt-1.5
-                        ${v.relacion === 'propietario' ? 'bg-gray-100 text-gray-500' : 'bg-violet-50 text-violet-600'}`}>
+                        ${v.relacion === 'propietario' ? 'bg-blue-50 text-blue-600' : 'bg-violet-50 text-violet-600'}`}>
                         {v.relacion}
                     </span>
                 </div>
@@ -278,9 +280,9 @@ export default function VehiculosPage() {
     }
 
     return (
-        <div className="min-h-dvh bg-slate-50">
+        <div className="min-h-dvh bg-[#f0f2f5]">
             <Sidebar />
-            <div className="flex flex-col min-h-dvh lg:ml-60">
+            <div className="flex flex-col min-h-dvh lg:ml-64">
                 <TopBar titulo="Vehículos" />
 
                 <main className="p-3 sm:p-5 lg:p-8 pb-24 lg:pb-8 space-y-4 sm:space-y-5 fade-in">
@@ -302,22 +304,25 @@ export default function VehiculosPage() {
                     {/* ── STATS ──────────────────────────────────────────── */}
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
                         {[
-                            { label: 'Total', value: resumen.total, icon: <SlidersHorizontal size={13} /> },
-                            { label: 'Carros', value: resumen.carros, icon: <Car size={13} /> },
-                            { label: 'Motos', value: resumen.motos, icon: <Bike size={13} /> },
-                            { label: 'Bicicletas', value: resumen.bicis, icon: <Bike size={13} /> },
-                        ].map(({ label, value, icon }) => (
-                            <div key={label} className="bg-white rounded-2xl border border-gray-200/80 p-3 sm:p-4 min-w-0">
-                                <p className="flex items-center gap-1.5 text-[10px] sm:text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1.5">
-                                    <span className="text-gray-300">{icon}</span>{label}
-                                </p>
-                                <p className="text-2xl sm:text-3xl font-black text-gray-900 leading-none">{value}</p>
+                            { label: 'Total', value: resumen.total, icon: <SlidersHorizontal size={11} />, iconBg: 'bg-gray-100', iconText: 'text-gray-400' },
+                            { label: 'Carros', value: resumen.carros, icon: <Car size={11} />, iconBg: 'bg-blue-50', iconText: 'text-blue-500' },
+                            { label: 'Motos', value: resumen.motos, icon: <Bike size={11} />, iconBg: 'bg-violet-50', iconText: 'text-violet-500' },
+                            { label: 'Bicicletas', value: resumen.bicis, icon: <Bike size={11} strokeWidth={2.4} />, iconBg: 'bg-amber-50', iconText: 'text-amber-500' },
+                        ].map(({ label, value, icon, iconBg, iconText }) => (
+                            <div key={label} className="bg-white rounded-xl sm:rounded-2xl border border-gray-100 px-3 py-2.5 sm:py-3 min-w-0">
+                                <div className="flex items-center gap-1.5 mb-1.5">
+                                    <div className={`w-6 h-6 rounded-md ${iconBg} flex items-center justify-center shrink-0`}>
+                                        <span className={iconText}>{icon}</span>
+                                    </div>
+                                    <p className="text-[9px] sm:text-[10px] font-bold text-gray-400 uppercase tracking-wide leading-none truncate">{label}</p>
+                                </div>
+                                <p className="text-xl sm:text-2xl font-black text-gray-900 leading-none">{value}</p>
                             </div>
                         ))}
                     </div>
 
                     {/* ── BÚSQUEDA UNIFICADA ──────────────────────────────── */}
-                    <div className="bg-white rounded-2xl border border-gray-200/80 p-3 sm:p-4 space-y-3">
+                    <div className="bg-white rounded-2xl border border-gray-100 p-3 sm:p-4 space-y-3">
                         <div className="flex flex-col sm:flex-row gap-2.5">
                             <div className="relative flex-1">
                                 <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
@@ -325,7 +330,7 @@ export default function VehiculosPage() {
                                     value={busqueda}
                                     onChange={e => setBusqueda(e.target.value)}
                                     placeholder="Buscar por apto (5-101), placa o propietario…"
-                                    className="w-full pl-10 pr-9 py-3 text-sm rounded-xl border border-gray-200 focus:outline-none focus:border-gray-400 bg-gray-50 focus:bg-white text-gray-900 placeholder:text-gray-400 transition-colors"
+                                    className="w-full pl-10 pr-9 py-3 text-sm rounded-xl border border-gray-200 focus:outline-none focus:border-gray-400 bg-white text-gray-900 placeholder:text-gray-300 transition-colors"
                                 />
                                 {busqueda && (
                                     <button onClick={() => setBusqueda('')} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700">
@@ -344,7 +349,7 @@ export default function VehiculosPage() {
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2">
-                            <div className="flex items-center gap-1 bg-gray-50 border border-gray-200 rounded-xl p-1">
+                            <div className="flex items-center gap-1 bg-gray-50 rounded-xl p-1">
                                 {([
                                     ['todos', 'Todos', null],
                                     ['carro', 'Carros', <Car key="c" size={13} />],
@@ -353,7 +358,7 @@ export default function VehiculosPage() {
                                 ] as const).map(([val, label, icon]) => (
                                     <button key={val} onClick={() => setFiltroTipo(val)}
                                         className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all
-                                            ${filtroTipo === val ? 'bg-gray-900 text-white shadow-sm' : 'text-gray-500 hover:text-gray-800'}`}>
+                                            ${filtroTipo === val ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-400 hover:text-gray-700'}`}>
                                         {icon}{label}
                                     </button>
                                 ))}
@@ -372,11 +377,11 @@ export default function VehiculosPage() {
                         </div>
 
                         {masFiltros && (
-                            <div className="flex items-center gap-1 bg-gray-50 border border-gray-200 rounded-xl p-1 w-fit">
+                            <div className="flex items-center gap-1 bg-gray-50 rounded-xl p-1 w-fit">
                                 {([['todos', 'Todas'], ['propietario', 'Propietario'], ['arrendatario', 'Arrendatario']] as const).map(([val, label]) => (
                                     <button key={val} onClick={() => setFiltroRelacion(val)}
                                         className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all
-                                            ${filtroRelacion === val ? 'bg-gray-900 text-white' : 'text-gray-500 hover:text-gray-800'}`}>
+                                            ${filtroRelacion === val ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-400 hover:text-gray-700'}`}>
                                         {label}
                                     </button>
                                 ))}
@@ -415,7 +420,7 @@ export default function VehiculosPage() {
 
                     {/* Estado vacío */}
                     {!cargando && vehiculosFiltrados.length === 0 && (
-                        <div className="bg-white rounded-2xl border border-gray-200/80 py-16 flex flex-col items-center text-center px-4">
+                        <div className="bg-white rounded-2xl border border-gray-100 py-16 flex flex-col items-center text-center px-4">
                             <div className="w-16 h-16 rounded-2xl bg-gray-50 flex items-center justify-center mb-4">
                                 <Car size={32} strokeWidth={1.2} className="text-gray-300" />
                             </div>
@@ -450,13 +455,13 @@ export default function VehiculosPage() {
                             <label className={labelClass}>Tipo de vehículo <span className="text-red-400">*</span></label>
                             <div className="grid grid-cols-3 gap-2">
                                 {[
-                                    { value: 'carro', label: 'Carro', icon: <Car size={20} /> },
-                                    { value: 'moto', label: 'Moto', icon: <Bike size={20} /> },
-                                    { value: 'bicicleta', label: 'Bici', icon: <Bike size={18} strokeWidth={2.4} /> },
-                                ].map(({ value, label, icon }) => (
+                                    { value: 'carro', label: 'Carro', icon: <Car size={20} />, active: 'border-blue-500 bg-blue-500 text-white' },
+                                    { value: 'moto', label: 'Moto', icon: <Bike size={20} />, active: 'border-violet-500 bg-violet-500 text-white' },
+                                    { value: 'bicicleta', label: 'Bici', icon: <Bike size={18} strokeWidth={2.4} />, active: 'border-amber-500 bg-amber-500 text-white' },
+                                ].map(({ value, label, icon, active }) => (
                                     <button key={value} type="button" onClick={() => setForm(f => ({ ...f, tipo_vehiculo: value }))}
                                         className={`flex flex-col items-center gap-1.5 py-3 px-2 rounded-xl border-2 text-xs font-bold transition-all
-                                            ${form.tipo_vehiculo === value ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-200 text-gray-400 hover:border-gray-300'}`}>
+                                            ${form.tipo_vehiculo === value ? active : 'border-gray-200 text-gray-400 hover:border-gray-300'}`}>
                                         {icon}{label}
                                     </button>
                                 ))}
@@ -485,10 +490,13 @@ export default function VehiculosPage() {
                         <div>
                             <label className={labelClass}>Relación con el apto <span className="text-red-400">*</span></label>
                             <div className="grid grid-cols-2 gap-2">
-                                {[{ value: 'propietario', label: 'Propietario' }, { value: 'arrendatario', label: 'Arrendatario' }].map(({ value, label }) => (
+                                {[
+                                    { value: 'propietario', label: 'Propietario', active: 'border-blue-500 bg-blue-500 text-white' },
+                                    { value: 'arrendatario', label: 'Arrendatario', active: 'border-violet-500 bg-violet-500 text-white' },
+                                ].map(({ value, label, active }) => (
                                     <button key={value} type="button" onClick={() => setForm(f => ({ ...f, relacion: value }))}
                                         className={`py-2.5 rounded-xl border-2 text-sm font-bold transition-all
-                                            ${form.relacion === value ? 'border-gray-800 bg-gray-900 text-white' : 'border-gray-200 text-gray-500 hover:border-gray-300'}`}>
+                                            ${form.relacion === value ? active : 'border-gray-200 text-gray-500 hover:border-gray-300'}`}>
                                         {label}
                                     </button>
                                 ))}
