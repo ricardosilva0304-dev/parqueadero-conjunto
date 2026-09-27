@@ -6,14 +6,41 @@ import { TopBar } from '@/components/top-bar'
 import { createClient } from '@/lib/supabase/client'
 import { getHistorialAccesosQR } from '@/app/acceso-qr/actions'
 import { VehiculoIcon } from '@/components/vehiculo-icon'
-import { fmtCol } from '@/lib/utils'
+import { fmtCol, hoyCol, fmtFechaTextoCol, fmtFechaCol } from '@/lib/utils'
 import {
   LogIn, LogOut, Building2, Camera, Keyboard,
-  Search, RefreshCw, Inbox
+  Search, RefreshCw, Inbox, CalendarDays, ChevronDown, ChevronUp, X
 } from 'lucide-react'
 
 function fmt(iso: string) {
   return fmtCol(iso, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+}
+
+/** Retorna YYYY-MM-DD de un ISO string en hora Colombia — para agrupar por día */
+function fechaColDeISO(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Bogota' })
+}
+
+/** Resta `n` días a una fecha YYYY-MM-DD (en hora Colombia) */
+function restarDias(fechaYMD: string, n: number): string {
+  const d = new Date(fechaYMD + 'T12:00:00-05:00')
+  d.setDate(d.getDate() - n)
+  return d.toLocaleDateString('en-CA', { timeZone: 'America/Bogota' })
+}
+
+type RangoRapido = 'hoy' | 'ayer' | '7dias' | '30dias' | 'todo' | 'personalizado'
+
+/** Traduce el filtro rápido de rango a fechas desde/hasta (YYYY-MM-DD) */
+function rangoAFechas(rango: RangoRapido, desdeCustom: string, hastaCustom: string): { desde?: string; hasta?: string } {
+  const hoy = hoyCol()
+  switch (rango) {
+    case 'hoy': return { desde: hoy, hasta: hoy }
+    case 'ayer': { const ayer = restarDias(hoy, 1); return { desde: ayer, hasta: ayer } }
+    case '7dias': return { desde: restarDias(hoy, 6), hasta: hoy }
+    case '30dias': return { desde: restarDias(hoy, 29), hasta: hoy }
+    case 'personalizado': return { desde: desdeCustom || undefined, hasta: hastaCustom || undefined }
+    default: return {}
+  }
 }
 
 type Acceso = {
@@ -29,6 +56,99 @@ type Acceso = {
   titular_o_arrendatario: string | null
 }
 
+// ── Bloque de un día — mismo lenguaje visual que Historial ─────
+function BloqueDiaQR({ fecha, accesos, esHoy, abiertoPorDefecto }: {
+  fecha: string; accesos: Acceso[]; esHoy: boolean; abiertoPorDefecto: boolean
+}) {
+  const [expandido, setExpandido] = useState(abiertoPorDefecto)
+  const entradas = accesos.filter(a => a.tipo_acceso === 'entrada').length
+  const salidas = accesos.filter(a => a.tipo_acceso === 'salida').length
+  const tituloFecha = fmtFechaTextoCol(fecha, { weekday: 'long', day: 'numeric', month: 'long' })
+  const fechaCorta = fmtFechaCol(fecha + 'T12:00:00', { day: '2-digit', month: '2-digit', year: 'numeric' })
+
+  return (
+    <div className={`rounded-2xl border overflow-hidden transition-all ${esHoy ? 'border-gray-900/20 shadow-sm' : 'border-gray-100'}`}>
+      {/* Cabecera del día — siempre visible */}
+      <button
+        onClick={() => setExpandido(e => !e)}
+        className={`w-full flex items-center gap-3 px-4 py-3.5 text-left transition-colors
+          ${esHoy ? 'bg-gray-900' : 'bg-white hover:bg-gray-50'}`}
+      >
+        <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0
+          ${esHoy ? 'bg-white/15' : 'bg-gray-100'}`}>
+          <CalendarDays size={15} className={esHoy ? 'text-white' : 'text-gray-500'} />
+        </div>
+
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className={`text-sm font-bold capitalize ${esHoy ? 'text-white' : 'text-gray-900'}`}>
+              {tituloFecha}
+            </span>
+            {esHoy && (
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-white/20 text-white text-[10px] font-bold uppercase tracking-wider">
+                Hoy
+              </span>
+            )}
+          </div>
+          <p className={`text-[11px] mt-0.5 ${esHoy ? 'text-white/50' : 'text-gray-400'}`}>
+            {fechaCorta} · {accesos.length} acceso{accesos.length !== 1 ? 's' : ''}
+          </p>
+        </div>
+
+        {accesos.length > 0 && (
+          <div className={`hidden sm:flex items-center gap-3 shrink-0 text-[11px] font-semibold ${esHoy ? 'text-white/70' : 'text-gray-400'}`}>
+            <span className="flex items-center gap-1">
+              <LogIn size={11} className={esHoy ? 'text-emerald-300' : 'text-emerald-500'} />{entradas}
+            </span>
+            <span className="flex items-center gap-1">
+              <LogOut size={11} />{salidas}
+            </span>
+          </div>
+        )}
+
+        <div className={`shrink-0 ${esHoy ? 'text-white/50' : 'text-gray-300'}`}>
+          {expandido ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+        </div>
+      </button>
+
+      {/* Contenido expandible */}
+      {expandido && (
+        <div className="bg-gray-50/50 border-t border-gray-100 divide-y divide-gray-100">
+          {accesos.map(a => (
+            <div key={a.id} className="flex items-center gap-3 px-4 py-3.5 bg-white">
+              <VehiculoIcon tipo={a.tipo_vehiculo} size="md" />
+
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <p className="font-bold text-gray-900 text-sm truncate">
+                    Torre {a.apartamento_torre || '—'} · Apto {a.apartamento_numero || '—'}
+                  </p>
+                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold
+                    ${a.tipo_acceso === 'entrada' ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-600'}`}>
+                    {a.tipo_acceso === 'entrada' ? <LogIn size={10} /> : <LogOut size={10} />}
+                    {a.tipo_acceso === 'entrada' ? 'Entró' : 'Salió'}
+                  </span>
+                </div>
+                <p className="text-xs text-gray-400 mt-0.5 truncate">
+                  {a.placa || 'Sin placa'} · {a.titular_o_arrendatario || '—'} · {a.vigilante_nombre}
+                </p>
+              </div>
+
+              <div className="text-right shrink-0">
+                <p className="text-xs font-semibold text-gray-600">{fmt(a.fecha_acceso)}</p>
+                <span className="inline-flex items-center gap-1 text-[10px] text-gray-300 font-medium mt-0.5">
+                  {a.metodo === 'camara' ? <Camera size={10} /> : <Keyboard size={10} />}
+                  {a.metodo === 'camara' ? 'QR' : 'Manual'}
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function AccesosQRPage() {
   const [accesos, setAccesos] = useState<Acceso[]>([])
   const [cargando, setCargando] = useState(true)
@@ -37,6 +157,15 @@ export default function AccesosQRPage() {
   const [tipoAcceso, setTipoAcceso] = useState<'todos' | 'entrada' | 'salida'>('todos')
   const [placa, setPlaca] = useState('')
 
+  // Filtro de rango de fechas — por defecto los últimos 7 días, para que
+  // el día de hoy siempre aparezca organizado arriba sin cargar todo el histórico.
+  const [rango, setRango] = useState<RangoRapido>('7dias')
+  const [mostrarPersonalizado, setMostrarPersonalizado] = useState(false)
+  const [desdeCustom, setDesdeCustom] = useState('')
+  const [hastaCustom, setHastaCustom] = useState('')
+
+  const { desde, hasta } = rangoAFechas(rango, desdeCustom, hastaCustom)
+
   const cargar = useCallback(() => {
     startTransition(async () => {
       try {
@@ -44,13 +173,14 @@ export default function AccesosQRPage() {
           torre: torre.trim() || undefined,
           tipo_acceso: tipoAcceso,
           placa: placa.trim() || undefined,
+          desde, hasta,
         })
         setAccesos(data as Acceso[])
       } catch { }
       setCargando(false)
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [torre, tipoAcceso, placa])
+  }, [torre, tipoAcceso, placa, desde, hasta])
 
   useEffect(() => { cargar() }, [cargar])
 
@@ -62,96 +192,139 @@ export default function AccesosQRPage() {
     return () => { supabase.removeChannel(ch) }
   }, [cargar])
 
+  // Agrupar por día (fecha_acceso en hora Colombia), más reciente primero
+  const grupos: Record<string, Acceso[]> = {}
+  for (const a of accesos) {
+    const dia = fechaColDeISO(a.fecha_acceso)
+    if (!grupos[dia]) grupos[dia] = []
+    grupos[dia].push(a)
+  }
+  const diasOrdenados = Object.keys(grupos).sort((a, b) => b.localeCompare(a))
+  const hoy = hoyCol()
+
+  const RANGOS: { v: RangoRapido; label: string }[] = [
+    { v: 'hoy', label: 'Hoy' },
+    { v: 'ayer', label: 'Ayer' },
+    { v: '7dias', label: '7 días' },
+    { v: '30dias', label: '30 días' },
+    { v: 'todo', label: 'Todo' },
+  ]
+
   return (
     <div className="min-h-dvh bg-[#f0f2f5]">
       <Sidebar />
-      <div className="flex flex-col min-h-dvh lg:ml-60">
+      <div className="flex flex-col min-h-dvh lg:ml-64">
         <TopBar titulo="Accesos QR" />
 
         <main className="p-3 sm:p-5 lg:p-8 pb-24 lg:pb-8 space-y-4 fade-in">
           {/* Cabecera */}
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">Accesos QR</h1>
+              <h1 className="text-lg sm:text-xl lg:text-2xl font-black text-gray-900">Accesos QR</h1>
               <p className="text-xs sm:text-sm text-gray-400 mt-0.5">Entradas y salidas de propietarios</p>
             </div>
-            <button onClick={cargar} className="p-2.5 rounded-xl border border-gray-200 text-gray-400 hover:text-gray-700 hover:bg-white transition-colors">
+            <button onClick={cargar} className="p-2.5 rounded-xl border border-gray-200 text-gray-400 hover:text-gray-700 hover:bg-white transition-colors shrink-0">
               <RefreshCw size={16} className={isPending ? 'animate-spin' : ''} />
             </button>
           </div>
 
           {/* Filtros */}
-          <div className="bg-white rounded-2xl border border-gray-100 p-3 sm:p-4 flex flex-wrap gap-2 items-center">
-            <div className="relative flex-1 min-w-[140px]">
-              <Building2 size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-300" />
-              <input
-                value={torre} onChange={e => setTorre(e.target.value)}
-                placeholder="Torre (ej. 5)"
-                className="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl border border-gray-200 focus:outline-none focus:border-gray-400 text-gray-900 placeholder:text-gray-300"
-              />
+          <div className="bg-white rounded-2xl border border-gray-100 p-3 sm:p-4 space-y-3">
+            {/* Búsqueda por torre / placa */}
+            <div className="flex flex-wrap gap-2 items-center">
+              <div className="relative flex-1 min-w-[140px]">
+                <Building2 size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-300" />
+                <input
+                  value={torre} onChange={e => setTorre(e.target.value)}
+                  placeholder="Torre (ej. 5)"
+                  className="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl border border-gray-200 focus:outline-none focus:border-gray-400 text-gray-900 placeholder:text-gray-300"
+                />
+              </div>
+              <div className="relative flex-1 min-w-[140px]">
+                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-300" />
+                <input
+                  value={placa} onChange={e => setPlaca(e.target.value.toUpperCase())}
+                  placeholder="Placa"
+                  className="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl border border-gray-200 focus:outline-none focus:border-gray-400 text-gray-900 placeholder:text-gray-300 uppercase"
+                />
+              </div>
+              <div className="flex items-center gap-1 bg-gray-50 rounded-xl p-1">
+                {(['todos', 'entrada', 'salida'] as const).map(t => (
+                  <button key={t} onClick={() => setTipoAcceso(t)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold capitalize transition-all
+                      ${tipoAcceso === t ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-400 hover:text-gray-700'}`}>
+                    {t}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="relative flex-1 min-w-[140px]">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-300" />
-              <input
-                value={placa} onChange={e => setPlaca(e.target.value.toUpperCase())}
-                placeholder="Placa"
-                className="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl border border-gray-200 focus:outline-none focus:border-gray-400 text-gray-900 placeholder:text-gray-300 uppercase"
-              />
-            </div>
-            <div className="flex gap-1.5">
-              {(['todos', 'entrada', 'salida'] as const).map(t => (
-                <button key={t} onClick={() => setTipoAcceso(t)}
-                  className={`px-3 py-2.5 rounded-xl text-xs font-bold capitalize transition-colors
-                    ${tipoAcceso === t ? 'bg-gray-900 text-white' : 'bg-gray-50 text-gray-500 hover:bg-gray-100'}`}>
-                  {t}
+
+            {/* Filtro por rango de días */}
+            <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-gray-50">
+              <span className="text-[11px] font-bold text-gray-300 uppercase tracking-wide shrink-0 mr-0.5">Periodo</span>
+              <div className="flex items-center gap-1 bg-gray-50 rounded-xl p-1 flex-wrap">
+                {RANGOS.map(r => (
+                  <button key={r.v} onClick={() => { setRango(r.v); setMostrarPersonalizado(false) }}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all
+                      ${rango === r.v ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-400 hover:text-gray-700'}`}>
+                    {r.label}
+                  </button>
+                ))}
+                <button onClick={() => { setMostrarPersonalizado(v => !v); setRango('personalizado') }}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all
+                    ${rango === 'personalizado' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-400 hover:text-gray-700'}`}>
+                  <CalendarDays size={12} />Personalizado
                 </button>
-              ))}
+              </div>
             </div>
+
+            {mostrarPersonalizado && rango === 'personalizado' && (
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <div className="flex items-center gap-1.5">
+                  <label className="text-[11px] font-semibold text-gray-400">Desde</label>
+                  <input type="date" value={desdeCustom} onChange={e => setDesdeCustom(e.target.value)}
+                    max={hastaCustom || hoy}
+                    className="px-2.5 py-1.5 text-xs rounded-lg border border-gray-200 focus:outline-none focus:border-gray-400 text-gray-700" />
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <label className="text-[11px] font-semibold text-gray-400">Hasta</label>
+                  <input type="date" value={hastaCustom} onChange={e => setHastaCustom(e.target.value)}
+                    min={desdeCustom} max={hoy}
+                    className="px-2.5 py-1.5 text-xs rounded-lg border border-gray-200 focus:outline-none focus:border-gray-400 text-gray-700" />
+                </div>
+                {(desdeCustom || hastaCustom) && (
+                  <button onClick={() => { setDesdeCustom(''); setHastaCustom('') }}
+                    className="flex items-center gap-1 text-[11px] text-gray-400 hover:text-red-500 transition-colors">
+                    <X size={11} />Limpiar
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
-          {/* Lista */}
+          {/* Lista agrupada por día */}
           {cargando ? (
             <div className="flex items-center justify-center py-16">
               <div className="w-8 h-8 rounded-full border-2 border-gray-200 border-t-gray-700 animate-spin" />
             </div>
           ) : accesos.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 gap-3">
+            <div className="flex flex-col items-center justify-center py-16 gap-3 bg-white rounded-2xl border border-gray-100">
               <div className="w-16 h-16 rounded-2xl bg-gray-50 flex items-center justify-center">
                 <Inbox size={26} strokeWidth={1.5} className="text-gray-200" />
               </div>
-              <p className="text-sm font-semibold text-gray-400">Sin accesos registrados todavía</p>
-              <p className="text-xs text-gray-300">Aparecerán aquí cuando se escanee un QR de propietario en "Accesos"</p>
+              <p className="text-sm font-semibold text-gray-400">Sin accesos en este periodo</p>
+              <p className="text-xs text-gray-300 text-center px-6">Prueba con otro rango de fechas, o espera a que se escanee un QR de propietario en "Accesos"</p>
             </div>
           ) : (
-            <div className="bg-white rounded-2xl border border-gray-100 divide-y divide-gray-50 overflow-hidden">
-              {accesos.map(a => (
-                <div key={a.id} className="flex items-center gap-3 px-4 py-3.5">
-                  <VehiculoIcon tipo={a.tipo_vehiculo} size="md" />
-
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <p className="font-bold text-gray-900 text-sm truncate">
-                        Torre {a.apartamento_torre || '—'} · Apto {a.apartamento_numero || '—'}
-                      </p>
-                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold
-                        ${a.tipo_acceso === 'entrada' ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-600'}`}>
-                        {a.tipo_acceso === 'entrada' ? <LogIn size={10} /> : <LogOut size={10} />}
-                        {a.tipo_acceso === 'entrada' ? 'Entró' : 'Salió'}
-                      </span>
-                    </div>
-                    <p className="text-xs text-gray-400 mt-0.5 truncate">
-                      {a.placa || 'Sin placa'} · {a.titular_o_arrendatario || '—'} · {a.vigilante_nombre}
-                    </p>
-                  </div>
-
-                  <div className="text-right shrink-0">
-                    <p className="text-xs font-semibold text-gray-600">{fmt(a.fecha_acceso)}</p>
-                    <span className="inline-flex items-center gap-1 text-[10px] text-gray-300 font-medium mt-0.5">
-                      {a.metodo === 'camara' ? <Camera size={10} /> : <Keyboard size={10} />}
-                      {a.metodo === 'camara' ? 'QR' : 'Manual'}
-                    </span>
-                  </div>
-                </div>
+            <div className="space-y-2.5">
+              {diasOrdenados.map((dia, i) => (
+                <BloqueDiaQR
+                  key={dia}
+                  fecha={dia}
+                  accesos={grupos[dia]}
+                  esHoy={dia === hoy}
+                  abiertoPorDefecto={dia === hoy || i === 0}
+                />
               ))}
             </div>
           )}
