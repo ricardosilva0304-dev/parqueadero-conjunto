@@ -1,8 +1,7 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Car, Clock3, Bell } from 'lucide-react'
-import { createClient } from '@/lib/supabase/client'
 
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
@@ -26,30 +25,17 @@ function PuntoEnVivo() {
     )
 }
 
+// El usuario (avatar, nombre, rol) y "Cerrar sesión" viven únicamente en el
+// Sidebar — este TopBar ya no los repite, solo título/hora/notificaciones,
+// para no mostrar dos veces la misma información en pantalla.
 export function TopBar({ titulo }: { titulo: string }) {
     const [ahora, setAhora] = useState<Date | null>(null)
-    const [perfil, setPerfil] = useState<{ nombre: string; rol: string } | null>(null)
-    const cargado = useRef(false)
-    const supabase = useRef(createClient()).current
 
     useEffect(() => {
         setAhora(getNowColombia())
         const t = setInterval(() => setAhora(getNowColombia()), 1000)
         return () => clearInterval(t)
     }, [])
-
-    // Perfil del usuario — mismo dato que ya carga el Sidebar, para mostrar
-    // sus iniciales/nombre/rol también arriba, sin pedirle nada al padre.
-    useEffect(() => {
-        if (cargado.current) return
-        cargado.current = true
-        supabase.auth.getSession().then(async ({ data: { session } }) => {
-            if (!session?.user) return
-            const { data } = await supabase
-                .from('perfiles').select('nombre, rol').eq('id', session.user.id).single()
-            if (data) setPerfil(data)
-        })
-    }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
     // Usamos métodos UTC porque el Date ya fue desplazado al offset de Colombia
     const hora = ahora
@@ -67,15 +53,13 @@ export function TopBar({ titulo }: { titulo: string }) {
         ? `${DIAS[ahora.getUTCDay()]}, ${ahora.getUTCDate()} ${MESES[ahora.getUTCMonth()]}. ${ahora.getUTCFullYear()}`
         : ''
 
-    const inicial = perfil?.nombre?.charAt(0)?.toUpperCase() || '?'
-
     return (
         <>
             {/* ═══════════════ Topbar móvil — visible solo en < lg ═══════════════ */}
             <header className="lg:hidden sticky top-0 z-30 bg-[#0a0a0a] shrink-0 relative overflow-hidden">
                 <div className="pointer-events-none absolute -right-8 -top-14 w-36 h-36 rounded-full bg-emerald-500/10 blur-3xl" />
 
-                {/* Fila principal: logo, título, notificaciones, avatar */}
+                {/* Fila principal: logo, título, notificaciones */}
                 <div className="relative flex items-center justify-between h-14 px-4">
                     <div className="flex items-center gap-3 min-w-0">
                         <div className="w-7 h-7 bg-white rounded-md flex items-center justify-center shrink-0">
@@ -86,15 +70,10 @@ export function TopBar({ titulo }: { titulo: string }) {
                             <p className="font-bold text-white/60 text-[10px] leading-tight truncate">El Parque de las Flores</p>
                         </div>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                        <button className="relative w-8 h-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-white/50 active:bg-white/10 transition-colors">
-                            <Bell size={14} />
-                            <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                        </button>
-                        <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
-                            <span className="text-[11px] font-bold text-white">{inicial}</span>
-                        </div>
-                    </div>
+                    <button className="relative w-8 h-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-white/50 active:bg-white/10 transition-colors shrink-0">
+                        <Bell size={14} />
+                        <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                    </button>
                 </div>
 
                 {/* Fila secundaria: estado en vivo + reloj/fecha */}
@@ -146,17 +125,6 @@ export function TopBar({ titulo }: { titulo: string }) {
                             <Bell size={16} />
                             <span className="absolute top-2 right-2 w-1.5 h-1.5 rounded-full bg-emerald-400" />
                         </button>
-
-                        {/* Usuario */}
-                        <div className="flex items-center gap-2.5 pl-1 pr-3 py-1 rounded-xl bg-white/5 border border-white/10">
-                            <div className="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
-                                <span className="text-xs font-bold text-white">{inicial}</span>
-                            </div>
-                            <div className="leading-tight hidden xl:block">
-                                <p className="text-xs font-bold text-white truncate max-w-[120px]">{perfil?.nombre || '—'}</p>
-                                <p className="text-[10px] text-white/40 capitalize">{perfil?.rol || ''}</p>
-                            </div>
-                        </div>
                     </div>
                 </div>
             </div>
