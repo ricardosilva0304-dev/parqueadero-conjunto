@@ -5,15 +5,20 @@ import { Sidebar } from '@/components/sidebar'
 import { TopBar } from '@/components/top-bar'
 import { createClient } from '@/lib/supabase/client'
 import { getHistorialAccesosQR } from '@/app/acceso-qr/actions'
-import { VehiculoIcon } from '@/components/vehiculo-icon'
 import { fmtCol, hoyCol, fmtFechaTextoCol, fmtFechaCol } from '@/lib/utils'
 import {
-  LogIn, LogOut, Building2, Camera, Keyboard,
-  Search, RefreshCw, Inbox, CalendarDays, ChevronDown, ChevronUp, X
+  LogIn, LogOut, Building2, Camera, Keyboard, ShieldCheck, User, Clock,
+  Search, RefreshCw, Inbox, CalendarDays, ChevronDown, ChevronUp, X, CarFront, Bike
 } from 'lucide-react'
 
-function fmt(iso: string) {
-  return fmtCol(iso, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+/** "27 de sept de 2026" */
+function fmtDia(iso: string) {
+  return fmtCol(iso, { day: 'numeric', month: 'short', year: 'numeric', hour: undefined, minute: undefined })
+}
+
+/** "06:49 p. m." */
+function fmtHora(iso: string) {
+  return fmtCol(iso, { day: undefined, month: undefined, year: undefined, hour: '2-digit', minute: '2-digit', hour12: true })
 }
 
 /** Retorna YYYY-MM-DD de un ISO string en hora Colombia — para agrupar por día */
@@ -54,6 +59,128 @@ type Acceso = {
   fecha_acceso: string
   vigilante_nombre: string
   titular_o_arrendatario: string | null
+}
+
+// ── Tarjeta de un acceso (entrada / salida) ────────────────────
+const IMG_VEHICULO: Record<string, string> = {
+  carro: '/vehiculos/carro.png',
+  moto: '/vehiculos/moto.png',
+}
+
+function TarjetaAcceso({ a }: { a: Acceso }) {
+  const entrada = a.tipo_acceso === 'entrada'
+  const esCarro = (a.tipo_vehiculo || '').toLowerCase() === 'carro'
+  const tipoKey = esCarro ? 'carro' : 'moto'
+  const [imgFalla, setImgFalla] = useState(false)
+
+  return (
+    <article
+      className="relative overflow-hidden rounded-2xl bg-white border border-[#e6ecf7]
+        shadow-[0_6px_22px_-10px_rgba(20,50,110,0.25)]"
+    >
+      {/* Barra lateral de color según el tipo de acceso */}
+      <span
+        aria-hidden
+        className={`absolute inset-y-0 left-0 w-1.5 ${entrada ? 'bg-[#2f7bff]' : 'bg-[#6f7f9f]'}`}
+      />
+
+      <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] pl-1.5">
+        {/* 1 · Vehículo + apartamento */}
+        <div className="flex items-center gap-3 sm:gap-4 p-3.5 sm:p-4 min-w-0">
+          <div className="shrink-0 w-[84px] h-[84px] sm:w-[104px] sm:h-[104px] rounded-2xl
+            bg-gradient-to-br from-[#eef4ff] to-[#d9e7ff] flex items-center justify-center overflow-hidden">
+            {imgFalla ? (
+              esCarro
+                ? <CarFront size={40} className="text-[#2f5fb8]" strokeWidth={1.6} />
+                : <Bike size={40} className="text-[#2f5fb8]" strokeWidth={1.6} />
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={IMG_VEHICULO[tipoKey]}
+                alt={esCarro ? 'Carro' : 'Moto'}
+                onError={() => setImgFalla(true)}
+                className="w-full h-full object-contain p-1.5"
+              />
+            )}
+          </div>
+
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e3ecfb] text-[#1f3f7a]
+              px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide">
+              {esCarro ? <CarFront size={13} strokeWidth={2.4} /> : <Bike size={13} strokeWidth={2.4} />}
+              {esCarro ? 'Carro' : 'Moto'}
+            </span>
+
+            <h3 className="text-[17px] sm:text-xl font-extrabold text-[#0f2447] leading-tight truncate">
+              Torre {a.apartamento_torre || '—'} - Apto {a.apartamento_numero || '—'}
+            </h3>
+
+            <span className="inline-block rounded-lg border border-[#c9d6ee] bg-white px-2.5 py-0.5
+              text-sm font-bold text-[#1f3f7a] tracking-wider">
+              {a.placa || 'Sin placa'}
+            </span>
+
+            {a.titular_o_arrendatario && (
+              <p className="flex items-center gap-1.5 text-xs font-semibold uppercase text-[#8a97b3] min-w-0">
+                <User size={13} className="shrink-0" />
+                <span className="truncate">{a.titular_o_arrendatario}</span>
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* 2 · Tipo de acceso + fecha y hora */}
+        <div className="flex flex-row md:flex-col items-center md:items-start justify-between md:justify-center
+          gap-3 px-4 py-3 md:p-4 border-t md:border-t-0 md:border-l border-[#e9eef8]">
+          <span
+            className={`inline-flex items-center gap-2.5 rounded-full pl-1.5 pr-5 py-1.5 text-white
+              text-sm sm:text-base font-extrabold uppercase tracking-wide shrink-0
+              ${entrada
+                ? 'bg-gradient-to-r from-[#2f7bff] to-[#4a97ff] shadow-[0_6px_14px_-6px_rgba(47,123,255,0.7)]'
+                : 'bg-gradient-to-r from-[#6a7a9c] to-[#7a89aa]'}`}
+          >
+            <span className="w-8 h-8 rounded-full bg-white/95 flex items-center justify-center">
+              {entrada
+                ? <LogIn size={16} className="text-[#2f7bff]" strokeWidth={2.6} />
+                : <LogOut size={16} className="text-[#6a7a9c]" strokeWidth={2.6} />}
+            </span>
+            {entrada ? 'Entrada' : 'Salida'}
+          </span>
+
+          <div className="space-y-1.5 text-sm font-medium text-[#2a3b5e] text-right md:text-left">
+            <p className="flex items-center gap-2 justify-end md:justify-start">
+              <CalendarDays size={16} className="text-[#8a97b3] shrink-0" />
+              <span>{fmtDia(a.fecha_acceso)}</span>
+            </p>
+            <p className="flex items-center gap-2 justify-end md:justify-start">
+              <Clock size={16} className="text-[#8a97b3] shrink-0" />
+              <span>{fmtHora(a.fecha_acceso)}</span>
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#a3aec6]">
+                {a.metodo === 'camara' ? <Camera size={11} /> : <Keyboard size={11} />}
+                {a.metodo === 'camara' ? 'QR' : 'Manual'}
+              </span>
+            </p>
+          </div>
+        </div>
+
+        {/* 3 · Registrado por */}
+        <div className="flex items-center gap-3 px-4 py-3 md:p-4 border-t md:border-t-0 md:border-l border-[#e9eef8] min-w-0">
+          <span className="shrink-0 w-11 h-11 rounded-full bg-[#e8eefb] flex items-center justify-center">
+            <ShieldCheck size={22} className="text-[#1f3f7a]" strokeWidth={2.2} />
+          </span>
+          <div className="min-w-0 space-y-1">
+            <p className="text-xs text-[#8a97b3] font-medium">Registrado por</p>
+            <p className="text-sm sm:text-[15px] font-extrabold uppercase text-[#0f2447] leading-tight break-words">
+              {a.vigilante_nombre}
+            </p>
+            <span className="inline-block rounded-full bg-[#e8eefb] text-[#6a7a9c] px-2.5 py-0.5 text-xs font-semibold">
+              Vigilante
+            </span>
+          </div>
+        </div>
+      </div>
+    </article>
+  )
 }
 
 // ── Bloque de un día — mismo lenguaje visual que Historial ─────
@@ -113,36 +240,8 @@ function BloqueDiaQR({ fecha, accesos, esHoy, abiertoPorDefecto }: {
 
       {/* Contenido expandible */}
       {expandido && (
-        <div className="bg-gray-50/50 border-t border-gray-100 divide-y divide-gray-100">
-          {accesos.map(a => (
-            <div key={a.id} className="flex items-center gap-3 px-4 py-3.5 bg-white">
-              <VehiculoIcon tipo={a.tipo_vehiculo} size="md" />
-
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <p className="font-bold text-gray-900 text-sm truncate">
-                    Torre {a.apartamento_torre || '—'} · Apto {a.apartamento_numero || '—'}
-                  </p>
-                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold
-                    ${a.tipo_acceso === 'entrada' ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-600'}`}>
-                    {a.tipo_acceso === 'entrada' ? <LogIn size={10} /> : <LogOut size={10} />}
-                    {a.tipo_acceso === 'entrada' ? 'Entró' : 'Salió'}
-                  </span>
-                </div>
-                <p className="text-xs text-gray-400 mt-0.5 truncate">
-                  {a.placa || 'Sin placa'} · {a.titular_o_arrendatario || '—'} · {a.vigilante_nombre}
-                </p>
-              </div>
-
-              <div className="text-right shrink-0">
-                <p className="text-xs font-semibold text-gray-600">{fmt(a.fecha_acceso)}</p>
-                <span className="inline-flex items-center gap-1 text-[10px] text-gray-300 font-medium mt-0.5">
-                  {a.metodo === 'camara' ? <Camera size={10} /> : <Keyboard size={10} />}
-                  {a.metodo === 'camara' ? 'QR' : 'Manual'}
-                </span>
-              </div>
-            </div>
-          ))}
+        <div className="bg-[#f4f7fc] border-t border-gray-100 p-2.5 sm:p-4 space-y-3">
+          {accesos.map(a => <TarjetaAcceso key={a.id} a={a} />)}
         </div>
       )}
     </div>
