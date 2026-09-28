@@ -324,7 +324,7 @@ function TarjetaVehiculo({ v, activa, calcularCobro, onClick }: {
       <div className="relative px-3 pt-3">
         <div className="flex items-center gap-3">
           {/* Miniatura del vehículo */}
-          <span className="relative w-14 h-11 shrink-0 rounded-xl bg-[#f6f3fb] flex items-center justify-center overflow-hidden">
+          <span className="relative w-16 h-14 shrink-0 rounded-xl bg-[#f6f3fb] flex items-center justify-center overflow-hidden">
             {imgFalla ? (
               <Icono size={22} className="text-[#8a80a6]" />
             ) : (
@@ -334,7 +334,7 @@ function TarjetaVehiculo({ v, activa, calcularCobro, onClick }: {
                 alt=""
                 draggable={false}
                 onError={() => setImgFalla(true)}
-                className="w-full h-full object-contain scale-125 drop-shadow-[0_4px_5px_rgba(28,22,48,0.25)]"
+                className="w-full h-full object-contain scale-[1.55] drop-shadow-[0_4px_5px_rgba(28,22,48,0.25)]"
               />
             )}
           </span>
