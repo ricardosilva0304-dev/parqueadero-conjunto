@@ -76,7 +76,7 @@ function estadoTiempo(total: number) {
 // Anillo de progreso — qué tan avanzado va el tiempo dentro del bloque
 // actual (las 2h gratis, o el bloque de 12h de cobro vigente). SVG con
 // degradado caléndula y extremo redondeado; avanza suave cada segundo.
-function AnilloTiempo({ entrada, tipo, calcularCobro, size = 112 }: {
+function AnilloTiempo({ entrada, tipo, calcularCobro, size = 132 }: {
   entrada: string
   tipo: string
   calcularCobro: (entrada: string, tipo: string) => { total: number; mins: number }
@@ -119,8 +119,8 @@ function AnilloTiempo({ entrada, tipo, calcularCobro, size = 112 }: {
         )}
       </svg>
       <div className="absolute inset-[13%] rounded-full bg-white shadow-[inset_0_0_0_1px_#efeaf7] flex flex-col items-center justify-center">
-        <p className="font-mono text-[15px] font-black text-[#1c1630] leading-none tabular-nums">{hh}:{mm}:{ss}</p>
-        <p className="text-[9px] font-bold text-[#8a80a6] mt-1.5 uppercase tracking-[0.14em]">transcurrido</p>
+        <p className="font-mono text-[13px] font-black text-[#1c1630] leading-none tabular-nums whitespace-nowrap">{hh}:{mm}:{ss}</p>
+        <p className="text-[8px] font-bold text-[#8a80a6] mt-1 uppercase tracking-[0.1em] whitespace-nowrap">transcurrido</p>
       </div>
     </div>
   )
