@@ -87,7 +87,7 @@ function PanelMenu({ pathname, nav, perfil, cargando, onCerrar }: PanelProps) {
     <div className="relative flex flex-col h-full">
       {/* Marca + estado */}
       <div className="px-3 pt-3">
-        <div className="relative overflow-hidden rounded-2xl bg-[#1c1630] border border-white/10 p-3.5">
+        <div className="relative overflow-hidden rounded-2xl bg-[#1c1630] border border-white/10 p-4">
           <Diagonal />
           {onCerrar && (
             <button
@@ -99,13 +99,16 @@ function PanelMenu({ pathname, nav, perfil, cargando, onCerrar }: PanelProps) {
               <X size={17} />
             </button>
           )}
-          <div className="relative flex items-center gap-3 pr-8">
-            <span className="w-11 h-11 rounded-full bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] flex items-center justify-center shrink-0 shadow-[0_8px_18px_-8px_rgba(255,140,40,0.9)]">
-              <Car size={20} className="text-[#2a1600]" strokeWidth={2.4} />
+          <div className={`relative flex items-start gap-3 ${onCerrar ? 'pr-8' : ''}`}>
+            <span className="relative shrink-0">
+              <span aria-hidden className="absolute inset-0 rounded-full bg-[#ffb020]/50 blur-md" />
+              <span className="relative w-12 h-12 rounded-full bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] flex items-center justify-center shadow-[0_8px_20px_-6px_rgba(255,140,40,0.9)]">
+                <Car size={22} className="text-[#2a1600]" strokeWidth={2.4} />
+              </span>
             </span>
             <div className="min-w-0">
-              <p className="font-bold text-white text-[13px] leading-tight">Agrupación Residencial</p>
-              <p className="text-[#b9b0d0] text-xs leading-tight truncate mt-0.5">El Parque de las Flores</p>
+              <p className="font-bold text-white text-[15px] leading-snug break-words">Agrupación Residencial</p>
+              <p className="text-[#b9b0d0] text-[13px] leading-snug break-words mt-0.5">El Parque de las Flores</p>
             </div>
           </div>
           <span className="relative mt-3 inline-flex items-center gap-2 pl-2 pr-2.5 py-1 rounded-full bg-emerald-400/10 border border-emerald-400/30 text-[9px] font-bold text-emerald-300 uppercase tracking-wider">
@@ -132,10 +135,10 @@ function PanelMenu({ pathname, nav, perfil, cargando, onCerrar }: PanelProps) {
                     href={href}
                     aria-current={activo ? 'page' : undefined}
                     className={[
-                      'group flex items-center gap-3 pl-1.5 pr-3 py-1.5 rounded-2xl text-[15px] transition-all duration-150',
+                      'group flex items-center gap-3 pl-1.5 pr-3 py-2 rounded-2xl text-[15px] transition-all duration-150',
                       'focus-visible:outline-2 focus-visible:outline-[#ffb020]',
                       activo
-                        ? 'bg-gradient-to-r from-[#ffb020] to-[#ff8a2a] text-[#2a1600] font-bold shadow-[0_10px_24px_-12px_rgba(255,140,40,0.9)]'
+                        ? 'bg-gradient-to-r from-[#ffb020] to-[#ff8a2a] text-[#2a1600] font-bold shadow-[0_0_0_1px_rgba(255,176,32,0.4),0_12px_28px_-10px_rgba(255,140,40,0.85)]'
                         : 'text-[#d6cfe8] font-medium hover:text-white hover:bg-white/[0.05]',
                     ].join(' ')}
                   >
@@ -231,7 +234,7 @@ export function Sidebar() {
   return (
     <>
       {/* ═══════════════ ESCRITORIO: aside fijo ═══════════════ */}
-      <aside className="hidden lg:block fixed top-0 left-0 h-dvh w-64 z-50 overflow-hidden
+      <aside className="hidden lg:block fixed top-0 left-0 h-dvh w-80 z-50 overflow-hidden
         bg-gradient-to-b from-[#161027] to-[#0d0a16] border-r border-white/[0.06]">
         <div className="pointer-events-none absolute -left-20 -top-20 w-64 h-64 rounded-full bg-[#ffb020]/10 blur-3xl" />
         <div className="pointer-events-none absolute -right-24 bottom-24 w-64 h-64 rounded-full bg-fuchsia-500/10 blur-3xl" />
