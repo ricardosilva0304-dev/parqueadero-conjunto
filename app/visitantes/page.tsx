@@ -7,7 +7,7 @@ import ThermalPrintButton from '@/components/thermal-print-button'
 import { createClient } from '@/lib/supabase/client'
 import {
   finalizarSalida, getVigilantes, editarRegistro,
-  eliminarRegistroAdmin, getRolUsuario, getTotalesRecaudo
+  eliminarRegistroAdmin, getRolUsuario
 } from './actions'
 import { Sidebar } from '@/components/sidebar'
 import { ReciboPrint } from '@/components/recibo-print'
@@ -822,6 +822,11 @@ export default function VisitantesPage() {
   const [tick, setTick] = useState(0)
   const [refreshKey, setRefreshKey] = useState(0)
   const [totales, setTotales] = useState<{ hoy: number; mes: number }>({ hoy: 0, mes: 0 })
+  // Filtros de las tarjetas HOY / MES (por defecto: hoy y el mes en curso)
+  const [diaFiltro, setDiaFiltro] = useState(hoyCol())
+  const [mesFiltro, setMesFiltro] = useState(mesActualCol())
+  const inputDiaRef = useRef<HTMLInputElement>(null)
+  const inputMesRef = useRef<HTMLInputElement>(null)
 
   // Búsqueda y filtro por tipo en la lista de vehículos activos
   const [busqueda, setBusqueda] = useState('')
@@ -869,17 +874,38 @@ export default function VisitantesPage() {
         .order('fecha_entrada', { ascending: false })
       if (data) setVisitantes(data)
     }
-    const fetchTotales = () => { getTotalesRecaudo().then(setTotales) }
     fetchV()
-    fetchTotales()
     const ch = supabase.channel(`visitantes_rt_${refreshKey}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'registros' }, () => {
         fetchV()
-        fetchTotales()
       })
       .subscribe()
     return () => { supabase.removeChannel(ch) }
   }, [refreshKey]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Totales recaudados del día y del mes elegidos (mismo criterio de siempre:
+  // registros finalizados, filtrados por fecha_salida en horario de Colombia)
+  useEffect(() => {
+    const fetchTotales = async () => {
+      const dia = diaColAUTC(diaFiltro)
+      const mes = mesColAUTC(mesFiltro)
+      const suma = (rows: any[] | null) => (rows || []).reduce((t, r) => t + (r.valor_cobrado || 0), 0)
+      const [d, m] = await Promise.all([
+        supabase.from('registros').select('valor_cobrado')
+          .eq('estado_registro', 'finalizado')
+          .gte('fecha_salida', dia.desde).lte('fecha_salida', dia.hasta),
+        supabase.from('registros').select('valor_cobrado')
+          .eq('estado_registro', 'finalizado')
+          .gte('fecha_salida', mes.desde).lte('fecha_salida', mes.hasta),
+      ])
+      setTotales({ hoy: suma(d.data), mes: suma(m.data) })
+    }
+    fetchTotales()
+    const ch = supabase.channel(`totales_rt_${refreshKey}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'registros' }, fetchTotales)
+      .subscribe()
+    return () => { supabase.removeChannel(ch) }
+  }, [diaFiltro, mesFiltro, refreshKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const calcularCobro = (entrada: string, tipo: string) => {
     const mins = Math.floor((Date.now() - new Date(entrada).getTime()) / 60000)
@@ -1052,23 +1078,69 @@ export default function VisitantesPage() {
                   </div>
                 </div>
 
-                {/* Stats — 3 columnas, siempre visibles sin recortarse */}
+                {/* Stats — Hoy y Mes con filtro de fecha; Activos fijo */}
                 <div className="grid grid-cols-3 gap-2">
                   {[
-                    { label: 'Hoy', valor: formatPesos(totales.hoy), icon: CalendarDays },
-                    { label: 'Mes', valor: formatPesos(totales.mes), icon: Wallet },
-                    { label: 'Activos', valor: String(visitantes.length), icon: Car },
-                  ].map(({ label, valor, icon: Icon }) => (
-                    <div key={label} className="flex items-center gap-2.5 rounded-2xl bg-[#faf8fd] border border-[#eee9f6] px-2.5 py-2 min-w-0">
+                    {
+                      key: 'hoy', icon: CalendarDays, valor: formatPesos(totales.hoy),
+                      label: diaFiltro === hoyCol() ? 'Hoy' : fmtFechaTextoCol(diaFiltro, { day: 'numeric', month: 'short' }),
+                      filtrado: diaFiltro !== hoyCol(),
+                      reset: () => setDiaFiltro(hoyCol()),
+                      abrir: () => { const el = inputDiaRef.current; try { el?.showPicker() } catch { el?.click() } },
+                      titulo: 'Elegir día',
+                      input: (
+                        <input ref={inputDiaRef} type="date" tabIndex={-1} aria-hidden value={diaFiltro} max={hoyCol()}
+                          onChange={e => { if (e.target.value) setDiaFiltro(e.target.value) }}
+                          className="absolute right-0 bottom-0 w-0 h-0 opacity-0 pointer-events-none" />
+                      ),
+                    },
+                    {
+                      key: 'mes', icon: Wallet, valor: formatPesos(totales.mes),
+                      label: mesFiltro === mesActualCol() ? 'Mes' : labelMes(mesFiltro).replace(' de ', ' '),
+                      filtrado: mesFiltro !== mesActualCol(),
+                      reset: () => setMesFiltro(mesActualCol()),
+                      abrir: () => { const el = inputMesRef.current; try { el?.showPicker() } catch { el?.click() } },
+                      titulo: 'Elegir mes',
+                      input: (
+                        <input ref={inputMesRef} type="month" tabIndex={-1} aria-hidden value={mesFiltro} max={mesActualCol()}
+                          onChange={e => { if (e.target.value) setMesFiltro(e.target.value) }}
+                          className="absolute right-0 bottom-0 w-0 h-0 opacity-0 pointer-events-none" />
+                      ),
+                    },
+                  ].map(({ key, icon: Icon, valor, label, filtrado, reset, abrir, titulo, input }) => (
+                    <div key={key} className={`relative flex items-center gap-2.5 rounded-2xl border px-2.5 py-2 min-w-0
+                      ${filtrado ? 'bg-[#fff6ec] border-[#ffd2a8]' : 'bg-[#faf8fd] border-[#eee9f6]'}`}>
                       <span className="hidden sm:flex lg:hidden xl:flex w-8 h-8 rounded-xl bg-gradient-to-br from-[#ffb020]/25 to-[#ff7a2f]/10 text-[#c2600a] items-center justify-center shrink-0">
                         <Icon size={15} />
                       </span>
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <p className="text-[10px] font-bold text-[#8a80a6] uppercase tracking-[0.12em] leading-none truncate">{label}</p>
                         <p className="text-[13px] sm:text-sm font-black text-[#1c1630] leading-tight mt-1 truncate tabular-nums">{valor}</p>
                       </div>
+                      <div className="flex flex-col items-center gap-1 shrink-0">
+                        <button type="button" onClick={abrir} title={titulo} aria-label={titulo}
+                          className="w-6 h-6 rounded-lg flex items-center justify-center text-[#c2600a] bg-white/80 border border-[#eee9f6] hover:bg-[#ffe9d2] transition-colors">
+                          <CalendarDays size={12} />
+                        </button>
+                        {filtrado && (
+                          <button type="button" onClick={reset} title="Volver al actual" aria-label="Volver al actual"
+                            className="w-6 h-4 flex items-center justify-center text-[#8a80a6] hover:text-[#ff6a13] transition-colors">
+                            <RotateCcw size={11} />
+                          </button>
+                        )}
+                      </div>
+                      {input}
                     </div>
                   ))}
+                  <div className="flex items-center gap-2.5 rounded-2xl bg-[#faf8fd] border border-[#eee9f6] px-2.5 py-2 min-w-0">
+                    <span className="hidden sm:flex lg:hidden xl:flex w-8 h-8 rounded-xl bg-gradient-to-br from-[#ffb020]/25 to-[#ff7a2f]/10 text-[#c2600a] items-center justify-center shrink-0">
+                      <Car size={15} />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-bold text-[#8a80a6] uppercase tracking-[0.12em] leading-none truncate">Activos</p>
+                      <p className="text-[13px] sm:text-sm font-black text-[#1c1630] leading-tight mt-1 truncate tabular-nums">{String(visitantes.length)}</p>
+                    </div>
+                  </div>
                 </div>
 
                 {/* Búsqueda por placa + filtro por tipo */}
