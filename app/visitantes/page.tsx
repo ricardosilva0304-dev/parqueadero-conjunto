@@ -147,6 +147,99 @@ const selectCls = `w-full px-3 py-3 text-sm rounded-xl border border-gray-200
   focus:outline-none focus:border-gray-400 bg-white text-gray-900 transition-colors cursor-pointer`
 const labelCls = "block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2"
 
+// ── Rango horario personalizado para la tarjeta HOY ─────────────
+// Los valores son strings "YYYY-MM-DDTHH:mm" en hora de Colombia (UTC-5).
+type RangoHoy = { desde: string; hasta: string }
+
+function rangoAUTC(r: RangoHoy) {
+  return { desde: `${r.desde}:00-05:00`, hasta: `${r.hasta}:59.999-05:00` }
+}
+function fmtRangoPunto(v: string) {
+  return new Date(`${v}:00-05:00`).toLocaleString('es-CO', {
+    timeZone: 'America/Bogota', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true,
+  })
+}
+function diaAnteriorCol(): string {
+  return new Date(new Date(hoyCol() + 'T12:00:00Z').getTime() - 86400000).toISOString().slice(0, 10)
+}
+function esDiaCompleto(r: RangoHoy) {
+  return r.desde.slice(0, 10) === r.hasta.slice(0, 10) && r.desde.endsWith('T00:00') && r.hasta.endsWith('T23:59')
+}
+
+function ModalRangoHoy({ actual, onAplicar, onClose }: {
+  actual: RangoHoy | null
+  onAplicar: (r: RangoHoy | null) => void
+  onClose: () => void
+}) {
+  const hoy = hoyCol()
+  const [desde, setDesde] = useState(actual?.desde ?? `${hoy}T00:00`)
+  const [hasta, setHasta] = useState(actual?.hasta ?? `${hoy}T23:59`)
+  const error = !desde || !hasta ? 'Completa las dos fechas' : hasta <= desde ? 'La hora final debe ser posterior a la inicial' : ''
+
+  const diaCompleto = (dia: string) => { setDesde(`${dia}T00:00`); setHasta(`${dia}T23:59`) }
+  const campo = "w-full h-11 px-3 text-sm font-semibold rounded-xl border border-[#e8e3f2] bg-white text-[#1c1630] focus:outline-none focus:border-[#ff7a2f] focus:ring-2 focus:ring-[#ff7a2f]/20"
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative w-full sm:max-w-sm bg-white sm:rounded-2xl rounded-t-2xl overflow-hidden shadow-2xl">
+        <div className="bg-[#161027] px-5 py-4 flex items-center justify-between">
+          <div>
+            <h2 className="font-black text-white text-base flex items-center gap-2">
+              <CalendarDays size={16} className="text-white/60" /> Filtrar recaudo
+            </h2>
+            <p className="text-xs text-white/50 mt-0.5">Elige el día o un rango con hora exacta</p>
+          </div>
+          <button onClick={onClose} className="p-2 text-white/40 hover:text-white rounded-lg hover:bg-white/10 transition-colors">
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className="px-5 py-5 space-y-4">
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => diaCompleto(hoy)}
+              className="h-10 rounded-xl border border-[#e8e3f2] bg-[#faf8fd] text-xs font-extrabold text-[#5b4a8a] hover:bg-[#ffe9d2] hover:border-[#ffd2a8] transition-colors">
+              Hoy completo
+            </button>
+            <button type="button" onClick={() => diaCompleto(diaAnteriorCol())}
+              className="h-10 rounded-xl border border-[#e8e3f2] bg-[#faf8fd] text-xs font-extrabold text-[#5b4a8a] hover:bg-[#ffe9d2] hover:border-[#ffd2a8] transition-colors">
+              Ayer completo
+            </button>
+          </div>
+
+          <div>
+            <label className={labelCls}>Desde</label>
+            <input type="datetime-local" value={desde} onChange={e => setDesde(e.target.value)} className={campo} />
+          </div>
+          <div>
+            <label className={labelCls}>Hasta</label>
+            <input type="datetime-local" value={hasta} onChange={e => setHasta(e.target.value)} className={campo} />
+          </div>
+
+          {error && <p className="text-xs text-red-500 font-semibold">{error}</p>}
+
+          <div className="grid grid-cols-2 gap-2 pt-1">
+            <button type="button" onClick={() => { onAplicar(null); onClose() }}
+              className="h-12 rounded-xl border border-[#e8e3f2] text-sm font-extrabold text-[#5b4a8a] hover:bg-[#faf8fd] transition-colors">
+              Restablecer
+            </button>
+            <button type="button" disabled={!!error}
+              onClick={() => {
+                // Si equivale a "hoy completo", volvemos al modo por defecto
+                const r = { desde, hasta }
+                onAplicar(esDiaCompleto(r) && desde.slice(0, 10) === hoy ? null : r)
+                onClose()
+              }}
+              className="h-12 rounded-xl bg-gradient-to-r from-[#ff8a2a] to-[#ff6a13] text-white text-sm font-extrabold shadow-[0_10px_20px_-12px_rgba(255,106,19,0.85)] hover:brightness-105 disabled:opacity-40 disabled:cursor-not-allowed transition-all">
+              Aplicar
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 // ── Totales del día / mes (fusión con lo que era "Resumen") ────
 // Visible para todos los roles. Por defecto muestra hoy y el mes en
 // curso, con opción de elegir cualquier otro día o mes.
@@ -823,9 +916,10 @@ export default function VisitantesPage() {
   const [refreshKey, setRefreshKey] = useState(0)
   const [totales, setTotales] = useState<{ hoy: number; mes: number }>({ hoy: 0, mes: 0 })
   // Filtros de las tarjetas HOY / MES (por defecto: hoy y el mes en curso)
-  const [diaFiltro, setDiaFiltro] = useState(hoyCol())
+  // null = hoy completo (por defecto); si no, rango personalizado con hora
+  const [rangoHoy, setRangoHoy] = useState<RangoHoy | null>(null)
+  const [modalRango, setModalRango] = useState(false)
   const [mesFiltro, setMesFiltro] = useState(mesActualCol())
-  const inputDiaRef = useRef<HTMLInputElement>(null)
   const inputMesRef = useRef<HTMLInputElement>(null)
 
   // Búsqueda y filtro por tipo en la lista de vehículos activos
@@ -887,7 +981,7 @@ export default function VisitantesPage() {
   // registros finalizados, filtrados por fecha_salida en horario de Colombia)
   useEffect(() => {
     const fetchTotales = async () => {
-      const dia = diaColAUTC(diaFiltro)
+      const dia = rangoHoy ? rangoAUTC(rangoHoy) : diaColAUTC(hoyCol())
       const mes = mesColAUTC(mesFiltro)
       const suma = (rows: any[] | null) => (rows || []).reduce((t, r) => t + (r.valor_cobrado || 0), 0)
       const [d, m] = await Promise.all([
@@ -905,7 +999,7 @@ export default function VisitantesPage() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'registros' }, fetchTotales)
       .subscribe()
     return () => { supabase.removeChannel(ch) }
-  }, [diaFiltro, mesFiltro, refreshKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [rangoHoy, mesFiltro, refreshKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const calcularCobro = (entrada: string, tipo: string) => {
     const mins = Math.floor((Date.now() - new Date(entrada).getTime()) / 60000)
@@ -1083,16 +1177,15 @@ export default function VisitantesPage() {
                   {[
                     {
                       key: 'hoy', icon: CalendarDays, valor: formatPesos(totales.hoy),
-                      label: diaFiltro === hoyCol() ? 'Hoy' : fmtFechaTextoCol(diaFiltro, { day: 'numeric', month: 'short' }),
-                      filtrado: diaFiltro !== hoyCol(),
-                      reset: () => setDiaFiltro(hoyCol()),
-                      abrir: () => { const el = inputDiaRef.current; try { el?.showPicker() } catch { el?.click() } },
-                      titulo: 'Elegir día',
-                      input: (
-                        <input ref={inputDiaRef} type="date" tabIndex={-1} aria-hidden value={diaFiltro} max={hoyCol()}
-                          onChange={e => { if (e.target.value) setDiaFiltro(e.target.value) }}
-                          className="absolute right-0 bottom-0 w-0 h-0 opacity-0 pointer-events-none" />
-                      ),
+                      label: !rangoHoy ? 'Hoy' : esDiaCompleto(rangoHoy)
+                        ? fmtFechaTextoCol(rangoHoy.desde.slice(0, 10), { day: 'numeric', month: 'short' })
+                        : 'Rango',
+                      sub: rangoHoy && !esDiaCompleto(rangoHoy) ? `${fmtRangoPunto(rangoHoy.desde)} → ${fmtRangoPunto(rangoHoy.hasta)}` : '',
+                      filtrado: !!rangoHoy,
+                      reset: () => setRangoHoy(null),
+                      abrir: () => setModalRango(true),
+                      titulo: 'Elegir día u horario',
+                      input: null,
                     },
                     {
                       key: 'mes', icon: Wallet, valor: formatPesos(totales.mes),
@@ -1100,6 +1193,7 @@ export default function VisitantesPage() {
                       filtrado: mesFiltro !== mesActualCol(),
                       reset: () => setMesFiltro(mesActualCol()),
                       abrir: () => { const el = inputMesRef.current; try { el?.showPicker() } catch { el?.click() } },
+                      sub: '',
                       titulo: 'Elegir mes',
                       input: (
                         <input ref={inputMesRef} type="month" tabIndex={-1} aria-hidden value={mesFiltro} max={mesActualCol()}
@@ -1107,7 +1201,7 @@ export default function VisitantesPage() {
                           className="absolute right-0 bottom-0 w-0 h-0 opacity-0 pointer-events-none" />
                       ),
                     },
-                  ].map(({ key, icon: Icon, valor, label, filtrado, reset, abrir, titulo, input }) => (
+                  ].map(({ key, icon: Icon, valor, label, sub, filtrado, reset, abrir, titulo, input }) => (
                     <div key={key} className={`relative flex items-center gap-2.5 rounded-2xl border px-2.5 py-2 min-w-0
                       ${filtrado ? 'bg-[#fff6ec] border-[#ffd2a8]' : 'bg-[#faf8fd] border-[#eee9f6]'}`}>
                       <span className="hidden sm:flex lg:hidden xl:flex w-8 h-8 rounded-xl bg-gradient-to-br from-[#ffb020]/25 to-[#ff7a2f]/10 text-[#c2600a] items-center justify-center shrink-0">
@@ -1116,6 +1210,7 @@ export default function VisitantesPage() {
                       <div className="min-w-0 flex-1">
                         <p className="text-[10px] font-bold text-[#8a80a6] uppercase tracking-[0.12em] leading-none truncate">{label}</p>
                         <p className="text-[13px] sm:text-sm font-black text-[#1c1630] leading-tight mt-1 truncate tabular-nums">{valor}</p>
+                        {sub && <p title={sub} className="text-[9px] font-semibold text-[#c2600a] mt-0.5 truncate">{sub}</p>}
                       </div>
                       <div className="flex flex-col items-center gap-1 shrink-0">
                         <button type="button" onClick={abrir} title={titulo} aria-label={titulo}
@@ -1142,6 +1237,9 @@ export default function VisitantesPage() {
                     </div>
                   </div>
                 </div>
+                {modalRango && (
+                  <ModalRangoHoy actual={rangoHoy} onAplicar={setRangoHoy} onClose={() => setModalRango(false)} />
+                )}
 
                 {/* Búsqueda por placa + filtro por tipo */}
                 <div className="flex items-center gap-2">
