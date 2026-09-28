@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import {
     Car, Bike, Search, Plus, Pencil, Trash2, Eye, X, AlertTriangle,
     QrCode, Download, UserRound, SlidersHorizontal, ChevronDown, Building,
+    ShieldCheck, Settings, Droplet, Tag, ScanLine,
 } from 'lucide-react'
 import QRCode from 'qrcode'
 
@@ -64,67 +65,198 @@ function QRImage({ codigo, size = 96 }: { codigo: string; size?: number }) {
     return <canvas ref={canvasRef} className="rounded-lg" />
 }
 
-// ── Tarjeta de vehículo — profesional, con QR siempre visible ──
+// ── Imágenes del vehículo (PNG/WebP con fondo transparente) ─────
+// Van en /public/vehiculos/. Si no existen, se muestra la silueta del ícono.
+const IMG_VEHICULO: Record<string, string> = {
+    carro: '/vehiculos/carro.png',
+    moto: '/vehiculos/moto.png',
+    bicicleta: '/vehiculos/bicicleta.png',
+}
+
+// ── Estilos de la tarjeta por tipo: azul = carro, violeta = moto, ámbar = bici ──
+// (clases completas, no interpoladas, para que Tailwind las detecte)
+const CARD_CFG: Record<string, {
+    grad: string; iconBox: string
+    badgeBg: string; badgeText: string; badgeIcon: string
+    avatarBg: string; avatarIcon: string
+    stripBg: string; stripDivide: string; stripIcon: string
+}> = {
+    carro: {
+        grad: 'linear-gradient(120deg,#1d4ed8 0%,#1e3a8a 55%,#0b1b3f 100%)', iconBox: 'bg-blue-500',
+        badgeBg: 'bg-blue-50', badgeText: 'text-blue-700', badgeIcon: 'bg-blue-500',
+        avatarBg: 'bg-blue-50', avatarIcon: 'text-blue-500',
+        stripBg: 'bg-blue-50/70', stripDivide: 'divide-blue-100', stripIcon: 'bg-blue-100 text-blue-600',
+    },
+    moto: {
+        grad: 'linear-gradient(120deg,#6d28d9 0%,#4c1d95 55%,#1e1042 100%)', iconBox: 'bg-violet-500',
+        badgeBg: 'bg-violet-50', badgeText: 'text-violet-700', badgeIcon: 'bg-violet-500',
+        avatarBg: 'bg-violet-50', avatarIcon: 'text-violet-500',
+        stripBg: 'bg-violet-50/70', stripDivide: 'divide-violet-100', stripIcon: 'bg-violet-100 text-violet-600',
+    },
+    bicicleta: {
+        grad: 'linear-gradient(120deg,#d97706 0%,#92400e 55%,#451a03 100%)', iconBox: 'bg-amber-500',
+        badgeBg: 'bg-amber-50', badgeText: 'text-amber-700', badgeIcon: 'bg-amber-500',
+        avatarBg: 'bg-amber-50', avatarIcon: 'text-amber-500',
+        stripBg: 'bg-amber-50/70', stripDivide: 'divide-amber-100', stripIcon: 'bg-amber-100 text-amber-600',
+    },
+}
+
+// ── Marca y color a partir de la descripción ("NISSAN GRIS") ──────
+// No hay campos separados: se detecta el color por palabra conocida y el
+// resto del texto se toma como marca/modelo.
+const COLORES: Record<string, string> = {
+    blanco: '#f8fafc', negro: '#111827', gris: '#9ca3af', plata: '#cbd5e1', plateado: '#cbd5e1',
+    rojo: '#ef4444', azul: '#3b82f6', verde: '#22c55e', amarillo: '#facc15', naranja: '#f97316',
+    cafe: '#92400e', marron: '#92400e', beige: '#d6c7a1', dorado: '#d4a017', vinotinto: '#7f1d1d',
+    morado: '#8b5cf6', rosado: '#f472b6', rosa: '#f472b6', turquesa: '#14b8a6', bronce: '#b45309',
+}
+function parsearDescripcion(desc: string | null) {
+    const texto = (desc || '').trim()
+    if (!texto) return { marca: '', color: '', hex: undefined as string | undefined }
+    const palabras = texto.split(/\s+/)
+    const norm = (w: string) => w.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    let idx = -1
+    for (let i = palabras.length - 1; i >= 0; i--) {
+        if (COLORES[norm(palabras[i])]) { idx = i; break }
+    }
+    if (idx === -1) return { marca: texto, color: '', hex: undefined }
+    return {
+        marca: palabras.filter((_, i) => i !== idx).join(' '),
+        color: palabras[idx],
+        hex: COLORES[norm(palabras[idx])],
+    }
+}
+
+// ── Tarjeta de vehículo ─────────────────────────────────────────
 function VehiculoCard({ v, titular, isAdmin, onEdit, onDelete }: {
     v: Vehiculo; titular?: Titular; isAdmin: boolean
     onEdit: (v: Vehiculo) => void
     onDelete: (v: Vehiculo) => void
 }) {
-    const cfg = TIPO_CFG[v.tipo_vehiculo] || TIPO_CFG.carro
+    const tipo = CARD_CFG[v.tipo_vehiculo] ? v.tipo_vehiculo : 'carro'
+    const cfg = TIPO_CFG[tipo]
+    const c = CARD_CFG[tipo]
     const qr = v.codigos_qr?.[0]
+    const [imgFalla, setImgFalla] = useState(false)
+    const { marca, color, hex } = parsearDescripcion(v.descripcion)
+    const esPropietario = v.relacion === 'propietario'
 
     const descargar = () => {
-        const c = document.getElementById(`qr-veh-${v.id}`)?.querySelector('canvas') as HTMLCanvasElement
-        if (c) { const a = document.createElement('a'); a.download = `qr-${v.placa}.png`; a.href = c.toDataURL(); a.click() }
+        const cv = document.getElementById(`qr-veh-${v.id}`)?.querySelector('canvas') as HTMLCanvasElement
+        if (cv) { const a = document.createElement('a'); a.download = `qr-${v.placa}.png`; a.href = cv.toDataURL(); a.click() }
     }
 
+    const datos = [
+        { icon: <TipoIcon tipo={v.tipo_vehiculo} size={13} />, label: 'Placa', value: v.placa, dot: undefined as string | undefined },
+        { icon: <Tag size={13} />, label: 'Marca', value: marca || '—', dot: undefined },
+        { icon: <Droplet size={13} />, label: 'Color', value: color || '—', dot: hex },
+    ]
+
     return (
-        <div className="group relative bg-white rounded-2xl border border-gray-100 hover:border-gray-300 hover:shadow-md transition-all duration-200 overflow-hidden">
-            <div className={`h-[3px] w-full ${cfg.accent}`} />
-            <div className="p-4 flex gap-3">
-                <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2.5 mb-3">
-                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${cfg.chip}`}>
-                            <TipoIcon tipo={v.tipo_vehiculo} size={18} className="text-white" />
-                        </div>
-                        <div className="min-w-0">
-                            <p className="text-lg font-black tracking-wider text-gray-900 font-mono leading-none truncate">{v.placa}</p>
-                            <p className="text-[11px] text-gray-400 font-semibold mt-1 uppercase tracking-wide">{cfg.label}</p>
-                        </div>
-                    </div>
+        <div className="group relative bg-white rounded-3xl border border-gray-100 shadow-sm hover:shadow-lg transition-all duration-200 overflow-hidden">
+            {/* ── Encabezado con degradado ── */}
+            <div className="relative overflow-hidden px-4 pt-4 pb-9" style={{ background: c.grad }}>
+                <div className="pointer-events-none absolute -right-16 -bottom-24 w-64 h-64 rounded-full bg-white/10" />
+                <div className="pointer-events-none absolute -right-4 -top-20 w-52 h-52 rounded-full bg-white/5" />
 
-                    <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold bg-gray-100 text-gray-600 mb-2">
-                        T{v.torre}·{v.numero}
-                    </span>
-
-                    <div className="flex items-center gap-2 mb-1">
-                        <UserRound size={13} className="text-gray-300 shrink-0" />
-                        <p className="text-sm font-semibold text-gray-700 truncate">
-                            {titular?.titular_nombre || <span className="text-gray-300 font-normal">Sin propietario registrado</span>}
-                        </p>
-                    </div>
-                    {v.descripcion && <p className="text-xs text-gray-400 ml-[21px] truncate mb-1">{v.descripcion}</p>}
-
-                    <span className={`inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold capitalize mt-1.5
-                        ${v.relacion === 'propietario' ? 'bg-blue-50 text-blue-600' : 'bg-violet-50 text-violet-600'}`}>
-                        {v.relacion}
-                    </span>
+                <div className="relative flex items-center gap-2 mb-3">
+                    <span className="h-px w-5 bg-white/40" />
+                    <span className="text-[10px] font-bold tracking-[0.2em] uppercase text-white/60">Vehículo registrado</span>
                 </div>
 
-                {/* QR — visible de una vez, sin botón */}
-                <div className="shrink-0 flex flex-col items-center gap-1.5">
-                    <div id={`qr-veh-${v.id}`} className="p-1.5 bg-white border border-gray-100 rounded-xl">
-                        {qr ? <QRImage codigo={qr.codigo} size={84} /> : (
-                            <div className="w-[84px] h-[84px] rounded-lg bg-gray-50 flex items-center justify-center">
-                                <QrCode size={20} className="text-gray-200" />
-                            </div>
-                        )}
+                <div className="relative flex items-center gap-3 pr-[38%]">
+                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 shadow-lg ${c.iconBox}`}>
+                        <TipoIcon tipo={v.tipo_vehiculo} size={22} className="text-white" />
                     </div>
-                    {qr && (
-                        <button onClick={descargar} title="Descargar QR" className="text-[10px] font-semibold text-gray-400 hover:text-gray-700 flex items-center gap-1 transition-colors">
-                            <Download size={10} /> QR
-                        </button>
-                    )}
+                    <div className="min-w-0">
+                        <p className="text-[1.4rem] font-black tracking-wide text-white leading-none truncate">{v.placa}</p>
+                        <p className="text-xs font-semibold tracking-widest uppercase text-white/60 mt-1.5">{cfg.label}</p>
+                    </div>
+                </div>
+
+                {/* Imagen del vehículo (o silueta de respaldo) */}
+                {imgFalla ? (
+                    <TipoIcon tipo={v.tipo_vehiculo} size={96} className="pointer-events-none absolute right-3 bottom-6 !text-white/15" />
+                ) : (
+                    <div className="pointer-events-none absolute right-2 bottom-6 w-[38%] h-[6rem] flex items-center justify-center">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                            src={IMG_VEHICULO[tipo]}
+                            alt=""
+                            draggable={false}
+                            onError={() => setImgFalla(true)}
+                            className="max-w-full max-h-full object-contain drop-shadow-[0_10px_12px_rgba(0,0,0,0.45)]"
+                        />
+                    </div>
+                )}
+            </div>
+
+            {/* ── Cuerpo: propietario + QR + datos ── */}
+            <div className="relative -mt-5 rounded-t-3xl bg-white p-4 space-y-3.5">
+                <div className="flex gap-3">
+                    <div className="flex-1 min-w-0 space-y-2.5">
+                        <div className="flex items-center gap-2.5">
+                            <div className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 ${c.avatarBg}`}>
+                                <UserRound size={19} className={c.avatarIcon} />
+                            </div>
+                            <div className="min-w-0">
+                                <p className="text-[15px] font-black uppercase text-slate-900 leading-tight break-words">
+                                    {titular?.titular_nombre || <span className="text-gray-300 font-normal normal-case">Sin propietario registrado</span>}
+                                </p>
+                                {v.descripcion && (
+                                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-400 truncate mt-0.5">{v.descripcion}</p>
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5">
+                            <span className={`inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full text-xs font-bold capitalize ${c.badgeBg} ${c.badgeText}`}>
+                                <span className={`w-5 h-5 rounded-full flex items-center justify-center ${c.badgeIcon}`}>
+                                    {esPropietario ? <ShieldCheck size={11} className="text-white" /> : <Settings size={11} className="text-white" />}
+                                </span>
+                                {v.relacion}
+                            </span>
+                            <span className="inline-flex items-center px-2 py-1 rounded-lg text-[11px] font-bold bg-gray-100 text-gray-600">
+                                T{v.torre} · {v.numero}
+                            </span>
+                        </div>
+                    </div>
+
+                    {/* QR — visible de una vez */}
+                    <div className="shrink-0 flex flex-col items-center gap-1.5">
+                        <div id={`qr-veh-${v.id}`} className="relative p-2 bg-white border border-gray-100 rounded-2xl shadow-sm">
+                            {qr ? <QRImage codigo={qr.codigo} size={88} /> : (
+                                <div className="w-[88px] h-[88px] rounded-lg bg-gray-50 flex items-center justify-center">
+                                    <QrCode size={20} className="text-gray-200" />
+                                </div>
+                            )}
+                            {qr && (
+                                <button onClick={descargar} title="Descargar QR"
+                                    className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-white border border-gray-200 shadow flex items-center justify-center text-gray-500 hover:text-gray-900 transition-colors">
+                                    <Download size={11} />
+                                </button>
+                            )}
+                        </div>
+                        <p className="flex items-center gap-1 text-[10px] font-semibold text-gray-400">
+                            <ScanLine size={11} /> Escanea aquí
+                        </p>
+                    </div>
+                </div>
+
+                {/* Franja de datos: placa, marca, color */}
+                <div className={`grid grid-cols-3 divide-x ${c.stripDivide} rounded-2xl ${c.stripBg} py-3`}>
+                    {datos.map(d => (
+                        <div key={d.label} className="px-2.5 min-w-0">
+                            <span className={`w-7 h-7 rounded-full flex items-center justify-center mb-1.5 ${c.stripIcon}`}>{d.icon}</span>
+                            <p className="text-[9px] font-bold tracking-widest uppercase text-gray-400 leading-none mb-1">{d.label}</p>
+                            <p className="text-[13px] font-black uppercase text-slate-900 truncate leading-tight">
+                                {d.dot && (
+                                    <span className="inline-block w-2.5 h-2.5 rounded-full border border-black/10 mr-1.5 align-[-1px]" style={{ background: d.dot }} />
+                                )}
+                                {d.value}
+                            </p>
+                        </div>
+                    ))}
                 </div>
             </div>
 
