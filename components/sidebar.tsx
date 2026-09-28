@@ -29,6 +29,12 @@ const NAV_ADMIN: NavItem[] = [
   { href: '/configuracion', label: 'Configuración', icon: Settings, group: 'Administración' },
 ]
 
+// Ícono de cada sección — se reutiliza en el TopBar de escritorio para mostrar
+// siempre el mismo ícono que tiene la sección activa en el Sidebar.
+export const NAV_ICONOS: Record<string, any> = Object.fromEntries(
+  [...NAV, ...NAV_ADMIN].map(({ href, icon }) => [href, icon])
+)
+
 // Agrupa una lista de ítems por su campo `group`, preservando el orden de aparición.
 function agrupar(items: NavItem[]): [string, NavItem[]][] {
   const mapa = new Map<string, NavItem[]>()
@@ -41,19 +47,6 @@ function agrupar(items: NavItem[]): [string, NavItem[]][] {
 
 // ── Paleta: tinta violeta + caléndula (por "El Parque de las Flores") ──
 // fondo   #120e1d · panel #1c1630 · acento #ffb020 → #ff7a2f · texto suave #b9b0d0
-
-function RolBadge({ rol }: { rol?: string }) {
-  const estilos: Record<string, string> = {
-    admin: 'border-fuchsia-400/40 bg-fuchsia-400/10 text-fuchsia-300',
-    vigilante: 'border-[#ffb020]/40 bg-[#ffb020]/10 text-[#ffc966]',
-  }
-  const clase = estilos[rol || ''] || 'border-white/15 bg-white/5 text-white/40'
-  return (
-    <span className={`inline-block px-2 py-0.5 rounded-full border text-[9px] font-bold uppercase tracking-wider ${clase}`}>
-      {rol || '—'}
-    </span>
-  )
-}
 
 function Avatar({ inicial, cargando }: { inicial: string; cargando: boolean }) {
   return (
@@ -111,21 +104,13 @@ function PanelMenu({ pathname, nav, perfil, cargando, onCerrar }: PanelProps) {
               <p className="text-[#b9b0d0] text-[13px] leading-snug break-words mt-0.5">El Parque de las Flores</p>
             </div>
           </div>
-          <span className="relative mt-3 inline-flex items-center gap-2 pl-2 pr-2.5 py-1 rounded-full bg-emerald-400/10 border border-emerald-400/30 text-[9px] font-bold text-emerald-300 uppercase tracking-wider">
-            <span className="relative flex h-1.5 w-1.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-400" />
-            </span>
-            Sistema en línea
-          </span>
         </div>
       </div>
 
       {/* Navegación */}
       <nav className="flex-1 min-h-0 overflow-y-auto px-3 pt-2 pb-3">
         {agrupar(nav).map(([grupo, items], i) => (
-          <div key={grupo} className={i > 0 ? 'mt-3 pt-1 border-t border-white/[0.07]' : ''}>
-            <p className="px-2 pt-3 pb-2 text-[10px] font-bold text-[#8a80a6] uppercase tracking-[0.14em]">{grupo}</p>
+          <div key={grupo} className={i > 0 ? 'mt-3 pt-3 border-t border-white/[0.07]' : ''}>
             <div className="space-y-1">
               {items.map(({ href, label, icon: Icon }) => {
                 const activo = pathname === href
@@ -164,11 +149,10 @@ function PanelMenu({ pathname, nav, perfil, cargando, onCerrar }: PanelProps) {
           <Diagonal />
           <div className="relative flex items-center gap-3">
             <Avatar inicial={inicial} cargando={cargando} />
-            <div className="min-w-0 space-y-1">
+            <div className="min-w-0">
               {cargando
                 ? <div className="h-3 w-24 bg-white/10 rounded animate-pulse" />
                 : <p className="text-sm font-bold text-white truncate">{perfil?.nombre || '—'}</p>}
-              <RolBadge rol={perfil?.rol} />
             </div>
           </div>
         </div>

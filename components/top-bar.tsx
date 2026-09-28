@@ -1,8 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Menu, Clock3, Bell } from 'lucide-react'
-import { EVENTO_MENU } from '@/components/sidebar'
+import { usePathname } from 'next/navigation'
+import { Menu, Clock3, Bell, Car } from 'lucide-react'
+import { EVENTO_MENU, NAV_ICONOS } from '@/components/sidebar'
 
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
@@ -36,6 +37,8 @@ function IconoCaja({ children, onClick, label }: { children: React.ReactNode; on
 // para no mostrar dos veces la misma información en pantalla.
 export function TopBar({ titulo }: { titulo: string }) {
     const [ahora, setAhora] = useState<Date | null>(null)
+    const pathname = usePathname()
+    const IconoSeccion = NAV_ICONOS[pathname] || Car
 
     useEffect(() => {
         setAhora(getNowColombia())
@@ -77,13 +80,11 @@ export function TopBar({ titulo }: { titulo: string }) {
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
-                        <div className="flex items-center gap-2 pl-2 pr-2.5 py-1.5 rounded-xl bg-white/5 border border-white/10">
+                        <div className="flex items-center gap-2 h-10 pl-2.5 pr-3 rounded-2xl bg-white/5 border border-white/10 shrink-0">
                             <Clock3 size={14} className="text-[#ffb020] shrink-0" />
-                            <div className="leading-none">
-                                <p className="font-mono text-white text-[11px] font-bold tabular-nums">
-                                    {hora ? `${hora.hm} ${hora.ampm}` : '--:--'}
-                                </p>
-                            </div>
+                            <p className="font-mono text-white text-[11px] font-bold tabular-nums leading-none">
+                                {hora ? `${hora.hm} ${hora.ampm}` : '--:--'}
+                            </p>
                         </div>
                         <button className="relative w-10 h-10 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-white/60 active:bg-white/10 transition-colors shrink-0">
                             <Bell size={16} />
@@ -102,7 +103,7 @@ export function TopBar({ titulo }: { titulo: string }) {
                     {/* Ícono + título */}
                     <div className="flex items-center gap-3.5 min-w-0">
                         <IconoCaja>
-                            <Menu size={20} />
+                            <IconoSeccion size={20} />
                         </IconoCaja>
                         <div className="min-w-0">
                             <p className="text-[10px] font-bold text-[#b9b0d0]/70 uppercase tracking-widest mb-0.5">Panel de control</p>
