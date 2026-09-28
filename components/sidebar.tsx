@@ -234,7 +234,7 @@ export function Sidebar() {
   return (
     <>
       {/* ═══════════════ ESCRITORIO: aside fijo ═══════════════ */}
-      <aside className="hidden lg:block fixed top-0 left-0 h-dvh w-80 z-50 overflow-hidden
+      <aside className="hidden lg:block fixed top-0 left-0 h-dvh w-64 z-50 overflow-hidden
         bg-gradient-to-b from-[#161027] to-[#0d0a16] border-r border-white/[0.06]">
         <div className="pointer-events-none absolute -left-20 -top-20 w-64 h-64 rounded-full bg-[#ffb020]/10 blur-3xl" />
         <div className="pointer-events-none absolute -right-24 bottom-24 w-64 h-64 rounded-full bg-fuchsia-500/10 blur-3xl" />
