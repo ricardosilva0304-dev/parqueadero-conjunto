@@ -113,7 +113,7 @@ export function TopBar({ titulo }: { titulo: string }) {
 
                     <div className="flex items-center gap-3 shrink-0">
                         {/* Reloj en tarjeta */}
-                        <div className="flex items-center gap-2.5 pl-2.5 pr-3.5 py-1.5 rounded-xl bg-white/5 border border-white/10">
+                        <div className="flex items-center gap-2.5 h-11 pl-2.5 pr-3.5 rounded-xl bg-white/5 border border-white/10">
                             <div className="w-8 h-8 rounded-lg bg-[#ffb020]/10 border border-[#ffb020]/20 flex items-center justify-center shrink-0">
                                 <Clock3 size={15} className="text-[#ffb020]" />
                             </div>
