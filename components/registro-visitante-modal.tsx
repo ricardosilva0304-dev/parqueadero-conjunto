@@ -156,13 +156,13 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <button className="w-full flex items-center justify-center gap-2 px-3 py-3 rounded-2xl bg-gray-900 text-white text-sm font-bold hover:bg-gray-800 transition-colors shadow-sm active:scale-[0.97]">
+        <button className="w-full flex items-center justify-center gap-2 px-3 py-3 rounded-2xl bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] text-[#2a1600] text-sm font-black shadow-[0_10px_20px_-10px_rgba(255,122,47,0.85)] hover:brightness-105 transition-all active:scale-[0.97]">
           <Plus size={16} className="shrink-0" /> Visitante
         </button>
       </DialogTrigger>
 
       <DialogContent className="rounded-2xl border-gray-100 p-0 overflow-hidden w-[calc(100vw-1.5rem)] sm:w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto">
-        <DialogHeader className="px-5 pt-5 pb-4 border-b border-gray-100 bg-gray-900">
+        <DialogHeader className="px-5 pt-5 pb-4 border-b border-white/10 bg-[#161027]">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <DialogTitle className="text-base font-black text-white">Registrar Visitante</DialogTitle>
@@ -246,7 +246,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
                   ) : (
                     <button type="button" onClick={() => buscarPropietario()}
                       disabled={buscando || !busqueda.trim()}
-                      className="px-3 py-3 rounded-xl bg-gray-900 text-white hover:bg-gray-800 transition-colors disabled:opacity-40 shrink-0">
+                      className="px-3 py-3 rounded-xl bg-[#161027] text-white hover:bg-[#1c1630] transition-colors disabled:opacity-40 shrink-0">
                       {buscando ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Search size={15} />}
                     </button>
                   )}
@@ -403,8 +403,8 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
           )}
 
           <button type="submit" disabled={loading || !puedeGuardar}
-            className="w-full py-4 rounded-xl bg-gray-900 text-white text-sm font-black
-                       hover:bg-gray-800 active:scale-[0.98] transition-all
+            className="w-full py-4 rounded-xl bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] text-[#2a1600] text-sm font-black
+                       shadow-[0_12px_24px_-12px_rgba(255,122,47,0.85)] hover:brightness-105 active:scale-[0.98] transition-all
                        disabled:opacity-40 disabled:cursor-not-allowed
                        flex items-center justify-center gap-2 shadow-sm">
             {loading

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback, useId } from 'react'
 import { TopBar } from '@/components/top-bar'
 import { useReactToPrint } from 'react-to-print'
 import ThermalPrintButton from '@/components/thermal-print-button'
@@ -19,7 +19,7 @@ import {
   X, Pencil, Trash2, Bike, AlertTriangle, Save,
   Clock, Zap, CalendarDays, RotateCcw,
   User, ShieldCheck,
-  Search, Copy, Check, Wallet
+  Search, Copy, Check, Wallet, ChevronRight, CarFront
 } from 'lucide-react'
 import { hoyCol, diaColAUTC, fmtFechaTextoCol } from '@/lib/utils'
 
@@ -58,35 +58,34 @@ function duracionTexto(mins: number) {
   return m > 0 ? `${h}h ${m}m` : `${h}h`
 }
 
-// Clasifica el tiempo dentro del parqueadero en 3 estados visuales:
-// libre (dentro de las horas gratis), cobrando, o tiempo prolongado
-// (más de 6h) — para dar una alerta visual de vehículos que llevan
-// mucho tiempo adentro. Los strings de clases van completos (no
-// interpolados) para que Tailwind los detecte al compilar.
-// Clasifica el tiempo dentro del parqueadero en 2 estados visuales:
-// libre (dentro de las horas gratis) o cobrando. Los strings de clases
-// van completos (no interpolados) para que Tailwind los detecte al compilar.
-function estadoTiempo(mins: number, total: number) {
+// ── Paleta compartida con el Sidebar ───────────────────────────
+// tinta violeta #1c1630 / #161027 · caléndula #ffb020 → #ff7a2f ·
+// texto suave #8a80a6 · superficies #faf8fd / #f4f1f9 · bordes #e8e3f2.
+// Carros y motos usan EXACTAMENTE los mismos colores: el tipo se distingue
+// por el ícono / la imagen, no por el color.
+const BG_PAGINA = '#f4f1f9'
+
+// Estado visual del tiempo: dentro de las horas gratis o cobrando.
+function estadoTiempo(total: number) {
   if (total === 0) {
-    return { dot: 'bg-blue-400', text: 'text-blue-600', bg: 'bg-blue-50', barra: 'bg-blue-400', anillo: '#3b82f6', label: 'Tiempo gratis' }
+    return { label: 'Tiempo gratis', chip: 'bg-[#f3effb] text-[#5b4a8a] border-[#ded5f2]', dot: 'bg-[#8a80a6]' }
   }
-  return { dot: 'bg-emerald-400', text: 'text-emerald-600', bg: 'bg-emerald-50', barra: 'bg-emerald-400', anillo: '#10b981', label: 'Cobrando' }
+  return { label: 'Cobrando', chip: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500' }
 }
 
-// Progreso circular (conic-gradient) — muestra qué tan avanzado va el
-// tiempo dentro del bloque actual (las 2h gratis, o el bloque de 12h
-// de cobro vigente). Es puramente visual/informativo.
-function AnilloTiempo({ entrada, tipo, calcularCobro, size = 92 }: {
+// Anillo de progreso — qué tan avanzado va el tiempo dentro del bloque
+// actual (las 2h gratis, o el bloque de 12h de cobro vigente). SVG con
+// degradado caléndula y extremo redondeado; avanza suave cada segundo.
+function AnilloTiempo({ entrada, tipo, calcularCobro, size = 112 }: {
   entrada: string
   tipo: string
   calcularCobro: (entrada: string, tipo: string) => { total: number; mins: number }
   size?: number
 }) {
-  // Se actualiza cada segundo por sí solo (reloj en vivo + aro continuo)
   const ahora = useAhora()
+  const gid = 'anillo' + useId().replace(/[^a-zA-Z0-9]/g, '')
   const seg = Math.max(0, Math.floor((ahora - new Date(entrada).getTime()) / 1000))
   const { total } = calcularCobro(entrada, tipo)
-  const estado = estadoTiempo(Math.floor(seg / 60), total)
 
   const pct = total === 0
     ? Math.min(seg / 7200, 1)                     // 2 horas gratis
@@ -96,30 +95,47 @@ function AnilloTiempo({ entrada, tipo, calcularCobro, size = 92 }: {
   const mm = String(Math.floor((seg % 3600) / 60)).padStart(2, '0')
   const ss = String(seg % 60).padStart(2, '0')
 
+  const r = 50
+  const circ = 2 * Math.PI * r
+
   return (
-    <div
-      className="relative shrink-0 rounded-full flex items-center justify-center"
-      style={{ width: size, height: size, background: `conic-gradient(${estado.anillo} ${pct * 360}deg, #eef1f4 0deg)` }}
-    >
-      <div className="absolute inset-[7px] rounded-full bg-white flex flex-col items-center justify-center">
-        <p className="font-mono text-[13px] font-black text-gray-900 leading-none tabular-nums">{hh}:{mm}:{ss}</p>
-        <p className="text-[8px] text-gray-400 mt-1 uppercase tracking-wide">transcurrido</p>
+    <div className="relative shrink-0" style={{ width: size, height: size }}>
+      <span aria-hidden className="absolute inset-2 rounded-full bg-[#ffb020]/15 blur-xl" />
+      <svg viewBox="0 0 120 120" className="absolute inset-0 -rotate-90">
+        <defs>
+          <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#ffb020" />
+            <stop offset="100%" stopColor="#ff7a2f" />
+          </linearGradient>
+        </defs>
+        <circle cx="60" cy="60" r={r} fill="none" stroke="#eee9f6" strokeWidth="9" />
+        {pct > 0 && (
+          <circle
+            cx="60" cy="60" r={r} fill="none"
+            stroke={`url(#${gid})`} strokeWidth="9" strokeLinecap="round"
+            strokeDasharray={circ} strokeDashoffset={circ * (1 - pct)}
+            style={{ transition: 'stroke-dashoffset 1s linear' }}
+          />
+        )}
+      </svg>
+      <div className="absolute inset-[13%] rounded-full bg-white shadow-[inset_0_0_0_1px_#efeaf7] flex flex-col items-center justify-center">
+        <p className="font-mono text-[15px] font-black text-[#1c1630] leading-none tabular-nums">{hh}:{mm}:{ss}</p>
+        <p className="text-[9px] font-bold text-[#8a80a6] mt-1.5 uppercase tracking-[0.14em]">transcurrido</p>
       </div>
     </div>
   )
 }
 
-// Fila de información con ícono — usada en el detalle del vehículo en
-// vez de la antigua grilla de tarjetas, para un layout tipo "lista".
+// Fila de información con ícono — usada en el detalle del vehículo.
 function FilaInfo({ icon: Icon, label, value }: { icon: any; label: string; value: string }) {
   return (
-    <div className="flex items-center gap-2.5 py-1.5">
-      <div className="w-7 h-7 rounded-lg bg-gray-50 flex items-center justify-center shrink-0 text-gray-400">
-        <Icon size={13} />
-      </div>
+    <div className="flex items-center gap-3 rounded-2xl border border-[#eee9f6] bg-[#faf8fd] px-3 py-2.5 min-w-0">
+      <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#ffb020]/25 to-[#ff7a2f]/10 text-[#c2600a] flex items-center justify-center shrink-0">
+        <Icon size={16} />
+      </span>
       <div className="min-w-0 flex-1">
-        <p className="text-[9px] font-bold text-gray-400 uppercase tracking-wider leading-none mb-0.5">{label}</p>
-        <p className="text-[13px] font-bold text-gray-800 truncate leading-tight">{value}</p>
+        <p className="text-[10px] font-bold text-[#8a80a6] uppercase tracking-[0.12em] leading-none mb-1">{label}</p>
+        <p className="text-sm font-bold text-[#1c1630] line-clamp-2 break-words leading-snug">{value}</p>
       </div>
     </div>
   )
@@ -242,30 +258,9 @@ function TotalesPeriodo() {
   )
 }
 
-// ── Tarjeta de vehículo en lista ──────────────────────────────
-// Colores por tipo: azul = carro, violeta = moto. Las clases van completas
-// (no interpoladas) para que Tailwind las detecte al compilar.
-const TARJETA_CFG = {
-  carro: {
-    border: 'border-blue-100', ring: 'ring-blue-500',
-    wash: 'bg-blue-50/70', shapeLight: 'bg-blue-100/70', shapeSolid: 'bg-blue-500',
-    pillBg: 'bg-blue-50', pillText: 'text-blue-600', pillIcon: 'bg-blue-500',
-    chipBg: 'bg-blue-50', chipText: 'text-blue-600',
-    avatarBg: 'bg-blue-100', avatarIcon: 'text-blue-500',
-    marca: 'text-blue-500/10', tiempo: 'text-blue-600', punto: 'bg-blue-500',
-  },
-  moto: {
-    border: 'border-violet-100', ring: 'ring-violet-500',
-    wash: 'bg-violet-50/70', shapeLight: 'bg-violet-100/70', shapeSolid: 'bg-violet-500',
-    pillBg: 'bg-violet-50', pillText: 'text-violet-600', pillIcon: 'bg-violet-500',
-    chipBg: 'bg-violet-50', chipText: 'text-violet-600',
-    avatarBg: 'bg-violet-100', avatarIcon: 'text-violet-500',
-    marca: 'text-violet-500/10', tiempo: 'text-violet-600', punto: 'bg-violet-500',
-  },
-}
-
+// ── Tarjeta de vehículo en lista (compacta) ───────────────────
 // Imágenes del vehículo (PNG/WebP con fondo transparente) — van en
-// /public/vehiculos/. Si no existen, se usa la silueta del ícono como respaldo.
+// /public/vehiculos/. Si no existen, se usa el ícono como respaldo.
 const IMG_VEHICULO = {
   carro: '/vehiculos/carro.png',
   moto: '/vehiculos/moto.png',
@@ -306,99 +301,85 @@ function TarjetaVehiculo({ v, activa, calcularCobro, onClick }: {
 
   const esCarro = v.tipo_vehiculo?.toLowerCase() === 'carro'
   const esElectrica = v.placa?.toUpperCase() === 'ELECTRICA'
-  const c = esCarro ? TARJETA_CFG.carro : TARJETA_CFG.moto
   const Icono = esCarro ? Car : esElectrica ? Zap : Bike
+  const placa = v.placa?.toUpperCase() || '—'
 
   return (
     <button
       onClick={onClick}
-      className={`relative w-full text-left rounded-3xl border overflow-hidden bg-white transition-all active:scale-[0.98]
-        ${c.border}
-        ${activa ? `ring-2 ${c.ring} shadow-lg` : 'shadow-sm hover:shadow-md'}`}
+      className={`group relative w-full text-left rounded-2xl overflow-hidden bg-white border transition-all duration-200
+        active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-[#ffb020]
+        ${activa
+          ? 'border-[#ffb020] ring-2 ring-[#ffb020]/35 shadow-[0_14px_30px_-16px_rgba(255,122,47,0.75)]'
+          : 'border-[#e8e3f2] shadow-[0_1px_2px_rgba(28,22,48,0.04)] hover:border-[#ffcf7a] hover:shadow-[0_12px_26px_-16px_rgba(28,22,48,0.4)]'}`}
     >
-      {/* Decoración de fondo: velo de color, banda diagonal, esquina sólida y
-          silueta grande del tipo de vehículo */}
-      <div className={`pointer-events-none absolute inset-0 ${c.wash}`} />
-      <div className={`pointer-events-none absolute -right-12 -top-10 w-40 h-64 rotate-[24deg] ${c.shapeLight}`} />
-      <div className={`pointer-events-none absolute -right-7 top-24 w-20 h-20 rotate-45 rounded-2xl ${c.shapeSolid} opacity-90`} />
-      {imgFalla ? (
-        <Icono
-          size={120}
-          strokeWidth={1.2}
-          className={`pointer-events-none absolute -right-3 top-1/2 -translate-y-[62%] ${c.marca}`}
-        />
-      ) : (
-        <div className="pointer-events-none absolute right-1 top-[3.4rem] w-[46%] h-[8.5rem] flex items-center justify-center">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={esCarro ? IMG_VEHICULO.carro : IMG_VEHICULO.moto}
-            alt=""
-            draggable={false}
-            onError={() => setImgFalla(true)}
-            className="max-w-full max-h-full object-contain drop-shadow-[0_10px_12px_rgba(15,23,42,0.25)]"
-          />
-        </div>
-      )}
+      {/* Diagonal decorativa — misma forma que las tarjetas del sidebar */}
+      <span
+        aria-hidden
+        className={`pointer-events-none absolute inset-y-0 right-0 w-28 bg-gradient-to-br to-[#ff7a2f]/[0.03]
+          [clip-path:polygon(40%_0,100%_0,100%_100%,0_100%)] transition-colors
+          ${activa ? 'from-[#ffb020]/25' : 'from-[#ffb020]/[0.13]'}`}
+      />
 
-      <div className="relative p-4 space-y-3">
-        {/* Fila superior: etiqueta + estado */}
-        <div className="flex items-center justify-between gap-2">
-          <span className={`inline-flex items-center gap-2 pl-1 pr-3 py-1 rounded-full ${c.pillBg}`}>
-            <span className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${c.pillIcon}`}>
-              <Icono size={13} className="text-white" />
+      <div className="relative px-3 pt-3">
+        <div className="flex items-center gap-3">
+          {/* Miniatura del vehículo */}
+          <span className="relative w-14 h-11 shrink-0 rounded-xl bg-[#f6f3fb] flex items-center justify-center overflow-hidden">
+            {imgFalla ? (
+              <Icono size={22} className="text-[#8a80a6]" />
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={esCarro ? IMG_VEHICULO.carro : IMG_VEHICULO.moto}
+                alt=""
+                draggable={false}
+                onError={() => setImgFalla(true)}
+                className="w-full h-full object-contain scale-125 drop-shadow-[0_4px_5px_rgba(28,22,48,0.25)]"
+              />
+            )}
+          </span>
+
+          <div className="min-w-0 flex-1">
+            <p className={`${placa.length > 7 ? 'text-base' : 'text-xl'} font-mono font-black tracking-wide text-[#1c1630] leading-none truncate`}>
+              {placa}
+            </p>
+            <p className="mt-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#8a80a6]">
+              <Icono size={11} className="text-[#e8790f] shrink-0" />
+              <span className="truncate">{esElectrica ? 'Eléctrica' : v.tipo_vehiculo}</span>
+            </p>
+          </div>
+
+          <span className="self-start shrink-0 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-100 pl-1.5 pr-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-600">
+            <span className="relative flex h-1.5 w-1.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500" />
             </span>
-            <span className={`text-[10px] font-bold tracking-widest uppercase ${c.pillText}`}>Visitante</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600 shrink-0">
-            <span className="w-4 h-4 rounded-full bg-emerald-500 flex items-center justify-center">
-              <Check size={10} strokeWidth={3.5} className="text-white" />
-            </span>
-            <span className="text-[10px] font-bold tracking-widest uppercase">Activo</span>
+            Activo
           </span>
         </div>
 
-        {/* Placa + tipo */}
-        <div>
-          <p className={`${(v.placa || '').length > 7 ? 'text-2xl' : 'text-[2rem]'} leading-none font-black tracking-wide text-gray-900 truncate pr-[44%]`}>
-            {v.placa?.toUpperCase() || '—'}
-          </p>
-          <span className={`inline-flex mt-2 px-3 py-1 rounded-full text-[11px] font-bold tracking-widest uppercase ${c.chipBg} ${c.chipText}`}>
-            {esElectrica ? 'Eléctrica' : v.tipo_vehiculo}
-          </span>
+        {/* Visita a + hora de entrada */}
+        <div className="mt-2.5 flex items-center gap-2 min-w-0">
+          <User size={13} className="text-[#8a80a6] shrink-0" />
+          <p className="text-[13px] font-bold text-[#1c1630] truncate leading-tight">{v.visita_a || 'Sin destino'}</p>
         </div>
+        <p className="mt-0.5 pl-[21px] text-[11px] text-[#8a80a6] flex items-center gap-1">
+          <Clock size={10} /> Entró {formatHora(v.fecha_entrada)}
+        </p>
+      </div>
 
-        {/* Visita a */}
-        <div className="flex items-center gap-2.5 pr-[44%]">
-          <div className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${c.avatarBg}`}>
-            <User size={16} className={c.avatarIcon} />
-          </div>
-          <div className="min-w-0">
-            <p className="text-[9px] font-bold tracking-widest uppercase text-gray-400 leading-none mb-1">Visita a</p>
-            <p className="text-sm font-black text-gray-900 truncate leading-tight">{v.visita_a || 'Sin destino'}</p>
-            <p className="text-[11px] text-gray-400 mt-0.5 flex items-center gap-1">
-              <Clock size={10} /> Entró {formatHora(v.fecha_entrada)}
-            </p>
-          </div>
-        </div>
-
-        {/* Tiempo en vivo (con segundos) + valor a pagar */}
-        <div className="flex items-center justify-between gap-3 rounded-2xl bg-white/90 border border-white px-3.5 py-2.5 shadow-sm">
-          <div className="min-w-0">
-            <p className="text-[9px] font-bold tracking-widest uppercase text-gray-400 leading-none mb-1 flex items-center gap-1.5">
-              <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${c.punto}`} />
-              Tiempo
-            </p>
-            <p className={`font-mono text-lg font-black tabular-nums leading-none ${c.tiempo}`}>
-              {formatoReloj(segundos)}
-            </p>
-          </div>
-          <div className="text-right shrink-0">
-            <p className="text-[9px] font-bold tracking-widest uppercase text-gray-400 leading-none mb-1">A pagar</p>
-            {total > 0
-              ? <p className="text-lg font-black text-gray-900 leading-none">{formatPesos(total)}</p>
-              : <p className="text-lg font-black text-emerald-600 leading-none">Gratis</p>}
-          </div>
-        </div>
+      {/* Tiempo en vivo + valor a pagar */}
+      <div className="relative mt-2.5 flex items-center justify-between gap-2 border-t border-[#efeaf7] bg-[#faf8fd]/90 px-3 py-2">
+        <p className="flex items-center gap-1.5 font-mono text-[15px] font-black tabular-nums leading-none text-[#d9650a]">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#ff8a2a] animate-pulse" />
+          {formatoReloj(segundos)}
+        </p>
+        <p className="flex items-baseline gap-1.5 leading-none">
+          <span className="text-[9px] font-bold uppercase tracking-[0.12em] text-[#8a80a6]">A pagar</span>
+          {total > 0
+            ? <span className="text-[15px] font-black text-[#1c1630]">{formatPesos(total)}</span>
+            : <span className="text-[15px] font-black text-emerald-600">Gratis</span>}
+        </p>
       </div>
     </button>
   )
@@ -431,7 +412,7 @@ function ModalSalida({ placa, total, vigilantes, onConfirm, onClose }: {
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
       <div className="relative w-full sm:max-w-md bg-white sm:rounded-2xl rounded-t-2xl overflow-hidden shadow-2xl">
         {/* Cabecera */}
-        <div className="bg-gray-900 px-5 pt-5 pb-4 flex items-center justify-between">
+        <div className="bg-[#161027] px-5 pt-5 pb-4 flex items-center justify-between">
           <div>
             <h2 className="font-black text-white text-base flex items-center gap-2">
               <LogOut size={16} className="text-white/60" /> Registrar salida
@@ -513,12 +494,13 @@ function ModalSalida({ placa, total, vigilantes, onConfirm, onClose }: {
           <button
             onClick={handleConfirm}
             disabled={!puedeConfirmar || loading}
-            className="w-full py-4 rounded-xl bg-gray-900 text-white text-sm font-black hover:bg-gray-800
-              active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed
+            className="w-full py-4 rounded-xl bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] text-[#2a1600] text-sm font-black
+              shadow-[0_12px_24px_-12px_rgba(255,122,47,0.85)] hover:brightness-105
+              active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none
               flex items-center justify-center gap-2"
           >
             {loading
-              ? <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />Procesando...</>
+              ? <><div className="w-4 h-4 border-2 border-[#2a1600]/30 border-t-[#2a1600] rounded-full animate-spin" />Procesando...</>
               : <><CheckCircle2 size={16} />Confirmar salida</>}
           </button>
         </div>
@@ -577,7 +559,7 @@ function ModalEditar({ registro, vigilantes, onGuardar, onClose }: {
               {(['carro', 'moto'] as const).map(tipo => (
                 <button key={tipo} type="button" onClick={() => setTipoVehiculo(tipo)}
                   className={`flex items-center justify-center gap-2 py-3 rounded-xl border-2 font-bold text-sm transition-all capitalize
-                    ${tipoVehiculo === tipo ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-200 bg-white text-gray-400 hover:border-gray-300'}`}>
+                    ${tipoVehiculo === tipo ? 'border-[#161027] bg-[#161027] text-white' : 'border-gray-200 bg-white text-gray-400 hover:border-gray-300'}`}>
                   <VehiculoIcon tipo={tipo} size="xs" /> {tipo}
                 </button>
               ))}
@@ -617,9 +599,9 @@ function ModalEditar({ registro, vigilantes, onGuardar, onClose }: {
               Cancelar
             </button>
             <button onClick={handleGuardar} disabled={loading}
-              className="flex-1 py-3 rounded-xl bg-gray-900 text-white text-sm font-bold hover:bg-gray-800 transition-colors disabled:opacity-60 flex items-center justify-center gap-2">
+              className="flex-1 py-3 rounded-xl bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] text-[#2a1600] text-sm font-black hover:brightness-105 transition-all disabled:opacity-60 flex items-center justify-center gap-2">
               {loading
-                ? <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />Guardando...</>
+                ? <><div className="w-4 h-4 border-2 border-[#2a1600]/30 border-t-[#2a1600] rounded-full animate-spin" />Guardando...</>
                 : <><Save size={14} />Guardar</>}
             </button>
           </div>
@@ -748,8 +730,8 @@ function PanelReciboListo({ registro, total, vigilanteEntrada, vigilanteSalida, 
 
         {/* Borde perforado estilo boleto */}
         <div className="relative mx-5 border-t border-dashed border-gray-200">
-          <div className="absolute -left-[34px] -top-[9px] w-4 h-4 rounded-full bg-[#f0f2f5] border border-gray-100" />
-          <div className="absolute -right-[34px] -top-[9px] w-4 h-4 rounded-full bg-[#f0f2f5] border border-gray-100" />
+          <div className="absolute -left-[34px] -top-[9px] w-4 h-4 rounded-full bg-[#f4f1f9] border border-gray-100" />
+          <div className="absolute -right-[34px] -top-[9px] w-4 h-4 rounded-full bg-[#f4f1f9] border border-gray-100" />
         </div>
 
         {/* Total cobrado — resaltado en color de acento, no en caja oscura */}
@@ -809,13 +791,14 @@ function PanelReciboListo({ registro, total, vigilanteEntrada, vigilanteSalida, 
 // ── Panel vacío ───────────────────────────────────────────────
 function PanelVacio() {
   return (
-    <div className="flex-1 flex flex-col items-center justify-center text-center p-8 gap-3">
-      <div className="w-20 h-20 rounded-3xl bg-white border border-gray-100 flex items-center justify-center shadow-sm">
-        <Car size={36} strokeWidth={1.5} className="text-gray-200" />
+    <div className="flex-1 flex flex-col items-center justify-center text-center p-8 gap-4">
+      <div className="relative w-24 h-24 rounded-[28px] bg-white border border-[#e6e0f2] flex items-center justify-center shadow-[0_20px_40px_-24px_rgba(28,22,48,0.45)] overflow-hidden">
+        <span aria-hidden className="absolute inset-y-0 right-0 w-14 bg-gradient-to-br from-[#ffb020]/25 to-[#ff7a2f]/5 [clip-path:polygon(40%_0,100%_0,100%_100%,0_100%)]" />
+        <Car size={40} strokeWidth={1.6} className="relative text-[#e8790f]" />
       </div>
       <div>
-        <p className="font-bold text-gray-400">Selecciona un vehículo</p>
-        <p className="text-xs text-gray-300 mt-1">Toca cualquier vehículo de la lista</p>
+        <p className="font-black text-[#1c1630]">Selecciona un vehículo</p>
+        <p className="text-xs text-[#8a80a6] mt-1">Toca cualquier vehículo de la lista para ver su detalle</p>
       </div>
     </div>
   )
@@ -1018,7 +1001,10 @@ export default function VisitantesPage() {
   const tarifaActivo = seleccionado && config
     ? (seleccionado.tipo_vehiculo?.toLowerCase() === 'moto' ? config.tarifa_moto : config.tarifa_carro)
     : 0
-  const estadoActivo = estadoTiempo(cobroActivo.mins, cobroActivo.total)
+  const estadoActivo = estadoTiempo(cobroActivo.total)
+  const esCarroActivo = seleccionado?.tipo_vehiculo?.toLowerCase() === 'carro'
+  const esElectricaActivo = seleccionado?.placa?.toUpperCase() === 'ELECTRICA'
+  const IconoActivo = esCarroActivo ? CarFront : esElectricaActivo ? Zap : Bike
 
   return (
     <>
@@ -1031,77 +1017,71 @@ export default function VisitantesPage() {
         }
       `}</style>
 
-      <div className="min-h-dvh bg-[#f0f2f5]">
+      <div className="flex flex-col h-dvh bg-[#f4f1f9]">
         <Sidebar />
-        <div className="flex flex-col min-h-dvh lg:ml-64">
+        <div className="flex flex-col flex-1 min-h-0 lg:ml-64">
           <TopBar titulo="Accesos" />
 
-          <div className="flex h-[calc(100dvh-56px-64px)] lg:h-[calc(100dvh-0px)] overflow-hidden bg-[#f0f2f5] lg:gap-4 lg:p-4">
+          <div className="flex flex-1 min-h-0 overflow-hidden lg:gap-4 lg:p-4">
 
-            {/* ══ COLUMNA LISTA ══════════════════════════════ */}
-            <div className={`w-full lg:w-[22rem] xl:w-[26rem] shrink-0 flex flex-col bg-white border-r border-gray-100
-              lg:rounded-3xl lg:border lg:border-gray-100 lg:shadow-sm overflow-hidden
+            {/* ══ COLUMNA LISTA — más ancha en PC, tarjetas en 2 columnas ══ */}
+            <div className={`w-full lg:w-[23rem] xl:w-[35rem] 2xl:w-[41rem] shrink-0 flex flex-col bg-white
+              lg:rounded-3xl lg:border lg:border-[#e8e3f2] lg:shadow-[0_22px_44px_-30px_rgba(28,22,48,0.4)]
+              overflow-y-auto lg:overflow-hidden overscroll-contain
               ${vistaMovil === 'detalle' ? 'hidden lg:flex' : 'flex'}`}>
 
-              {/* Cabecera lista — título, botones, stats y búsqueda/filtro */}
-              <div className="px-4 py-3.5 border-b border-gray-100 shrink-0 space-y-3">
-                <div>
-                  <h1 className="font-black text-gray-900 text-[17px] leading-none">Vehículos adentro</h1>
-                  <p className="text-[11px] text-gray-400 mt-1">
-                    {visitantes.length} {visitantes.length === 1 ? 'activo' : 'activos'} en este momento
-                  </p>
+              {/* Cabecera — título, botones, stats y búsqueda/filtro */}
+              <div className="px-4 pt-4 pb-3.5 lg:border-b border-[#efeaf7] shrink-0 space-y-3.5">
+                <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] flex items-center justify-center shrink-0 shadow-[0_10px_20px_-10px_rgba(255,122,47,0.95)]">
+                      <Car size={20} className="text-[#2a1600]" strokeWidth={2.4} />
+                    </span>
+                    <div className="min-w-0">
+                      <h1 className="font-black text-[#1c1630] text-[17px] leading-none">Vehículos adentro</h1>
+                      <p className="text-[11px] text-[#8a80a6] mt-1.5">
+                        {visitantes.length} {visitantes.length === 1 ? 'activo' : 'activos'} en este momento
+                      </p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 xl:w-[19rem] shrink-0">
+                    <RegistrarPropietarioModal onSuccess={() => setRefreshKey(k => k + 1)} />
+                    <RegistroVisitanteModal onSuccess={() => setRefreshKey(k => k + 1)} />
+                  </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2">
-                  <RegistrarPropietarioModal onSuccess={() => setRefreshKey(k => k + 1)} />
-                  <RegistroVisitanteModal onSuccess={() => setRefreshKey(k => k + 1)} />
-                </div>
-
-                {/* Stats — grilla de 3 columnas, siempre visibles sin recortarse */}
+                {/* Stats — 3 columnas, siempre visibles sin recortarse */}
                 <div className="grid grid-cols-3 gap-2">
-                  <div className="bg-gray-50 rounded-xl px-2 py-2 min-w-0">
-                    <div className="flex items-center gap-1 mb-1">
-                      <div className="w-5 h-5 rounded-md bg-white shadow-sm flex items-center justify-center shrink-0">
-                        <CalendarDays size={10} className="text-emerald-500" />
+                  {[
+                    { label: 'Hoy', valor: formatPesos(totales.hoy), icon: CalendarDays },
+                    { label: 'Mes', valor: formatPesos(totales.mes), icon: Wallet },
+                    { label: 'Activos', valor: String(visitantes.length), icon: Car },
+                  ].map(({ label, valor, icon: Icon }) => (
+                    <div key={label} className="flex items-center gap-2.5 rounded-2xl bg-[#faf8fd] border border-[#eee9f6] px-2.5 py-2 min-w-0">
+                      <span className="hidden sm:flex lg:hidden xl:flex w-8 h-8 rounded-xl bg-gradient-to-br from-[#ffb020]/25 to-[#ff7a2f]/10 text-[#c2600a] items-center justify-center shrink-0">
+                        <Icon size={15} />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-bold text-[#8a80a6] uppercase tracking-[0.12em] leading-none truncate">{label}</p>
+                        <p className="text-[13px] sm:text-sm font-black text-[#1c1630] leading-tight mt-1 truncate tabular-nums">{valor}</p>
                       </div>
-                      <p className="text-[8px] font-bold text-gray-400 uppercase tracking-wide leading-none truncate">Hoy</p>
                     </div>
-                    <p className="text-[12px] font-black text-emerald-600 leading-tight truncate">{formatPesos(totales.hoy)}</p>
-                  </div>
-                  <div className="bg-gray-50 rounded-xl px-2 py-2 min-w-0">
-                    <div className="flex items-center gap-1 mb-1">
-                      <div className="w-5 h-5 rounded-md bg-white shadow-sm flex items-center justify-center shrink-0">
-                        <Wallet size={10} className="text-gray-500" />
-                      </div>
-                      <p className="text-[8px] font-bold text-gray-400 uppercase tracking-wide leading-none truncate">Mes</p>
-                    </div>
-                    <p className="text-[12px] font-black text-gray-900 leading-tight truncate">{formatPesos(totales.mes)}</p>
-                  </div>
-                  <div className="bg-gray-50 rounded-xl px-2 py-2 min-w-0">
-                    <div className="flex items-center gap-1 mb-1">
-                      <div className="w-5 h-5 rounded-md bg-white shadow-sm flex items-center justify-center shrink-0">
-                        <Car size={10} className="text-blue-500" />
-                      </div>
-                      <p className="text-[8px] font-bold text-gray-400 uppercase tracking-wide leading-none truncate">Activos</p>
-                    </div>
-                    <p className="text-[12px] font-black text-gray-900 leading-tight">{visitantes.length}</p>
-                  </div>
+                  ))}
                 </div>
-
 
                 {/* Búsqueda por placa + filtro por tipo */}
                 <div className="flex items-center gap-2">
                   <div className="relative flex-1 min-w-0">
-                    <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-300 pointer-events-none" />
+                    <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#b3aac8] pointer-events-none" />
                     <input
                       value={busqueda}
                       onChange={e => setBusqueda(e.target.value)}
                       placeholder="Buscar placa…"
-                      className="w-full pl-8 pr-2.5 py-2 text-xs rounded-lg border border-gray-200 bg-white
-                        focus:outline-none focus:border-gray-400 placeholder:text-gray-300 text-gray-900 transition-colors"
+                      className="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl border border-[#e8e3f2] bg-white text-[#1c1630]
+                        focus:outline-none focus:border-[#ffb020] focus:ring-2 focus:ring-[#ffb020]/25 placeholder:text-[#b3aac8] transition-all"
                     />
                   </div>
-                  <div className="flex items-center gap-0.5 bg-gray-50 rounded-lg p-0.5 shrink-0">
+                  <div className="flex items-center gap-0.5 bg-[#f4f1f9] rounded-xl p-1 shrink-0">
                     {([
                       { v: 'todos', label: 'Todos' },
                       { v: 'carro', label: `Carros${totalCarros ? ` · ${totalCarros}` : ''}` },
@@ -1110,8 +1090,10 @@ export default function VisitantesPage() {
                       <button
                         key={op.v}
                         onClick={() => setFiltroTipo(op.v)}
-                        className={`px-2 py-1.5 rounded-md text-[10px] font-bold whitespace-nowrap transition-colors
-                          ${filtroTipo === op.v ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-400 hover:text-gray-600'}`}
+                        className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition-all
+                          ${filtroTipo === op.v
+                            ? 'bg-[#161027] text-white shadow-sm'
+                            : 'text-[#8a80a6] hover:text-[#1c1630]'}`}
                       >
                         {op.label}
                       </button>
@@ -1120,53 +1102,55 @@ export default function VisitantesPage() {
                 </div>
               </div>
 
-              {/* Lista de vehículos */}
-              <div className="flex-1 overflow-y-auto overscroll-contain p-3 space-y-3">
+              {/* Lista de vehículos — grilla de 2 columnas en pantallas anchas */}
+              <div className="shrink-0 lg:shrink lg:flex-1 lg:min-h-0 lg:overflow-y-auto overscroll-contain bg-[#faf8fd]/70 p-3 pb-6 lg:pb-3">
                 {visitantes.length === 0 ? (
                   <div className="flex flex-col items-center justify-center h-48 gap-3 px-4">
-                    <div className="w-16 h-16 rounded-2xl bg-gray-50 flex items-center justify-center">
-                      <Car size={28} strokeWidth={1.5} className="text-gray-200" />
+                    <div className="w-16 h-16 rounded-2xl bg-white border border-[#eee9f6] flex items-center justify-center">
+                      <Car size={28} strokeWidth={1.5} className="text-[#d3cbe6]" />
                     </div>
                     <div className="text-center">
-                      <p className="text-sm font-semibold text-gray-400">Sin vehículos ahora</p>
-                      <p className="text-xs text-gray-300 mt-0.5">Los vehículos aparecen aquí al registrar la entrada</p>
+                      <p className="text-sm font-bold text-[#8a80a6]">Sin vehículos ahora</p>
+                      <p className="text-xs text-[#b3aac8] mt-0.5">Los vehículos aparecen aquí al registrar la entrada</p>
                     </div>
                   </div>
                 ) : visitantesFiltrados.length === 0 ? (
                   <div className="flex flex-col items-center justify-center h-48 gap-3 px-4">
-                    <div className="w-16 h-16 rounded-2xl bg-gray-50 flex items-center justify-center">
-                      <Search size={24} strokeWidth={1.5} className="text-gray-200" />
+                    <div className="w-16 h-16 rounded-2xl bg-white border border-[#eee9f6] flex items-center justify-center">
+                      <Search size={24} strokeWidth={1.5} className="text-[#d3cbe6]" />
                     </div>
                     <div className="text-center">
-                      <p className="text-sm font-semibold text-gray-400">Sin resultados</p>
-                      <p className="text-xs text-gray-300 mt-0.5">Prueba con otra placa o quita el filtro</p>
+                      <p className="text-sm font-bold text-[#8a80a6]">Sin resultados</p>
+                      <p className="text-xs text-[#b3aac8] mt-0.5">Prueba con otra placa o quita el filtro</p>
                     </div>
                   </div>
                 ) : (
-                  visitantesFiltrados.map(v => (
-                    <TarjetaVehiculo
-                      key={v.id}
-                      v={v}
-                      activa={seleccionado?.id === v.id}
-                      calcularCobro={calcularCobro}
-                      onClick={() => seleccionar(v)}
-                      tick={tick}
-                    />
-                  ))
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-2.5 content-start">
+                    {visitantesFiltrados.map(v => (
+                      <TarjetaVehiculo
+                        key={v.id}
+                        v={v}
+                        activa={seleccionado?.id === v.id}
+                        calcularCobro={calcularCobro}
+                        onClick={() => seleccionar(v)}
+                        tick={tick}
+                      />
+                    ))}
+                  </div>
                 )}
               </div>
             </div>
 
             {/* ══ PANEL DERECHO ══════════════════════════════ */}
-            <div className={`flex-1 min-w-0 overflow-y-auto overscroll-contain bg-[#f0f2f5]
+            <div className={`flex-1 min-w-0 overflow-y-auto overscroll-contain
               ${vistaMovil === 'lista' && !mostrarPanelRecibo && !mostrarDetalle ? 'hidden lg:flex lg:flex-col' : 'flex flex-col'}`}>
 
               {/* Botón volver en móvil */}
               {(mostrarPanelRecibo || mostrarDetalle) && (
-                <div className="px-4 pt-4 pb-0 lg:hidden shrink-0">
+                <div className="px-3 pt-3 pb-0 lg:hidden shrink-0">
                   <button onClick={volver}
-                    className="flex items-center gap-1.5 text-sm font-semibold text-gray-500 hover:text-gray-900 transition-colors">
-                    <ChevronLeft size={16} /> Volver a la lista
+                    className="inline-flex items-center gap-1 pl-2 pr-3.5 py-2 rounded-full bg-white border border-[#e6e0f2] text-sm font-bold text-[#1c1630] shadow-sm active:scale-[0.97] transition-all">
+                    <ChevronLeft size={17} className="text-[#e8790f]" /> Volver a la lista
                   </button>
                 </div>
               )}
@@ -1197,48 +1181,52 @@ export default function VisitantesPage() {
                 </>
               )}
 
-              {/* DETALLE ACTIVO — todo fusionado en una sola tarjeta tipo boleta */}
+              {/* DETALLE ACTIVO — tema claro, tarjeta tipo boleto */}
               {mostrarDetalle && (
-                <div className="p-4 lg:p-8 w-full fade-in" key={seleccionado.id}>
-                  <div className="max-w-md mx-auto lg:max-w-lg space-y-3">
+                <div className="acc-rise p-3 sm:p-4 lg:p-1 xl:p-2 w-full" key={seleccionado.id}>
+                  <div className="max-w-[34rem] mx-auto space-y-3">
 
                     {/* Error */}
                     {errorAccion && (
-                      <div className="flex items-center gap-2 px-4 py-3 bg-red-50 border border-red-100 rounded-xl">
+                      <div className="flex items-center gap-2 px-4 py-3 bg-red-50 border border-red-100 rounded-2xl">
                         <AlertTriangle size={13} className="text-red-400 shrink-0" />
                         <p className="text-xs text-red-600 flex-1">{errorAccion}</p>
                         <button onClick={() => setErrorAccion('')} className="text-red-300 hover:text-red-500"><X size={13} /></button>
                       </div>
                     )}
 
-                    <div className="bg-white rounded-3xl border border-gray-200 overflow-hidden shadow-sm">
-                      {/* Franja superior de estado — color según cuánto tiempo lleva */}
-                      <div className={`h-1.5 w-full ${estadoActivo.barra}`} />
+                    <div className="@container relative overflow-hidden rounded-[28px] bg-white border border-[#e6e0f2] shadow-[0_30px_60px_-32px_rgba(28,22,48,0.5)]">
 
-                      {/* Encabezado centrado tipo "perfil" */}
-                      <div className="px-5 lg:px-7 pt-7 pb-5 flex flex-col items-center text-center">
-                        <VehiculoIcon tipo={seleccionado.tipo_vehiculo} size="lg" className="mb-3 shadow-sm" />
-                        <h2 className="text-3xl lg:text-4xl font-black text-gray-900 tracking-[0.05em] font-mono">
+                      {/* ── Hero: ícono, placa y chips ── */}
+                      <div className="relative overflow-hidden px-5 pt-9 pb-6 flex flex-col items-center text-center bg-gradient-to-b from-[#fff5e2] via-[#fffaf1] to-white">
+                        <span className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-[#ffb020] to-[#ff7a2f]" />
+                        <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-1/2 bg-gradient-to-br from-[#ffb020]/25 to-[#ff7a2f]/5 [clip-path:polygon(45%_0,100%_0,100%_100%,0_100%)]" />
+                        <span aria-hidden className="pointer-events-none absolute -left-16 -top-20 w-52 h-52 rounded-full bg-[#ffb020]/15 blur-3xl" />
+
+                        <span className="relative w-[68px] h-[68px] rounded-[22px] bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] ring-4 ring-white flex items-center justify-center shadow-[0_16px_30px_-10px_rgba(255,122,47,0.9)]">
+                          <IconoActivo size={30} className="text-[#2a1600]" strokeWidth={2.3} />
+                        </span>
+                        <h2 className="relative mt-4 text-4xl @sm:text-5xl font-black font-mono tracking-[0.06em] text-[#1c1630] break-all leading-none">
                           {seleccionado.placa?.toUpperCase() || '—'}
                         </h2>
-                        <div className="flex flex-wrap items-center justify-center gap-1.5 mt-3">
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gray-100 text-[10px] font-bold text-gray-500 uppercase tracking-wide">
-                            {seleccionado.placa?.toUpperCase() === 'ELECTRICA' ? 'Eléctrica' : seleccionado.tipo_vehiculo}
+                        <div className="relative flex flex-wrap items-center justify-center gap-2 mt-4">
+                          <span className="inline-flex items-center px-3 py-1 rounded-full border border-[#ded5f2] bg-white/80 text-[10px] font-bold text-[#5b4a8a] uppercase tracking-[0.14em]">
+                            {esElectricaActivo ? 'Eléctrica' : seleccionado.tipo_vehiculo}
                           </span>
-                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wide ${estadoActivo.bg} ${estadoActivo.text}`}>
+                          <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[10px] font-bold uppercase tracking-[0.14em] ${estadoActivo.chip}`}>
                             <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${estadoActivo.dot}`} />
                             {estadoActivo.label}
                           </span>
-                          <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-gray-100 text-[10px] font-bold text-gray-500 uppercase tracking-wide font-mono">
+                          <span className="inline-flex items-center px-3 py-1 rounded-full border border-[#ded5f2] bg-white/80 text-[10px] font-bold text-[#5b4a8a] tracking-[0.1em] font-mono">
                             #{seleccionado.numero_recibo}
                           </span>
                         </div>
                       </div>
 
-                      {/* Anillo de tiempo + datos en formato lista */}
-                      <div className="px-5 lg:px-7 pb-5 pt-5 border-t border-gray-100 flex items-center gap-5">
+                      {/* ── Anillo de tiempo + datos ── */}
+                      <div className="px-5 py-5 flex flex-col items-center gap-5 @[26rem]:flex-row">
                         <AnilloTiempo entrada={seleccionado.fecha_entrada} tipo={seleccionado.tipo_vehiculo} calcularCobro={calcularCobro} />
-                        <div className="flex-1 min-w-0 divide-y divide-gray-50">
+                        <div className="w-full min-w-0 space-y-2 @[26rem]:flex-1">
                           <FilaInfo
                             icon={Clock}
                             label="Entrada"
@@ -1257,55 +1245,72 @@ export default function VisitantesPage() {
                         </div>
                       </div>
 
-                      {/* Desglose de cobro, estilo boleta con borde perforado */}
-                      <div className="relative mx-5 lg:mx-7 border-t border-dashed border-gray-200 pt-4 pb-5">
-                        <div className="absolute -left-[30px] -top-[9px] w-4 h-4 rounded-full bg-[#f0f2f5] border border-gray-100" />
-                        <div className="absolute -right-[30px] -top-[9px] w-4 h-4 rounded-full bg-[#f0f2f5] border border-gray-100" />
-                        <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2">
-                          {cobroActivo.total === 0
-                            ? 'Dentro de las 2 horas gratuitas'
-                            : `Bloque${bloquesActivo > 1 ? 's' : ''} de 12h: ${bloquesActivo} × ${formatPesos(tarifaActivo)}`}
-                        </p>
-                        <div className="flex items-end justify-between gap-3">
-                          <p className="text-xs font-bold text-gray-500 uppercase tracking-wide shrink-0">A cobrar ahora</p>
-                          <p className="text-3xl font-black text-gray-900 tracking-tight leading-none">
+                      {/* ── Borde perforado estilo boleto ── */}
+                      <div className="relative mx-5 border-t border-dashed border-[#ddd5ee]">
+                        <span className="absolute -left-[30px] -top-[10px] w-5 h-5 rounded-full bg-[#f4f1f9] border border-[#e6e0f2]" />
+                        <span className="absolute -right-[30px] -top-[10px] w-5 h-5 rounded-full bg-[#f4f1f9] border border-[#e6e0f2]" />
+                      </div>
+
+                      {/* ── Desglose y total ── */}
+                      <div className="px-5 pt-5 pb-4 space-y-3">
+                        <div className="flex items-center gap-2.5">
+                          <span className="w-8 h-8 rounded-xl bg-[#f3effb] text-[#5b4a8a] flex items-center justify-center shrink-0">
+                            <Clock size={15} />
+                          </span>
+                          <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#5b4a8a]">
+                            {cobroActivo.total === 0
+                              ? 'Dentro de las 2 horas gratuitas'
+                              : `Bloque${bloquesActivo > 1 ? 's' : ''} de 12h: ${bloquesActivo} × ${formatPesos(tarifaActivo)}`}
+                          </p>
+                        </div>
+
+                        <div className="relative overflow-hidden rounded-2xl border border-[#ffd58a]/70 bg-gradient-to-r from-[#fff1d2] via-[#fff7e6] to-white px-4 py-4 flex items-center justify-between gap-3">
+                          <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-1/3 bg-gradient-to-br from-[#ffb020]/20 to-transparent [clip-path:polygon(40%_0,100%_0,100%_100%,0_100%)]" />
+                          <p className="relative text-[11px] font-bold uppercase tracking-[0.14em] text-[#8a5a10]">A cobrar ahora</p>
+                          <p className="relative text-4xl font-black tracking-tight leading-none text-[#1c1630] tabular-nums">
                             {formatPesos(cobroActivo.total)}
                           </p>
                         </div>
                       </div>
 
-                      {/* Acciones admin */}
+                      {/* ── Acciones admin ── */}
                       {esAdmin && (
-                        <div className="flex items-center gap-2 px-5 lg:px-7 py-3 border-t border-gray-100">
+                        <div className="flex items-center gap-2 px-5 pb-3">
                           <button onClick={() => { setErrorAccion(''); setModalEditar(true) }}
-                            className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-200 text-xs font-semibold text-gray-600 hover:bg-gray-50 transition-colors">
+                            className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#e6e0f2] text-xs font-bold text-[#5b4a8a] hover:bg-[#faf8fd] transition-colors">
                             <Pencil size={13} /> Editar
                           </button>
                           <button onClick={() => { setErrorAccion(''); setModalEliminar(true) }}
-                            className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-red-100 text-xs font-semibold text-red-500 hover:bg-red-50 transition-colors">
+                            className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-red-100 text-xs font-bold text-red-500 hover:bg-red-50 transition-colors">
                             <Trash2 size={13} /> Eliminar
                           </button>
-                          <span className="ml-auto text-[10px] text-gray-300">Solo admin</span>
+                          <span className="ml-auto text-[10px] font-bold uppercase tracking-wider text-[#b3aac8]">Solo admin</span>
                         </div>
                       )}
 
-                      {/* Copiar recibo + Registrar salida */}
-                      <div className="px-5 lg:px-7 pb-6 pt-1 flex items-center gap-2">
+                      {/* ── Copiar recibo + Registrar salida ── */}
+                      <div className="px-5 pb-5 flex items-center gap-2.5">
                         <button
                           onClick={copiarRecibo}
                           title="Copiar resumen del recibo"
-                          className="shrink-0 w-[52px] h-[52px] flex items-center justify-center rounded-2xl
-                            border border-gray-200 text-gray-500 hover:bg-gray-50 active:scale-[0.96] transition-all"
+                          aria-label="Copiar resumen del recibo"
+                          className="shrink-0 w-[54px] h-[54px] flex items-center justify-center rounded-2xl
+                            border border-[#e6e0f2] bg-white text-[#5b4a8a] hover:bg-[#faf8fd] active:scale-[0.96] transition-all"
                         >
                           {copiado ? <Check size={19} className="text-emerald-500" /> : <Copy size={18} />}
                         </button>
                         <button
                           onClick={() => setModalSalida(true)}
-                          className="flex-1 flex items-center justify-center gap-2.5 py-3.5 rounded-2xl
-                            bg-gray-900 text-white font-bold text-base
-                            hover:bg-gray-800 active:scale-[0.98] transition-all shadow-sm"
+                          className="group relative flex-1 h-[54px] overflow-hidden flex items-center justify-center gap-2.5 rounded-2xl
+                            bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] text-[#2a1600] font-black text-base
+                            shadow-[0_16px_30px_-14px_rgba(255,122,47,0.95)] hover:brightness-105 active:scale-[0.98] transition-all
+                            focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff7a2f]"
                         >
-                          <LogOut size={20} /> Registrar salida
+                          <span aria-hidden className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/4 -skew-x-[20deg] bg-white/35 blur-md
+                            transition-transform duration-700 ease-out group-hover:translate-x-[550%]" />
+                          <LogOut size={20} className="relative" />
+                          <span className="relative">Registrar salida</span>
+                          <ChevronRight size={18} className="absolute right-4 opacity-60 transition-transform group-hover:translate-x-0.5" />
                         </button>
                       </div>
                     </div>
