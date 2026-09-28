@@ -76,18 +76,33 @@ function estadoTiempo(mins: number, total: number) {
 // Progreso circular (conic-gradient) — muestra qué tan avanzado va el
 // tiempo dentro del bloque actual (las 2h gratis, o el bloque de 12h
 // de cobro vigente). Es puramente visual/informativo.
-function AnilloTiempo({ mins, total, size = 84 }: { mins: number; total: number; size?: number }) {
-  const estado = estadoTiempo(mins, total)
+function AnilloTiempo({ entrada, tipo, calcularCobro, size = 92 }: {
+  entrada: string
+  tipo: string
+  calcularCobro: (entrada: string, tipo: string) => { total: number; mins: number }
+  size?: number
+}) {
+  // Se actualiza cada segundo por sí solo (reloj en vivo + aro continuo)
+  const ahora = useAhora()
+  const seg = Math.max(0, Math.floor((ahora - new Date(entrada).getTime()) / 1000))
+  const { total } = calcularCobro(entrada, tipo)
+  const estado = estadoTiempo(Math.floor(seg / 60), total)
+
   const pct = total === 0
-    ? Math.min(mins / 120, 1)
-    : Math.min(((mins - 120) % 720) / 720, 1)
+    ? Math.min(seg / 7200, 1)                     // 2 horas gratis
+    : Math.min(((seg - 7200) % 43200) / 43200, 1) // bloque de 12h vigente
+
+  const hh = String(Math.floor(seg / 3600)).padStart(2, '0')
+  const mm = String(Math.floor((seg % 3600) / 60)).padStart(2, '0')
+  const ss = String(seg % 60).padStart(2, '0')
+
   return (
     <div
       className="relative shrink-0 rounded-full flex items-center justify-center"
       style={{ width: size, height: size, background: `conic-gradient(${estado.anillo} ${pct * 360}deg, #eef1f4 0deg)` }}
     >
       <div className="absolute inset-[7px] rounded-full bg-white flex flex-col items-center justify-center">
-        <p className="text-sm font-black text-gray-900 leading-none">{duracionTexto(mins)}</p>
+        <p className="font-mono text-[13px] font-black text-gray-900 leading-none tabular-nums">{hh}:{mm}:{ss}</p>
         <p className="text-[8px] text-gray-400 mt-1 uppercase tracking-wide">transcurrido</p>
       </div>
     </div>
@@ -228,52 +243,162 @@ function TotalesPeriodo() {
 }
 
 // ── Tarjeta de vehículo en lista ──────────────────────────────
-function TarjetaVehiculo({ v, activa, calcularCobro, onClick, tick }: {
+// Colores por tipo: azul = carro, violeta = moto. Las clases van completas
+// (no interpoladas) para que Tailwind las detecte al compilar.
+const TARJETA_CFG = {
+  carro: {
+    border: 'border-blue-100', ring: 'ring-blue-500',
+    wash: 'bg-blue-50/70', shapeLight: 'bg-blue-100/70', shapeSolid: 'bg-blue-500',
+    pillBg: 'bg-blue-50', pillText: 'text-blue-600', pillIcon: 'bg-blue-500',
+    chipBg: 'bg-blue-50', chipText: 'text-blue-600',
+    avatarBg: 'bg-blue-100', avatarIcon: 'text-blue-500',
+    marca: 'text-blue-500/10', tiempo: 'text-blue-600', punto: 'bg-blue-500',
+  },
+  moto: {
+    border: 'border-violet-100', ring: 'ring-violet-500',
+    wash: 'bg-violet-50/70', shapeLight: 'bg-violet-100/70', shapeSolid: 'bg-violet-500',
+    pillBg: 'bg-violet-50', pillText: 'text-violet-600', pillIcon: 'bg-violet-500',
+    chipBg: 'bg-violet-50', chipText: 'text-violet-600',
+    avatarBg: 'bg-violet-100', avatarIcon: 'text-violet-500',
+    marca: 'text-violet-500/10', tiempo: 'text-violet-600', punto: 'bg-violet-500',
+  },
+}
+
+// Imágenes del vehículo (PNG/WebP con fondo transparente) — van en
+// /public/vehiculos/. Si no existen, se usa la silueta del ícono como respaldo.
+const IMG_VEHICULO = {
+  carro: '/vehiculos/carro.png',
+  moto: '/vehiculos/moto.png',
+}
+
+// Reloj HH:MM:SS (con días si pasa de 24h)
+function formatoReloj(totalSeg: number) {
+  const seg = Math.max(0, totalSeg)
+  const d = Math.floor(seg / 86400)
+  const h = String(Math.floor((seg % 86400) / 3600)).padStart(2, '0')
+  const m = String(Math.floor((seg % 3600) / 60)).padStart(2, '0')
+  const s = String(seg % 60).padStart(2, '0')
+  return d > 0 ? `${d}d ${h}:${m}:${s}` : `${h}:${m}:${s}`
+}
+
+// "Ahora" que se actualiza cada segundo, propio de cada tarjeta, para que el
+// reloj corra en tiempo real sin re-renderizar toda la página cada segundo.
+function useAhora() {
+  const [ahora, setAhora] = useState(() => Date.now())
+  useEffect(() => {
+    const t = setInterval(() => setAhora(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [])
+  return ahora
+}
+
+function TarjetaVehiculo({ v, activa, calcularCobro, onClick }: {
   v: any
   activa: boolean
   calcularCobro: (entrada: string, tipo: string) => { total: number; mins: number }
   onClick: () => void
-  tick: number
+  tick?: number
 }) {
-  const { total, mins } = calcularCobro(v.fecha_entrada, v.tipo_vehiculo)
+  const ahora = useAhora()
+  const [imgFalla, setImgFalla] = useState(false)
+  const { total } = calcularCobro(v.fecha_entrada, v.tipo_vehiculo)
+  const segundos = Math.floor((ahora - new Date(v.fecha_entrada).getTime()) / 1000)
+
   const esCarro = v.tipo_vehiculo?.toLowerCase() === 'carro'
   const esElectrica = v.placa?.toUpperCase() === 'ELECTRICA'
-  const estado = estadoTiempo(mins, total)
+  const c = esCarro ? TARJETA_CFG.carro : TARJETA_CFG.moto
+  const Icono = esCarro ? Car : esElectrica ? Zap : Bike
 
   return (
     <button
       onClick={onClick}
-      className={`w-full text-left p-3 rounded-2xl border transition-all active:scale-[0.98]
-        ${activa
-          ? 'border-gray-900 ring-1 ring-gray-900 bg-white shadow-md'
-          : 'border-gray-100 bg-white hover:border-gray-200 hover:shadow-sm'}`}
+      className={`relative w-full text-left rounded-3xl border overflow-hidden bg-white transition-all active:scale-[0.98]
+        ${c.border}
+        ${activa ? `ring-2 ${c.ring} shadow-lg` : 'shadow-sm hover:shadow-md'}`}
     >
-      <div className="flex items-start justify-between gap-2 mb-2.5">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${esCarro ? 'bg-blue-50' : 'bg-violet-50'}`}>
-            {esCarro
-              ? <Car size={18} className="text-blue-500" />
-              : esElectrica
-                ? <Zap size={18} className="text-violet-500" />
-                : <Bike size={18} className="text-violet-500" />}
+      {/* Decoración de fondo: velo de color, banda diagonal, esquina sólida y
+          silueta grande del tipo de vehículo */}
+      <div className={`pointer-events-none absolute inset-0 ${c.wash}`} />
+      <div className={`pointer-events-none absolute -right-12 -top-10 w-40 h-64 rotate-[24deg] ${c.shapeLight}`} />
+      <div className={`pointer-events-none absolute -right-7 top-24 w-20 h-20 rotate-45 rounded-2xl ${c.shapeSolid} opacity-90`} />
+      {imgFalla ? (
+        <Icono
+          size={120}
+          strokeWidth={1.2}
+          className={`pointer-events-none absolute -right-3 top-1/2 -translate-y-[62%] ${c.marca}`}
+        />
+      ) : (
+        <div className="pointer-events-none absolute right-1 top-[3.4rem] w-[46%] h-[8.5rem] flex items-center justify-center">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={esCarro ? IMG_VEHICULO.carro : IMG_VEHICULO.moto}
+            alt=""
+            draggable={false}
+            onError={() => setImgFalla(true)}
+            className="max-w-full max-h-full object-contain drop-shadow-[0_10px_12px_rgba(15,23,42,0.25)]"
+          />
+        </div>
+      )}
+
+      <div className="relative p-4 space-y-3">
+        {/* Fila superior: etiqueta + estado */}
+        <div className="flex items-center justify-between gap-2">
+          <span className={`inline-flex items-center gap-2 pl-1 pr-3 py-1 rounded-full ${c.pillBg}`}>
+            <span className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${c.pillIcon}`}>
+              <Icono size={13} className="text-white" />
+            </span>
+            <span className={`text-[10px] font-bold tracking-widest uppercase ${c.pillText}`}>Visitante</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600 shrink-0">
+            <span className="w-4 h-4 rounded-full bg-emerald-500 flex items-center justify-center">
+              <Check size={10} strokeWidth={3.5} className="text-white" />
+            </span>
+            <span className="text-[10px] font-bold tracking-widest uppercase">Activo</span>
+          </span>
+        </div>
+
+        {/* Placa + tipo */}
+        <div>
+          <p className={`${(v.placa || '').length > 7 ? 'text-2xl' : 'text-[2rem]'} leading-none font-black tracking-wide text-gray-900 truncate pr-[44%]`}>
+            {v.placa?.toUpperCase() || '—'}
+          </p>
+          <span className={`inline-flex mt-2 px-3 py-1 rounded-full text-[11px] font-bold tracking-widest uppercase ${c.chipBg} ${c.chipText}`}>
+            {esElectrica ? 'Eléctrica' : v.tipo_vehiculo}
+          </span>
+        </div>
+
+        {/* Visita a */}
+        <div className="flex items-center gap-2.5 pr-[44%]">
+          <div className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${c.avatarBg}`}>
+            <User size={16} className={c.avatarIcon} />
           </div>
           <div className="min-w-0">
-            <p className="font-black text-[15px] text-gray-900 tracking-wide truncate">{v.placa?.toUpperCase() || '—'}</p>
-            <p className="text-[11px] text-gray-400">Entró {formatHora(v.fecha_entrada)}</p>
+            <p className="text-[9px] font-bold tracking-widest uppercase text-gray-400 leading-none mb-1">Visita a</p>
+            <p className="text-sm font-black text-gray-900 truncate leading-tight">{v.visita_a || 'Sin destino'}</p>
+            <p className="text-[11px] text-gray-400 mt-0.5 flex items-center gap-1">
+              <Clock size={10} /> Entró {formatHora(v.fecha_entrada)}
+            </p>
           </div>
         </div>
-        <span className={`inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wide px-2 py-1 rounded-full shrink-0 ${estado.bg} ${estado.text}`}>
-          <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${estado.dot}`} />
-          {estado.label}
-        </span>
-      </div>
-      <div className="flex items-center justify-between pt-2.5 border-t border-gray-50">
-        <span className="inline-flex items-center gap-1 text-xs font-semibold text-gray-500">
-          <Clock size={11} />{duracionTexto(mins)}
-        </span>
-        {total > 0
-          ? <span className="text-sm font-black text-gray-900">{formatPesos(total)}</span>
-          : <span className="text-xs font-semibold text-gray-300">Sin cobro aún</span>}
+
+        {/* Tiempo en vivo (con segundos) + valor a pagar */}
+        <div className="flex items-center justify-between gap-3 rounded-2xl bg-white/90 border border-white px-3.5 py-2.5 shadow-sm">
+          <div className="min-w-0">
+            <p className="text-[9px] font-bold tracking-widest uppercase text-gray-400 leading-none mb-1 flex items-center gap-1.5">
+              <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${c.punto}`} />
+              Tiempo
+            </p>
+            <p className={`font-mono text-lg font-black tabular-nums leading-none ${c.tiempo}`}>
+              {formatoReloj(segundos)}
+            </p>
+          </div>
+          <div className="text-right shrink-0">
+            <p className="text-[9px] font-bold tracking-widest uppercase text-gray-400 leading-none mb-1">A pagar</p>
+            {total > 0
+              ? <p className="text-lg font-black text-gray-900 leading-none">{formatPesos(total)}</p>
+              : <p className="text-lg font-black text-emerald-600 leading-none">Gratis</p>}
+          </div>
+        </div>
       </div>
     </button>
   )
@@ -914,7 +1039,7 @@ export default function VisitantesPage() {
           <div className="flex h-[calc(100dvh-56px-64px)] lg:h-[calc(100dvh-0px)] overflow-hidden bg-[#f0f2f5] lg:gap-4 lg:p-4">
 
             {/* ══ COLUMNA LISTA ══════════════════════════════ */}
-            <div className={`w-full lg:w-80 xl:w-96 shrink-0 flex flex-col bg-white border-r border-gray-100
+            <div className={`w-full lg:w-[22rem] xl:w-[26rem] shrink-0 flex flex-col bg-white border-r border-gray-100
               lg:rounded-3xl lg:border lg:border-gray-100 lg:shadow-sm overflow-hidden
               ${vistaMovil === 'detalle' ? 'hidden lg:flex' : 'flex'}`}>
 
@@ -996,7 +1121,7 @@ export default function VisitantesPage() {
               </div>
 
               {/* Lista de vehículos */}
-              <div className="flex-1 overflow-y-auto overscroll-contain p-3 space-y-2">
+              <div className="flex-1 overflow-y-auto overscroll-contain p-3 space-y-3">
                 {visitantes.length === 0 ? (
                   <div className="flex flex-col items-center justify-center h-48 gap-3 px-4">
                     <div className="w-16 h-16 rounded-2xl bg-gray-50 flex items-center justify-center">
@@ -1112,7 +1237,7 @@ export default function VisitantesPage() {
 
                       {/* Anillo de tiempo + datos en formato lista */}
                       <div className="px-5 lg:px-7 pb-5 pt-5 border-t border-gray-100 flex items-center gap-5">
-                        <AnilloTiempo mins={cobroActivo.mins} total={cobroActivo.total} />
+                        <AnilloTiempo entrada={seleccionado.fecha_entrada} tipo={seleccionado.tipo_vehiculo} calcularCobro={calcularCobro} />
                         <div className="flex-1 min-w-0 divide-y divide-gray-50">
                           <FilaInfo
                             icon={Clock}
