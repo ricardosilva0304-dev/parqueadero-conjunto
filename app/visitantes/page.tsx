@@ -334,7 +334,7 @@ function TarjetaVehiculo({ v, activa, calcularCobro, onClick }: {
                 alt=""
                 draggable={false}
                 onError={() => setImgFalla(true)}
-                className="w-full h-full object-contain scale-[1.55] drop-shadow-[0_4px_5px_rgba(28,22,48,0.25)]"
+                className="w-full h-full object-contain scale-[1.35] drop-shadow-[0_4px_5px_rgba(28,22,48,0.25)]"
               />
             )}
           </span>
