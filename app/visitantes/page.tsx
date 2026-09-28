@@ -308,23 +308,23 @@ function TarjetaVehiculo({ v, activa, calcularCobro, onClick }: {
     <button
       onClick={onClick}
       className={`group relative w-full text-left rounded-2xl overflow-hidden bg-white border transition-all duration-200
-        active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-[#ffb020]
+        active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-[#ff6a13]
         ${activa
-          ? 'border-[#ffb020] ring-2 ring-[#ffb020]/35 shadow-[0_14px_30px_-16px_rgba(255,122,47,0.75)]'
-          : 'border-[#e8e3f2] shadow-[0_1px_2px_rgba(28,22,48,0.04)] hover:border-[#ffcf7a] hover:shadow-[0_12px_26px_-16px_rgba(28,22,48,0.4)]'}`}
+          ? 'border-[#ff6a13] ring-2 ring-[#ff6a13]/30 shadow-[0_14px_30px_-16px_rgba(255,106,19,0.75)]'
+          : 'border-[#ebe8f3] shadow-[0_1px_2px_rgba(28,22,48,0.04)] hover:border-[#ffc9a3] hover:shadow-[0_12px_26px_-16px_rgba(28,22,48,0.4)]'}`}
     >
-      {/* Diagonal decorativa — misma forma que las tarjetas del sidebar */}
+      {/* Diagonal decorativa durazno */}
       <span
         aria-hidden
-        className={`pointer-events-none absolute inset-y-0 right-0 w-28 bg-gradient-to-br to-[#ff7a2f]/[0.03]
-          [clip-path:polygon(40%_0,100%_0,100%_100%,0_100%)] transition-colors
-          ${activa ? 'from-[#ffb020]/25' : 'from-[#ffb020]/[0.13]'}`}
+        className={`pointer-events-none absolute inset-y-0 right-0 w-32 bg-[#ffe6d5]
+          [clip-path:polygon(38%_0,100%_0,100%_100%,0_100%)] transition-opacity
+          ${activa ? 'opacity-100' : 'opacity-70'}`}
       />
 
       <div className="relative px-3 pt-3">
         <div className="flex items-center gap-3">
           {/* Miniatura del vehículo */}
-          <span className="relative w-16 h-14 shrink-0 rounded-xl bg-[#f6f3fb] flex items-center justify-center overflow-hidden">
+          <span className="relative w-16 h-14 shrink-0 rounded-xl bg-[#eeeef8] flex items-center justify-center overflow-hidden">
             {imgFalla ? (
               <Icono size={22} className="text-[#8a80a6]" />
             ) : (
@@ -340,45 +340,47 @@ function TarjetaVehiculo({ v, activa, calcularCobro, onClick }: {
           </span>
 
           <div className="min-w-0 flex-1">
-            <p className={`${placa.length > 7 ? 'text-base' : 'text-xl'} font-mono font-black tracking-wide text-[#1c1630] leading-none truncate`}>
+            <p className={`${placa.length > 7 ? 'text-base' : 'text-xl'} font-extrabold tracking-tight text-[#0f0d24] leading-none truncate`}>
               {placa}
             </p>
-            <p className="mt-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#8a80a6]">
-              <Icono size={11} className="text-[#e8790f] shrink-0" />
+            <p className="mt-1.5 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.1em] text-[#8a86a3]">
+              <Icono size={13} className="text-[#ff6a13] shrink-0" />
               <span className="truncate">{esElectrica ? 'Eléctrica' : v.tipo_vehiculo}</span>
             </p>
           </div>
 
-          <span className="self-start shrink-0 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-100 pl-1.5 pr-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-600">
+          <span className="self-start shrink-0 inline-flex items-center gap-1.5 rounded-full bg-[#ffece0] border border-[#ffcfb0] pl-2 pr-2.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-[#ff6a13]">
             <span className="relative flex h-1.5 w-1.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500" />
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#ff6a13] opacity-60" />
+              <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-[#ff6a13]" />
             </span>
             Activo
           </span>
         </div>
 
-        {/* Visita a + hora de entrada */}
-        <div className="mt-2.5 flex items-center gap-2 min-w-0">
-          <User size={13} className="text-[#8a80a6] shrink-0" />
-          <p className="text-[13px] font-bold text-[#1c1630] truncate leading-tight">{v.visita_a || 'Sin destino'}</p>
+        {/* Separador + visita a + hora de entrada */}
+        <div className="mt-2 border-t border-[#e9e7f3] pt-1.5 flex items-center gap-2 min-w-0">
+          <User size={14} className="text-[#8a86a3] shrink-0" />
+          <p className="text-[13px] font-extrabold text-[#0f0d24] truncate leading-tight">{v.visita_a || 'Sin destino'}</p>
         </div>
-        <p className="mt-0.5 pl-[21px] text-[11px] text-[#8a80a6] flex items-center gap-1">
-          <Clock size={10} /> Entró {formatHora(v.fecha_entrada)}
+        <p className="mt-0.5 pl-[22px] text-[11px] font-medium text-[#8a86a3] flex items-center gap-1.5">
+          <Clock size={11} className="shrink-0" /> Entró {formatHora(v.fecha_entrada)}
         </p>
       </div>
 
       {/* Tiempo en vivo + valor a pagar */}
-      <div className="relative mt-2.5 flex items-center justify-between gap-2 border-t border-[#efeaf7] bg-[#faf8fd]/90 px-3 py-2">
-        <p className="flex items-center gap-1.5 font-mono text-[15px] font-black tabular-nums leading-none text-[#d9650a]">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#ff8a2a] animate-pulse" />
+      <div className="relative mt-2 flex items-center justify-between gap-2 border-t border-[#efeef7] bg-[#f6f6fb] px-3 py-2">
+        <p className="flex items-center gap-2 text-[15px] font-extrabold tabular-nums leading-none text-[#ff6a13]">
+          <span className="w-[18px] h-[18px] rounded-full bg-[#ffe6d5] flex items-center justify-center shrink-0">
+            <Clock size={11} className="text-[#ff6a13]" strokeWidth={2.6} />
+          </span>
           {formatoReloj(segundos)}
         </p>
-        <p className="flex items-baseline gap-1.5 leading-none">
-          <span className="text-[9px] font-bold uppercase tracking-[0.12em] text-[#8a80a6]">A pagar</span>
-          {total > 0
-            ? <span className="text-[15px] font-black text-[#1c1630]">{formatPesos(total)}</span>
-            : <span className="text-[15px] font-black text-emerald-600">Gratis</span>}
+        <p className="flex items-center gap-1.5 leading-none">
+          <span className="text-[9px] font-extrabold uppercase tracking-[0.12em] text-[#8a86a3]">A pagar</span>
+          <span className="rounded-full bg-[#ffe6d5] px-2.5 py-0.5 text-[13px] font-extrabold text-[#ff6a13]">
+            {total > 0 ? formatPesos(total) : 'Gratis'}
+          </span>
         </p>
       </div>
     </button>

@@ -83,7 +83,11 @@ export default function RegistrarPropietarioModal({ onSuccess }: { onSuccess?: (
     if (open) {
       resetearTodo()
       getVigilantesQR().then(setVigilantes).catch(() => { })
-      getApartamentosConVehiculos().then(({ apartamentos }) => setApartamentos(apartamentos)).catch(() => { })
+      getApartamentosConVehiculos().then(({ apartamentos, vehiculos }) => {
+        // Solo torres/apartamentos que tienen al menos un vehículo activo registrado
+        const conVehiculo = new Set(vehiculos.map((v: any) => `${v.torre}-${v.numero}`))
+        setApartamentos(apartamentos.filter((a: any) => conVehiculo.has(`${a.torre}-${a.numero}`)))
+      }).catch(() => { })
     }
   }, [open, resetearTodo])
 

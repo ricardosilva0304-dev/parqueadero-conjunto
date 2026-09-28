@@ -5,20 +5,18 @@ import { getNextReceiptNumber, registrarVisitante, getVigilantes } from '@/app/v
 import { createClient } from '@/lib/supabase/client'
 import {
   Plus, Search, User, X, Car, Bike, AlertCircle, CheckCircle2, Zap, PartyPopper,
-  Building2, ShieldCheck, MessageSquare
+  Building2, ShieldCheck, UserPlus
 } from 'lucide-react'
 
-const inputClass = `w-full px-3 py-3 text-sm rounded-xl border border-gray-200
-  focus:outline-none focus:border-gray-400 bg-white placeholder:text-gray-300 text-gray-900 transition-colors`
-const labelClass = "flex items-center gap-1.5 text-xs font-bold text-gray-500 uppercase tracking-widest mb-2"
+const inputClass = `w-full px-4 h-12 text-sm rounded-xl border border-[#e4e6f0] font-medium
+  focus:outline-none focus:border-[#ff7a2f] focus:ring-2 focus:ring-[#ff7a2f]/15 bg-white placeholder:text-gray-300 text-[#161027] transition-colors`
+const labelClass = "flex items-center gap-2 text-[11px] font-extrabold text-[#4a4a68] uppercase tracking-widest mb-2"
 
-/** Ícono pequeño a modo de "badge" redondo, para acompañar cada label del
- *  formulario — el mismo lenguaje visual que el resto de la app (íconos
- *  con fondo suave), aplicado aquí a los títulos de campo. */
+/** Ícono cuadrado con fondo suave que acompaña cada título de campo. */
 function LabelIcon({ icon: Icon }: { icon: any }) {
   return (
-    <span className="inline-flex items-center justify-center w-4 h-4 rounded bg-gray-100 text-gray-400 shrink-0">
-      <Icon size={10} />
+    <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-[#eceef7] text-[#2a2a4a] shrink-0">
+      <Icon size={13} />
     </span>
   )
 }
@@ -161,66 +159,65 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
         </button>
       </DialogTrigger>
 
-      <DialogContent className="rounded-2xl border-gray-100 p-0 overflow-hidden w-[calc(100vw-1.5rem)] sm:w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto">
-        <DialogHeader className="px-5 pt-5 pb-4 border-b border-white/10 bg-[#161027]">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div>
-              <DialogTitle className="text-base font-black text-white">Registrar Visitante</DialogTitle>
-              <p className="text-xs text-white/50 mt-0.5">Rellena todos los campos obligatorios</p>
+      <DialogContent className="rounded-2xl border-gray-100 p-0 overflow-hidden w-[calc(100vw-1.5rem)] sm:w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto bg-[#f6f7fb]">
+        <DialogHeader className="px-5 py-4 bg-[#1c1c33]">
+          <div className="flex items-center justify-between gap-3 pr-6">
+            <div className="flex items-center gap-3 min-w-0">
+              <UserPlus size={26} className="text-white shrink-0" />
+              <div className="min-w-0">
+                <DialogTitle className="text-lg font-extrabold text-white leading-tight">Registrar Visitante</DialogTitle>
+                <p className="text-xs text-[#aeb3d6] mt-0.5">Rellena todos los campos obligatorios</p>
+              </div>
             </div>
-            <div className="flex items-center gap-1.5 bg-white/10 rounded-xl px-3 py-1.5 self-start">
-              <span className="text-xs text-white/50 font-mono">Recibo #</span>
+            <div className="flex items-center gap-1.5 bg-white/10 rounded-xl px-3 py-2 shrink-0">
+              <span className="text-xs text-white/60 font-medium">Recibo #</span>
               <input
                 type="number" value={recibo}
                 onChange={e => setRecibo(Math.max(1, parseInt(e.target.value) || 1))}
                 min={1}
-                className="w-16 bg-transparent text-sm font-mono font-black text-white text-right
+                className="w-14 bg-transparent text-sm font-extrabold text-white text-right
                            focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none"
               />
             </div>
           </div>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="px-5 py-5 space-y-5">
+        <form onSubmit={handleSubmit} className="px-5 pt-5 pb-5 space-y-5 bg-white">
 
           {/* ── Toggle: visita al salón comunal (sin residente) ── */}
           <button
             type="button"
             onClick={toggleSalonComunal}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl border-2 transition-all text-left
+            className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-xl border transition-all text-left
               ${salonComunal
-                ? 'border-amber-400 bg-amber-50 shadow-sm'
-                : 'border-gray-200 bg-white hover:border-gray-300'}`}
+                ? 'border-[#ff7a2f] bg-[#fff3ea]'
+                : 'border-[#eceef5] bg-[#f6f7fb] hover:border-[#dcdfee]'}`}
           >
             <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-colors
-              ${salonComunal ? 'bg-amber-400 border-amber-400' : 'border-gray-300 bg-white'}`}>
+              ${salonComunal ? 'bg-[#ff7a2f] border-[#ff7a2f]' : 'border-[#b9bdd0] bg-white'}`}>
               {salonComunal && <CheckCircle2 size={14} className="text-white" strokeWidth={3} />}
             </div>
-            <PartyPopper size={18} className={salonComunal ? 'text-amber-500' : 'text-gray-300'} />
+            <PartyPopper size={20} className={salonComunal ? 'text-[#ff7a2f]' : 'text-[#f59e0b]'} />
             <div className="flex-1 min-w-0">
-              <p className={`text-xs font-black ${salonComunal ? 'text-amber-800' : 'text-gray-600'}`}>
-                Visita al salón comunal
-              </p>
-              <p className={`text-[11px] ${salonComunal ? 'text-amber-600' : 'text-gray-400'}`}>
-                Evento o alquiler sin residente asociado
-              </p>
+              <p className="text-sm font-extrabold text-[#161027]">Visita al salón comunal</p>
+              <p className="text-xs text-[#7c7f98]">Evento o alquiler sin residente asociado</p>
             </div>
           </button>
 
-          {/* ── Fila 1: Apartamento + Placa (apiladas en móvil) ── */}
+          {/* ── Fila 1: Apartamento + Placa ── */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 
             {/* Apartamento / Salón comunal */}
             <div>
               <label className={labelClass}>
                 <LabelIcon icon={Building2} />
-                {salonComunal ? 'Visita a' : <>Apartamento <span className="text-red-400">*</span></>}
+                {salonComunal ? 'Visita a' : <>Apartamento <span className="text-red-500">*</span></>}
               </label>
               {salonComunal ? (
                 <>
-                  <div className="flex items-center gap-2.5 px-3.5 py-3 rounded-xl bg-amber-50 border border-amber-200 h-[46px]">
-                    <PartyPopper size={15} className="text-amber-500 shrink-0" />
-                    <span className="text-sm font-black text-amber-800 truncate">Salón comunal</span>
+                  <div className="flex items-center gap-2.5 px-4 rounded-xl bg-[#fff3ea] border border-[#ffd2b3] h-12">
+                    <PartyPopper size={16} className="text-[#ff7a2f] shrink-0" />
+                    <span className="text-sm font-extrabold text-[#161027] truncate">Salón comunal</span>
                   </div>
                   <input type="hidden" name="visita_a" value="Salón comunal" />
                 </>
@@ -235,26 +232,26 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
                     }}
                     onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), buscarPropietario())}
                     placeholder="5101 ó 5-101"
-                    className={`${inputClass} ${propietario ? 'opacity-50' : ''}`}
+                    className={`${inputClass} min-w-0 ${propietario ? 'opacity-50' : ''}`}
                     disabled={!!propietario}
                   />
                   {propietario ? (
                     <button type="button" onClick={limpiarPropietario}
-                      className="px-3 py-3 rounded-xl border border-gray-200 text-gray-400 hover:text-gray-700 hover:bg-gray-50 transition-colors shrink-0">
-                      <X size={15} />
+                      className="w-12 h-12 flex items-center justify-center rounded-xl border border-[#e4e6f0] text-gray-400 hover:text-gray-700 hover:bg-gray-50 transition-colors shrink-0">
+                      <X size={16} />
                     </button>
                   ) : (
                     <button type="button" onClick={() => buscarPropietario()}
                       disabled={buscando || !busqueda.trim()}
-                      className="px-3 py-3 rounded-xl bg-[#161027] text-white hover:bg-[#1c1630] transition-colors disabled:opacity-40 shrink-0">
-                      {buscando ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Search size={15} />}
+                      className="w-12 h-12 flex items-center justify-center rounded-xl bg-gradient-to-br from-[#ff9a3c] to-[#ff6a13] text-white shadow-[0_8px_16px_-8px_rgba(255,106,19,0.8)] hover:brightness-105 transition-all disabled:opacity-40 shrink-0">
+                      {buscando ? <div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> : <Search size={16} />}
                     </button>
                   )}
                 </div>
               )}
               {!salonComunal && (
-                <p className="mt-1 text-[11px] text-gray-400 ml-0.5">
-                  Torre+nro: <span className="font-mono font-semibold text-gray-500">5101</span> o <span className="font-mono font-semibold text-gray-500">5-101</span>
+                <p className="mt-1.5 text-[11px] text-[#7c7f98] ml-0.5">
+                  Torre+nro: <span className="font-extrabold text-[#4a4a68]">5101</span> o <span className="font-extrabold text-[#4a4a68]">5-101</span>
                 </p>
               )}
               {!salonComunal && errorBusqueda && <p className="mt-1 text-xs text-red-500 font-medium">{errorBusqueda}</p>}
@@ -263,14 +260,14 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
 
             {/* Placa */}
             <div>
-              <label className={labelClass}><LabelIcon icon={Car} />Placa <span className="text-red-400">*</span></label>
+              <label className={labelClass}><LabelIcon icon={Car} />Placa <span className="text-red-500">*</span></label>
               <div className="relative">
                 <input
                   value={placa}
                   onChange={e => handlePlacaChange(e.target.value)}
                   placeholder="ABC-123"
                   maxLength={9}
-                  className={`${inputClass} uppercase font-black tracking-widest text-xl pr-10
+                  className={`${inputClass} uppercase font-extrabold tracking-widest text-xl pr-10
                     ${errorPlaca ? 'border-red-300 focus:border-red-400 bg-red-50' : ''}
                     ${placaValida ? 'border-emerald-300 focus:border-emerald-400' : ''}`}
                 />
@@ -278,7 +275,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
                   <CheckCircle2 size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-500" />
                 )}
               </div>
-              <div className="mt-1 min-h-[18px]">
+              <div className="mt-1.5 min-h-[24px]">
                 {errorPlaca ? (
                   <p className="text-[11px] text-red-500 font-semibold">{errorPlaca}</p>
                 ) : placaValida ? (
@@ -288,16 +285,16 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
                 ) : (
                   <div className="flex flex-wrap gap-1.5">
                     <button type="button" onClick={() => handlePlacaChange('ABC-123')}
-                      className="text-[10px] text-gray-500 bg-gray-100 hover:bg-gray-200 px-2 py-1 rounded-full font-mono font-semibold transition-colors">
+                      className="text-[10px] text-[#5b5e7a] bg-[#eceef7] hover:bg-[#e0e3f1] px-2.5 py-1 rounded-full font-bold transition-colors">
                       ABC-123
                     </button>
                     <button type="button" onClick={() => handlePlacaChange('ABC-12A')}
-                      className="text-[10px] text-gray-500 bg-gray-100 hover:bg-gray-200 px-2 py-1 rounded-full font-mono font-semibold transition-colors">
+                      className="text-[10px] text-[#5b5e7a] bg-[#eceef7] hover:bg-[#e0e3f1] px-2.5 py-1 rounded-full font-bold transition-colors">
                       ABC-12A
                     </button>
                     <button type="button" onClick={() => handlePlacaChange('ELECTRICA')}
-                      className="inline-flex items-center gap-1 text-[10px] text-violet-600 bg-violet-50 hover:bg-violet-100 px-2 py-1 rounded-full font-mono font-semibold transition-colors">
-                      <Zap size={9} />ELÉCTRICA
+                      className="inline-flex items-center gap-1 text-[10px] text-violet-600 bg-violet-50 hover:bg-violet-100 px-2.5 py-1 rounded-full font-bold transition-colors">
+                      <Zap size={10} />ELÉCTRICA
                     </button>
                   </div>
                 )}
@@ -312,19 +309,19 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
                 <User size={13} className="text-emerald-600" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-black text-emerald-800 truncate">{propietario.nombre}</p>
+                <p className="text-sm font-extrabold text-emerald-800 truncate">{propietario.nombre}</p>
                 <p className="text-xs text-emerald-600">Torre {propietario.torre} · Apto {propietario.numero}</p>
               </div>
               <CheckCircle2 size={15} className="text-emerald-500 shrink-0" />
             </div>
           )}
 
-          {/* ── Fila 2: Tipo de vehículo + Vigilante (apiladas en móvil) ── */}
+          {/* ── Fila 2: Tipo de vehículo + Vigilante ── */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 
-            {/* Tipo de vehículo — siempre visible con énfasis visual */}
+            {/* Tipo de vehículo */}
             <div>
-              <label className={labelClass}><LabelIcon icon={Car} />Tipo de vehículo <span className="text-red-400">*</span></label>
+              <label className={labelClass}><LabelIcon icon={Car} />Tipo de vehículo <span className="text-red-500">*</span></label>
               <input type="hidden" name="tipo_vehiculo" value={tipoEfectivo} />
               <div className="grid grid-cols-2 gap-2">
                 {(['carro', 'moto'] as const).map(tipo => {
@@ -336,62 +333,45 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
                       type="button"
                       onClick={() => !bloqueadoPorPlaca && setTipoVehiculo(tipo)}
                       className={`
-                        flex flex-col items-center justify-center gap-1.5 py-3 rounded-xl border-2 font-bold text-xs transition-all
+                        flex flex-col items-center justify-center gap-1.5 h-[72px] rounded-xl border font-bold text-xs transition-all
                         ${esEfectivo
-                          ? tipo === 'carro'
-                            ? 'border-blue-500 bg-blue-500 text-white shadow-md shadow-blue-200'
-                            : 'border-violet-500 bg-violet-500 text-white shadow-md shadow-violet-200'
-                          : 'border-gray-200 bg-white text-gray-400 hover:border-gray-300'}
+                          ? 'border-transparent bg-gradient-to-br from-[#ff8a2a] to-[#ff6a13] text-white shadow-[0_10px_18px_-10px_rgba(255,106,19,0.85)]'
+                          : 'border-[#eceef5] bg-[#f6f7fb] text-[#a3a6bd] hover:border-[#dcdfee]'}
                         ${bloqueadoPorPlaca ? 'cursor-default' : 'cursor-pointer'}
                       `}
                     >
-                      {tipo === 'carro'
-                        ? <Car size={22} />
-                        : <Bike size={22} />
-                      }
-                      <span className="uppercase tracking-wide text-[11px]">{tipo === 'carro' ? 'Carro' : 'Moto'}</span>
+                      {tipo === 'carro' ? <Car size={22} /> : <Bike size={22} />}
+                      <span className="uppercase tracking-wide text-[11px] font-extrabold">{tipo === 'carro' ? 'Carro' : 'Moto'}</span>
                     </button>
                   )
                 })}
               </div>
               {placaInfo?.tipo && (
-                <p className="text-[11px] text-gray-400 mt-1 ml-0.5">Detectado por la placa</p>
+                <p className="text-[11px] text-[#7c7f98] mt-1.5 ml-0.5">Detectado por la placa</p>
               )}
             </div>
 
             {/* Vigilante */}
             <div>
-              <label className={labelClass}><LabelIcon icon={ShieldCheck} />Vigilante <span className="text-red-400">*</span></label>
+              <label className={labelClass}><LabelIcon icon={ShieldCheck} />Vigilante <span className="text-red-500">*</span></label>
               <select
                 value={vigilanteId}
                 onChange={e => setVigilanteId(e.target.value)}
-                className={`${inputClass} cursor-pointer font-semibold py-3.5 sm:h-[88px] rounded-xl
-                  ${!vigilanteId ? 'border-red-200 bg-red-50/60 text-gray-400' : 'border-emerald-300 bg-white'}`}
+                className={`${inputClass} cursor-pointer font-bold sm:h-[72px]
+                  ${!vigilanteId ? 'border-[#ff7a2f] text-[#161027]' : 'border-emerald-300'}`}
               >
                 <option value="">— Tu nombre —</option>
                 {vigilantes.map(v => <option key={v.id} value={v.id}>{v.nombre}</option>)}
               </select>
               {!vigilanteId && (
-                <p className="mt-1 text-[11px] text-red-500 font-medium">Obligatorio</p>
+                <p className="mt-1.5 text-[11px] text-red-500 font-semibold">Obligatorio</p>
               )}
               {vigilanteId && (
-                <p className="mt-1 text-[11px] text-emerald-600 font-semibold">
+                <p className="mt-1.5 text-[11px] text-emerald-600 font-semibold">
                   ✓ {vigilantes.find(v => v.id === vigilanteId)?.nombre}
                 </p>
               )}
             </div>
-          </div>
-
-          {/* Comentarios (opcional) */}
-          <div>
-            <label className={labelClass}><LabelIcon icon={MessageSquare} />Comentarios <span className="text-gray-300 font-normal normal-case">(opcional)</span></label>
-            <textarea
-              name="notas_internas"
-              placeholder="Agrega alguna observación adicional…"
-              rows={2}
-              maxLength={200}
-              className="w-full px-3 py-3 text-sm rounded-xl border border-gray-200 focus:outline-none focus:border-gray-400 bg-white text-gray-900 placeholder:text-gray-300 resize-none transition-colors"
-            />
           </div>
 
           {/* Error general */}
@@ -403,16 +383,16 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
           )}
 
           <button type="submit" disabled={loading || !puedeGuardar}
-            className="w-full py-4 rounded-xl bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] text-[#2a1600] text-sm font-black
-                       shadow-[0_12px_24px_-12px_rgba(255,122,47,0.85)] hover:brightness-105 active:scale-[0.98] transition-all
+            className="w-full h-14 rounded-xl bg-gradient-to-r from-[#ff8a2a] to-[#ff6a13] text-white text-sm font-extrabold
+                       shadow-[0_12px_24px_-12px_rgba(255,106,19,0.85)] hover:brightness-105 active:scale-[0.98] transition-all
                        disabled:opacity-40 disabled:cursor-not-allowed
-                       flex items-center justify-center gap-2 shadow-sm">
+                       flex items-center justify-center gap-2">
             {loading
               ? <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />Guardando...</>
-              : <><CheckCircle2 size={16} />Confirmar entrada</>}
+              : <><CheckCircle2 size={18} />Confirmar entrada</>}
           </button>
         </form>
       </DialogContent>
     </Dialog>
   )
-}
+}
