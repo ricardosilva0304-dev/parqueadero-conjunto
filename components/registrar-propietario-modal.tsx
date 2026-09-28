@@ -3,7 +3,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import {
   QrCode, Camera, X, RefreshCw, LogIn, LogOut, Search,
-  Building2, Phone, AlertCircle, CheckCircle2, Keyboard, ArrowLeft
+  Building2, Phone, AlertCircle, CheckCircle2, Keyboard, ArrowLeft, ShieldCheck
 } from 'lucide-react'
 import {
   validarQR, buscarApartamentoManual, registrarAccesoQR, getVigilantesQR, getApartamentosConVehiculos,
@@ -186,6 +186,7 @@ export default function RegistrarPropietarioModal({ onSuccess }: { onSuccess?: (
 
   const registrar = async (tipoAcceso: 'entrada' | 'salida') => {
     if (!info) return
+    if (!vigilanteId) { setErrorGeneral('Selecciona un vigilante antes de registrar el acceso.'); return }
     setProcesando(true); setErrorGeneral('')
     const vehiculoSel = info.vehiculos.find(v => v.placa === placaSelec)
     try {
@@ -194,7 +195,7 @@ export default function RegistrarPropietarioModal({ onSuccess }: { onSuccess?: (
         tipo_acceso: tipoAcceso,
         placa: placaSelec || undefined,
         tipo_vehiculo: vehiculoSel?.tipo_vehiculo,
-        vigilante_id: vigilanteId || undefined,
+        vigilante_id: vigilanteId,
         apartamento_torre: info.torre,
         apartamento_numero: info.numero,
         metodo: info.origen,
@@ -413,26 +414,43 @@ export default function RegistrarPropietarioModal({ onSuccess }: { onSuccess?: (
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Vigilante</label>
-                <select value={vigilanteId} onChange={e => setVigilanteId(e.target.value)}
-                  className="w-full px-3 py-3 text-sm rounded-xl border border-gray-200 bg-white text-gray-900 focus:outline-none focus:border-gray-400">
-                  <option value="">Sin especificar</option>
+                <label className="flex items-center gap-1.5 text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">
+                  <ShieldCheck size={13} className="text-gray-400" />
+                  Vigilante <span className="text-red-400">*</span>
+                </label>
+                <select
+                  value={vigilanteId}
+                  onChange={e => setVigilanteId(e.target.value)}
+                  className={`w-full px-3 py-3 text-sm rounded-xl border cursor-pointer font-semibold focus:outline-none focus:border-gray-400 transition-colors
+                    ${!vigilanteId ? 'border-red-200 bg-red-50/60 text-gray-400' : 'border-emerald-300 bg-white text-gray-900'}`}
+                >
+                  <option value="">— Selecciona un vigilante —</option>
                   {vigilantes.map(v => <option key={v.id} value={v.id}>{v.nombre}</option>)}
                 </select>
+                {!vigilanteId && (
+                  <p className="mt-1 text-[11px] text-red-500 font-medium">Obligatorio</p>
+                )}
+                {vigilanteId && (
+                  <p className="mt-1 text-[11px] text-emerald-600 font-semibold">
+                    ✓ {vigilantes.find(v => v.id === vigilanteId)?.nombre}
+                  </p>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <button
                   onClick={() => registrar('entrada')}
-                  disabled={procesando}
-                  className="flex flex-col items-center gap-1.5 py-4 rounded-2xl bg-emerald-500 text-white font-black hover:bg-emerald-600 transition-colors disabled:opacity-50 active:scale-[0.97]"
+                  disabled={procesando || !vigilanteId}
+                  title={!vigilanteId ? 'Selecciona un vigilante primero' : undefined}
+                  className="flex flex-col items-center gap-1.5 py-4 rounded-2xl bg-emerald-500 text-white font-black hover:bg-emerald-600 transition-colors disabled:opacity-40 disabled:hover:bg-emerald-500 disabled:cursor-not-allowed active:scale-[0.97]"
                 >
                   <LogIn size={22} /> Entró
                 </button>
                 <button
                   onClick={() => registrar('salida')}
-                  disabled={procesando}
-                  className="flex flex-col items-center gap-1.5 py-4 rounded-2xl bg-gray-900 text-white font-black hover:bg-gray-800 transition-colors disabled:opacity-50 active:scale-[0.97]"
+                  disabled={procesando || !vigilanteId}
+                  title={!vigilanteId ? 'Selecciona un vigilante primero' : undefined}
+                  className="flex flex-col items-center gap-1.5 py-4 rounded-2xl bg-gray-900 text-white font-black hover:bg-gray-800 transition-colors disabled:opacity-40 disabled:hover:bg-gray-900 disabled:cursor-not-allowed active:scale-[0.97]"
                 >
                   <LogOut size={22} /> Salió
                 </button>
@@ -462,4 +480,4 @@ export default function RegistrarPropietarioModal({ onSuccess }: { onSuccess?: (
       </DialogContent>
     </Dialog>
   )
-}
+}

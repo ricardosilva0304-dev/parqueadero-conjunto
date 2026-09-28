@@ -312,6 +312,11 @@ export async function registrarAccesoQR(payload: {
     metodo?: 'camara' | 'manual'
 }) {
     const { supabase, user } = await verificarVigilante()
+    // El vigilante es obligatorio al registrar accesos de propietarios
+    // (no solo en la interfaz: también se valida acá en el servidor).
+    if (payload.info_snapshot?.tipo === 'propietario' && !payload.vigilante_id) {
+        throw new Error('Debes seleccionar un vigilante para registrar el acceso.')
+    }
     let registro_id: string | undefined
 
     if (payload.info_snapshot?.tipo === 'visitante' && payload.tipo_acceso === 'entrada') {
