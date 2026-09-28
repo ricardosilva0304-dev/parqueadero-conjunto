@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Car, Clock3, Bell } from 'lucide-react'
+import { Menu, Clock3, Bell } from 'lucide-react'
+import { EVENTO_MENU } from '@/components/sidebar'
 
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
@@ -56,15 +57,19 @@ export function TopBar({ titulo }: { titulo: string }) {
     return (
         <>
             {/* ═══════════════ Topbar móvil — visible solo en < lg ═══════════════ */}
-            <header className="lg:hidden sticky top-0 z-30 bg-[#0a0a0a] shrink-0 relative overflow-hidden">
-                <div className="pointer-events-none absolute -right-8 -top-14 w-36 h-36 rounded-full bg-emerald-500/10 blur-3xl" />
+            <header className="lg:hidden sticky top-0 z-30 bg-[#120e1d] shrink-0 relative overflow-hidden">
+                <div className="pointer-events-none absolute -right-8 -top-14 w-36 h-36 rounded-full bg-[#ffb020]/10 blur-3xl" />
 
                 {/* Fila principal: logo, título, notificaciones */}
-                <div className="relative flex items-center justify-between h-14 px-4">
+                <div className="relative flex items-center justify-between h-16 px-4">
                     <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-7 h-7 bg-white rounded-md flex items-center justify-center shrink-0">
-                            <Car size={14} className="text-black" />
-                        </div>
+                        <button
+                            onClick={() => window.dispatchEvent(new Event(EVENTO_MENU))}
+                            aria-label="Abrir menú"
+                            className="w-10 h-10 -ml-1 rounded-xl bg-white/[0.07] border border-white/10 flex items-center justify-center text-white active:bg-white/15 transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-[#ffb020]"
+                        >
+                            <Menu size={20} />
+                        </button>
                         <div className="min-w-0">
                             <p className="font-bold text-white text-xs leading-tight">{titulo}</p>
                             <p className="font-bold text-white/60 text-[10px] leading-tight truncate">El Parque de las Flores</p>
@@ -72,7 +77,7 @@ export function TopBar({ titulo }: { titulo: string }) {
                     </div>
                     <button className="relative w-8 h-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-white/50 active:bg-white/10 transition-colors shrink-0">
                         <Bell size={14} />
-                        <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                        <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#ffb020]" />
                     </button>
                 </div>
 
@@ -90,9 +95,9 @@ export function TopBar({ titulo }: { titulo: string }) {
             </header>
 
             {/* ═══════════════ Topbar desktop — visible solo en >= lg ═══════════════ */}
-            <div className="hidden lg:block sticky top-0 z-30 shrink-0 relative overflow-hidden bg-[#0a0a0a]">
-                <div className="pointer-events-none absolute -right-16 -top-20 w-72 h-72 rounded-full bg-emerald-500/10 blur-3xl" />
-                <div className="pointer-events-none absolute left-1/3 -bottom-24 w-64 h-64 rounded-full bg-blue-500/5 blur-3xl" />
+            <div className="hidden lg:block sticky top-0 z-30 shrink-0 relative overflow-hidden bg-[#120e1d]">
+                <div className="pointer-events-none absolute -right-16 -top-20 w-72 h-72 rounded-full bg-[#ffb020]/10 blur-3xl" />
+                <div className="pointer-events-none absolute left-1/3 -bottom-24 w-64 h-64 rounded-full bg-fuchsia-500/10 blur-3xl" />
 
                 <div className="relative flex items-center justify-between h-16 px-6">
                     {/* Título + eyebrow + estado en vivo */}
@@ -110,7 +115,7 @@ export function TopBar({ titulo }: { titulo: string }) {
                         {/* Reloj en tarjeta */}
                         <div className="flex items-center gap-2.5 pl-2.5 pr-3.5 py-1.5 rounded-xl bg-white/5 border border-white/10">
                             <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
-                                <Clock3 size={15} className="text-emerald-400" />
+                                <Clock3 size={15} className="text-[#ffb020]" />
                             </div>
                             <div className="leading-tight">
                                 <p className="font-mono text-white text-sm font-bold tabular-nums">
@@ -123,7 +128,7 @@ export function TopBar({ titulo }: { titulo: string }) {
                         {/* Notificaciones */}
                         <button className="relative w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-white/50 hover:text-white hover:bg-white/10 transition-colors">
                             <Bell size={16} />
-                            <span className="absolute top-2 right-2 w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                            <span className="absolute top-2 right-2 w-1.5 h-1.5 rounded-full bg-[#ffb020]" />
                         </button>
                     </div>
                 </div>

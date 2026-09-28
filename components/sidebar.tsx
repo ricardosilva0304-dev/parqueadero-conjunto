@@ -6,9 +6,12 @@ import { usePathname } from 'next/navigation'
 import { logout } from '@/app/login/actions'
 import { createClient } from '@/lib/supabase/client'
 import {
-  Car, Users, BarChart3, Settings,
-  LogOut, X, ChevronRight, ParkingSquare, AlertCircle, History, Menu, QrCode
+  Car, Users, BarChart3, Settings, LogOut, X, ChevronRight,
+  ParkingSquare, AlertCircle, History, QrCode, ScanLine,
 } from 'lucide-react'
+
+/** Evento que dispara el botón de hamburguesa del TopBar para abrir/cerrar el menú móvil. */
+export const EVENTO_MENU = 'sidebar:toggle'
 
 type NavItem = { href: string; label: string; icon: any; group: string }
 
@@ -22,21 +25,11 @@ const NAV: NavItem[] = [
   { href: '/accesos-qr', label: 'Accesos QR', icon: QrCode, group: 'Gestión' },
 ]
 const NAV_ADMIN: NavItem[] = [
-  { href: '/acceso-qr', label: 'Gestionar QR', icon: QrCode, group: 'Administración' },
+  { href: '/acceso-qr', label: 'Gestionar QR', icon: ScanLine, group: 'Administración' },
   { href: '/configuracion', label: 'Configuración', icon: Settings, group: 'Administración' },
 ]
 
-// Ítems que viven siempre visibles en la barra inferior móvil.
-// El resto (incluido lo de admin) queda detrás del botón "Más".
-// "Resumen" se fusionó con "Visitantes", ya no existe como ítem aparte.
-const NAV_MOVIL_PRINCIPAL = [
-  { href: '/visitantes', label: 'Accesos', icon: Car },
-  { href: '/residentes', label: 'Propietarios', icon: Users },
-  { href: '/vehiculos', label: 'Vehículos', icon: ParkingSquare },
-]
-
-// Agrupa una lista de ítems de navegación por su campo `group`,
-// preservando el orden de primera aparición.
+// Agrupa una lista de ítems por su campo `group`, preservando el orden de aparición.
 function agrupar(items: NavItem[]): [string, NavItem[]][] {
   const mapa = new Map<string, NavItem[]>()
   items.forEach(item => {
@@ -46,37 +39,155 @@ function agrupar(items: NavItem[]): [string, NavItem[]][] {
   return Array.from(mapa.entries())
 }
 
-// Pastilla de rol — mismo lenguaje de "chip" de color suave usado en el
-// resto de la app (badges de estado, tipo de vehículo, etc).
+// ── Paleta: tinta violeta + caléndula (por "El Parque de las Flores") ──
+// fondo   #120e1d · panel #1c1630 · acento #ffb020 → #ff7a2f · texto suave #b9b0d0
+
 function RolBadge({ rol }: { rol?: string }) {
   const estilos: Record<string, string> = {
-    admin: 'bg-emerald-500/15 text-emerald-400',
-    vigilante: 'bg-blue-500/15 text-blue-400',
+    admin: 'border-fuchsia-400/40 bg-fuchsia-400/10 text-fuchsia-300',
+    vigilante: 'border-[#ffb020]/40 bg-[#ffb020]/10 text-[#ffc966]',
   }
-  const clase = estilos[rol || ''] || 'bg-white/10 text-white/40'
+  const clase = estilos[rol || ''] || 'border-white/15 bg-white/5 text-white/40'
   return (
-    <span className={`px-1.5 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wide shrink-0 ${clase}`}>
+    <span className={`inline-block px-2 py-0.5 rounded-full border text-[9px] font-bold uppercase tracking-wider ${clase}`}>
       {rol || '—'}
     </span>
   )
 }
 
-// Avatar circular con iniciales + punto de "conectado" en la esquina.
-function Avatar({ inicial, cargando, size = 'md' }: { inicial: string; cargando: boolean; size?: 'sm' | 'md' }) {
-  const dim = size === 'sm' ? 'w-8 h-8' : 'w-9 h-9'
+function Avatar({ inicial, cargando }: { inicial: string; cargando: boolean }) {
   return (
-    <div className={`relative shrink-0`}>
-      <div className={`${dim} rounded-full bg-white/15 flex items-center justify-center`}>
-        <span className="text-xs font-bold text-white">{cargando ? '·' : inicial}</span>
+    <div className="relative shrink-0">
+      <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#3a2d5c] to-[#241b3d] ring-1 ring-white/15 flex items-center justify-center">
+        <span className="text-sm font-bold text-white">{cargando ? '·' : inicial}</span>
       </div>
-      <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#0a0a0a]" />
+      <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#1c1630]" />
+    </div>
+  )
+}
+
+/** Forma diagonal decorativa del lado derecho de las tarjetas (marca y usuario). */
+function Diagonal() {
+  return (
+    <span
+      aria-hidden
+      className="pointer-events-none absolute inset-y-0 right-0 w-28 bg-gradient-to-br from-[#ffb020]/20 to-[#ff7a2f]/5
+        [clip-path:polygon(40%_0,100%_0,100%_100%,0_100%)]"
+    />
+  )
+}
+
+type PanelProps = { pathname: string; nav: NavItem[]; perfil: any; cargando: boolean; onCerrar?: () => void }
+
+/** Contenido completo del menú — se reutiliza en el aside de escritorio y en el cajón móvil. */
+function PanelMenu({ pathname, nav, perfil, cargando, onCerrar }: PanelProps) {
+  const inicial = perfil?.nombre?.charAt(0)?.toUpperCase() || '?'
+
+  return (
+    <div className="relative flex flex-col h-full">
+      {/* Marca + estado */}
+      <div className="px-3 pt-3">
+        <div className="relative overflow-hidden rounded-2xl bg-[#1c1630] border border-white/10 p-3.5">
+          <Diagonal />
+          {onCerrar && (
+            <button
+              onClick={onCerrar}
+              aria-label="Cerrar menú"
+              className="absolute top-2 right-2 z-10 w-8 h-8 rounded-lg bg-black/25 text-white/70 hover:text-white
+                flex items-center justify-center focus-visible:outline-2 focus-visible:outline-[#ffb020]"
+            >
+              <X size={17} />
+            </button>
+          )}
+          <div className="relative flex items-center gap-3 pr-8">
+            <span className="w-11 h-11 rounded-full bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] flex items-center justify-center shrink-0 shadow-[0_8px_18px_-8px_rgba(255,140,40,0.9)]">
+              <Car size={20} className="text-[#2a1600]" strokeWidth={2.4} />
+            </span>
+            <div className="min-w-0">
+              <p className="font-bold text-white text-[13px] leading-tight">Agrupación Residencial</p>
+              <p className="text-[#b9b0d0] text-xs leading-tight truncate mt-0.5">El Parque de las Flores</p>
+            </div>
+          </div>
+          <span className="relative mt-3 inline-flex items-center gap-2 pl-2 pr-2.5 py-1 rounded-full bg-emerald-400/10 border border-emerald-400/30 text-[9px] font-bold text-emerald-300 uppercase tracking-wider">
+            <span className="relative flex h-1.5 w-1.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-400" />
+            </span>
+            Sistema en línea
+          </span>
+        </div>
+      </div>
+
+      {/* Navegación */}
+      <nav className="flex-1 min-h-0 overflow-y-auto px-3 pt-2 pb-3">
+        {agrupar(nav).map(([grupo, items], i) => (
+          <div key={grupo} className={i > 0 ? 'mt-3 pt-1 border-t border-white/[0.07]' : ''}>
+            <p className="px-2 pt-3 pb-2 text-[10px] font-bold text-[#8a80a6] uppercase tracking-[0.14em]">{grupo}</p>
+            <div className="space-y-1">
+              {items.map(({ href, label, icon: Icon }) => {
+                const activo = pathname === href
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    aria-current={activo ? 'page' : undefined}
+                    className={[
+                      'group flex items-center gap-3 pl-1.5 pr-3 py-1.5 rounded-2xl text-[15px] transition-all duration-150',
+                      'focus-visible:outline-2 focus-visible:outline-[#ffb020]',
+                      activo
+                        ? 'bg-gradient-to-r from-[#ffb020] to-[#ff8a2a] text-[#2a1600] font-bold shadow-[0_10px_24px_-12px_rgba(255,140,40,0.9)]'
+                        : 'text-[#d6cfe8] font-medium hover:text-white hover:bg-white/[0.05]',
+                    ].join(' ')}
+                  >
+                    <span className={[
+                      'w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors',
+                      activo ? 'bg-[#2a1600]/15' : 'bg-white/[0.06] text-[#b9b0d0] group-hover:bg-white/10',
+                    ].join(' ')}>
+                      <Icon size={18} strokeWidth={activo ? 2.4 : 2} />
+                    </span>
+                    <span className="truncate">{label}</span>
+                    {activo && <ChevronRight size={16} className="ml-auto shrink-0 opacity-70" />}
+                  </Link>
+                )
+              })}
+            </div>
+          </div>
+        ))}
+      </nav>
+
+      {/* Usuario + salir */}
+      <div className="px-3 pt-1 pb-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="relative overflow-hidden rounded-2xl bg-[#1c1630] border border-white/10 p-3">
+          <Diagonal />
+          <div className="relative flex items-center gap-3">
+            <Avatar inicial={inicial} cargando={cargando} />
+            <div className="min-w-0 space-y-1">
+              {cargando
+                ? <div className="h-3 w-24 bg-white/10 rounded animate-pulse" />
+                : <p className="text-sm font-bold text-white truncate">{perfil?.nombre || '—'}</p>}
+              <RolBadge rol={perfil?.rol} />
+            </div>
+          </div>
+        </div>
+
+        <button
+          onClick={async () => { await logout() }}
+          className="mt-2 w-full flex items-center gap-3 pl-1.5 pr-3 py-1.5 rounded-2xl text-sm font-medium text-[#d6cfe8]
+            hover:text-white hover:bg-rose-500/10 transition-colors focus-visible:outline-2 focus-visible:outline-[#ffb020]"
+        >
+          <span className="w-9 h-9 rounded-xl flex items-center justify-center">
+            <LogOut size={18} className="text-[#ff8f6b]" />
+          </span>
+          Cerrar sesión
+        </button>
+      </div>
     </div>
   )
 }
 
 export function Sidebar() {
   const pathname = usePathname()
-  const [masAbierto, setMasAbierto] = useState(false)
+  const [abierto, setAbierto] = useState(false)
   const [perfil, setPerfil] = useState<any>(null)
   const [cargando, setCargando] = useState(true)
   const cargado = useRef(false)
@@ -94,202 +205,61 @@ export function Sidebar() {
     })
   }, [])
 
-  useEffect(() => { setMasAbierto(false) }, [pathname])
+  // Cerrar al cambiar de página
+  useEffect(() => { setAbierto(false) }, [pathname])
+
+  // Hamburguesa del TopBar + tecla Escape
   useEffect(() => {
-    const h = (e: KeyboardEvent) => { if (e.key === 'Escape') setMasAbierto(false) }
-    document.addEventListener('keydown', h)
-    return () => document.removeEventListener('keydown', h)
+    const alternar = () => setAbierto(a => !a)
+    const alEscape = (e: KeyboardEvent) => { if (e.key === 'Escape') setAbierto(false) }
+    window.addEventListener(EVENTO_MENU, alternar)
+    document.addEventListener('keydown', alEscape)
+    return () => {
+      window.removeEventListener(EVENTO_MENU, alternar)
+      document.removeEventListener('keydown', alEscape)
+    }
   }, [])
 
-  const isAdmin = perfil?.rol === 'admin'
-  const allNav = isAdmin ? [...NAV, ...NAV_ADMIN] : NAV
-  const navMas = allNav.filter(item => !NAV_MOVIL_PRINCIPAL.some(p => p.href === item.href))
-  const inicial = perfil?.nombre?.charAt(0)?.toUpperCase() || '?'
-  const hayActivoEnMas = navMas.some(item => item.href === pathname)
+  // Bloquear el scroll de la página mientras el cajón está abierto
+  useEffect(() => {
+    document.body.style.overflow = abierto ? 'hidden' : ''
+    return () => { document.body.style.overflow = '' }
+  }, [abierto])
+
+  const nav = perfil?.rol === 'admin' ? [...NAV, ...NAV_ADMIN] : NAV
 
   return (
     <>
-      {/* ═══════════════ DESKTOP: aside fijo ═══════════════ */}
-      <aside className="hidden lg:flex fixed top-0 left-0 h-dvh w-64 bg-[#0a0a0a] flex-col z-50 overflow-hidden">
-        <div className="pointer-events-none absolute -left-16 -top-16 w-56 h-56 rounded-full bg-emerald-500/10 blur-3xl" />
-
-        {/* Logo + estado */}
-        <div className="relative px-5 py-5 border-b border-white/10">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center shrink-0">
-              <Car size={16} className="text-black" />
-            </div>
-            <div className="min-w-0">
-              <p className="font-bold text-white text-xs leading-tight">Agrupación Residencial</p>
-              <p className="font-bold text-white/70 text-xs leading-tight truncate">El Parque de las Flores</p>
-            </div>
-          </div>
-          <span className="mt-3 inline-flex items-center gap-1.5 pl-1.5 pr-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-400/20 text-[9px] font-bold text-emerald-400 uppercase tracking-wide">
-            <span className="relative flex h-1.5 w-1.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-400" />
-            </span>
-            Sistema en línea
-          </span>
-        </div>
-
-        {/* Nav agrupada por secciones */}
-        <nav className="relative flex-1 py-3 px-3 space-y-0.5 overflow-y-auto">
-          {agrupar(allNav).map(([grupo, items]) => (
-            <div key={grupo}>
-              <p className="px-3 pt-4 pb-1.5 text-[10px] font-bold text-white/25 uppercase tracking-widest first:pt-1">
-                {grupo}
-              </p>
-              {items.map(({ href, label, icon: Icon }) => {
-                const active = pathname === href
-                return (
-                  <Link key={href} href={href}
-                    className={[
-                      'group flex items-center gap-3 px-2.5 py-2.5 rounded-xl text-sm transition-all duration-150',
-                      active
-                        ? 'bg-white text-black font-bold shadow-sm'
-                        : 'text-white/55 font-medium hover:text-white hover:bg-white/5',
-                    ].join(' ')}
-                  >
-                    <span className={[
-                      'w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors',
-                      active ? 'bg-black/5' : 'bg-white/5 group-hover:bg-white/10',
-                    ].join(' ')}>
-                      <Icon size={15} className="shrink-0" />
-                    </span>
-                    <span className="truncate">{label}</span>
-                    {active && <ChevronRight size={14} className="ml-auto opacity-40 shrink-0" />}
-                  </Link>
-                )
-              })}
-            </div>
-          ))}
-        </nav>
-
-        {/* Usuario */}
-        <div className="relative px-3 py-4 border-t border-white/10">
-          <div className="flex items-center gap-3 px-3 py-2 rounded-xl bg-white/5 mb-2">
-            <Avatar inicial={inicial} cargando={cargando} />
-            <div className="flex-1 min-w-0">
-              {cargando
-                ? <div className="h-2.5 w-20 bg-white/10 rounded animate-pulse" />
-                : <p className="text-sm font-semibold text-white truncate">{perfil?.nombre || '—'}</p>
-              }
-              <div className="mt-1">
-                <RolBadge rol={perfil?.rol} />
-              </div>
-            </div>
-          </div>
-          <button onClick={async () => { await logout() }}
-            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium
-                       text-white/50 hover:text-red-400 hover:bg-red-500/10 transition-all duration-150">
-            <LogOut size={16} />
-            <span>Cerrar sesión</span>
-          </button>
-        </div>
+      {/* ═══════════════ ESCRITORIO: aside fijo ═══════════════ */}
+      <aside className="hidden lg:block fixed top-0 left-0 h-dvh w-64 z-50 overflow-hidden
+        bg-gradient-to-b from-[#161027] to-[#0d0a16] border-r border-white/[0.06]">
+        <div className="pointer-events-none absolute -left-20 -top-20 w-64 h-64 rounded-full bg-[#ffb020]/10 blur-3xl" />
+        <div className="pointer-events-none absolute -right-24 bottom-24 w-64 h-64 rounded-full bg-fuchsia-500/10 blur-3xl" />
+        <PanelMenu pathname={pathname} nav={nav} perfil={perfil} cargando={cargando} />
       </aside>
 
-      {/* ═══════════════ MÓVIL: barra de botones inferior ═══════════════ */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0a0a0a] border-t border-white/10
-                       pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(0,0,0,0.25)]">
-        <div className="grid grid-cols-4 h-[64px]">
-          {NAV_MOVIL_PRINCIPAL.map(({ href, label, icon: Icon }) => {
-            const active = pathname === href
-            return (
-              <Link key={href} href={href}
-                className="relative flex flex-col items-center justify-center gap-1 active:bg-white/5 transition-colors">
-                {active && <span className="absolute top-0 h-0.5 w-8 rounded-full bg-emerald-400" />}
-                <Icon size={22} className={active ? 'text-white' : 'text-white/45'} strokeWidth={active ? 2.4 : 2} />
-                <span className={`text-[10px] font-semibold leading-none ${active ? 'text-white' : 'text-white/45'}`}>
-                  {label}
-                </span>
-              </Link>
-            )
-          })}
-          <button onClick={() => setMasAbierto(true)}
-            className="relative flex flex-col items-center justify-center gap-1 active:bg-white/5 transition-colors">
-            {hayActivoEnMas && <span className="absolute top-0 h-0.5 w-8 rounded-full bg-emerald-400" />}
-            <Menu size={22} className={hayActivoEnMas ? 'text-white' : 'text-white/45'} strokeWidth={hayActivoEnMas ? 2.4 : 2} />
-            <span className={`text-[10px] font-semibold leading-none ${hayActivoEnMas ? 'text-white' : 'text-white/45'}`}>
-              Más
-            </span>
-          </button>
-        </div>
-      </nav>
-
-      {/* Hoja "Más" — resto de secciones + usuario + salir */}
-      {masAbierto && (
-        <div className="lg:hidden fixed inset-0 z-50">
-          <div className="absolute inset-0 bg-black/55 backdrop-blur-sm" onClick={() => setMasAbierto(false)} />
-          <div className="absolute bottom-0 inset-x-0 bg-[#0a0a0a] rounded-t-3xl pb-[env(safe-area-inset-bottom)]
-                          max-h-[80dvh] overflow-y-auto shadow-2xl animate-in slide-in-from-bottom duration-200">
-            <div className="relative flex justify-center pt-3 pb-1">
-              <div className="w-10 h-1 rounded-full bg-white/20" />
-            </div>
-            <div className="relative flex items-center justify-between px-5 pt-2 pb-4">
-              <div>
-                <p className="font-bold text-white text-sm">Más opciones</p>
-                <p className="text-[11px] text-white/40">Secciones y ajustes de tu cuenta</p>
-              </div>
-              <button onClick={() => setMasAbierto(false)}
-                className="p-1.5 rounded-lg bg-white/5 text-white/50 hover:text-white hover:bg-white/10 transition-colors">
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="relative px-3 pb-2">
-              {agrupar(navMas).map(([grupo, items]) => (
-                <div key={grupo} className="mb-1">
-                  <p className="px-4 pt-3 pb-1.5 text-[10px] font-bold text-white/25 uppercase tracking-widest">
-                    {grupo}
-                  </p>
-                  <div className="space-y-0.5">
-                    {items.map(({ href, label, icon: Icon }) => {
-                      const active = pathname === href
-                      return (
-                        <Link key={href} href={href}
-                          className={[
-                            'flex items-center gap-3 px-4 py-3.5 rounded-xl text-sm font-medium transition-all',
-                            active ? 'bg-white text-black font-bold' : 'text-white/70 hover:bg-white/10',
-                          ].join(' ')}>
-                          <span className={[
-                            'w-8 h-8 rounded-lg flex items-center justify-center shrink-0',
-                            active ? 'bg-black/5' : 'bg-white/5',
-                          ].join(' ')}>
-                            <Icon size={17} className="shrink-0" />
-                          </span>
-                          <span>{label}</span>
-                          {active && <ChevronRight size={14} className="ml-auto opacity-40" />}
-                        </Link>
-                      )
-                    })}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="relative px-3 pt-2 pb-4 border-t border-white/10 mt-2">
-              <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-white/5 mb-2 mt-3">
-                <Avatar inicial={inicial} cargando={cargando} size="sm" />
-                <div className="flex-1 min-w-0">
-                  {cargando
-                    ? <div className="h-2.5 w-20 bg-white/10 rounded animate-pulse" />
-                    : <p className="text-sm font-semibold text-white truncate">{perfil?.nombre || '—'}</p>}
-                  <div className="mt-1">
-                    <RolBadge rol={perfil?.rol} />
-                  </div>
-                </div>
-              </div>
-              <button onClick={async () => { await logout() }}
-                className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-sm font-medium
-                           text-white/60 hover:text-red-400 hover:bg-red-500/10 transition-all">
-                <LogOut size={18} />
-                <span>Cerrar sesión</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* ═══════════════ MÓVIL: cajón lateral con hamburguesa ═══════════════ */}
+      <div
+        className={`lg:hidden fixed inset-0 z-[60] transition-[visibility] duration-300 ${abierto ? 'visible' : 'invisible'}`}
+        aria-hidden={!abierto}
+      >
+        <div
+          onClick={() => setAbierto(false)}
+          className={`absolute inset-0 bg-[#0a0712]/70 backdrop-blur-sm transition-opacity duration-300 ${abierto ? 'opacity-100' : 'opacity-0'}`}
+        />
+        <aside
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menú de navegación"
+          className={`absolute inset-y-0 left-0 w-[84vw] max-w-[320px] overflow-hidden
+            bg-gradient-to-b from-[#161027] to-[#0d0a16] border-r border-white/10 shadow-2xl
+            pt-[env(safe-area-inset-top)] transition-transform duration-300 ease-out
+            ${abierto ? 'translate-x-0' : '-translate-x-full'}`}
+        >
+          <div className="pointer-events-none absolute -left-20 -top-20 w-64 h-64 rounded-full bg-[#ffb020]/10 blur-3xl" />
+          <PanelMenu pathname={pathname} nav={nav} perfil={perfil} cargando={cargando} onCerrar={() => setAbierto(false)} />
+        </aside>
+      </div>
     </>
   )
 }
