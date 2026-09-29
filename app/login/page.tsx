@@ -43,18 +43,6 @@ function Logo({ className = 'w-14 h-14', icono = 26 }: { className?: string; ico
   )
 }
 
-function EnLinea() {
-  return (
-    <span className="inline-flex items-center gap-2 pl-2 pr-2.5 py-1 rounded-full bg-emerald-400/10 border border-emerald-400/30 text-[10px] font-bold text-emerald-300 uppercase tracking-wider">
-      <span className="relative flex h-1.5 w-1.5">
-        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-        <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-400" />
-      </span>
-      Sistema en línea
-    </span>
-  )
-}
-
 export default function LoginPage() {
   return (
     <div className="relative min-h-dvh overflow-hidden bg-gradient-to-b from-[#161027] to-[#0d0a16]
@@ -74,7 +62,6 @@ export default function LoginPage() {
           <p className="mt-3 text-[#b9b0d0] text-sm sm:text-base max-w-md">
             Sistema de gestión de parqueadero
           </p>
-          <div className="mt-4"><EnLinea /></div>
 
           {/* Funciones — solo en pantallas grandes */}
           <ul className="hidden lg:block mt-10 w-full max-w-md space-y-2.5">
