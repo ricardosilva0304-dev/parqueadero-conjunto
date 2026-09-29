@@ -31,5 +31,11 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)'],
+  matcher: [
+    // Excluimos del proxy (sin login) todo lo que Chrome necesita para
+    // considerar la app instalable: el manifest y el service worker.
+    // Chrome pide el manifest SIN cookies, así que si el proxy lo redirige
+    // a /login recibe HTML en vez de JSON y descarta la instalación.
+    '/((?!_next/static|_next/image|favicon.ico|site\\.webmanifest|manifest\\.webmanifest|sw\\.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
+  ],
 }
