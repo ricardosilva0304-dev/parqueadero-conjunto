@@ -3,13 +3,15 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { TopBar } from '@/components/top-bar'
 import { createClient } from '@/lib/supabase/client'
-import { guardarVehiculo, eliminarVehiculo, getVehiculos, getApartamentosTitulares, type VehiculoPayload } from './actions'
+import { guardarVehiculo, eliminarVehiculo, getVehiculos, getApartamentosTitulares, getHistorialVehiculo, type VehiculoPayload } from './actions'
+import { fmtHoraCol, fmtFechaTextoCol, hoyCol } from '@/lib/utils'
 import { Sidebar } from '@/components/sidebar'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import {
     Car, Bike, Search, Plus, Pencil, Trash2, Eye, X, AlertTriangle,
     QrCode, Download, UserRound, SlidersHorizontal, ChevronDown, Building,
     ShieldCheck, Settings, Droplet, Tag, ScanLine,
+    History, LogIn, LogOut, CalendarDays, Clock, Camera, Keyboard, Inbox,
 } from 'lucide-react'
 import QRCode from 'qrcode'
 
@@ -127,11 +129,139 @@ function parsearDescripcion(desc: string | null) {
     }
 }
 
+// ── Historial de entradas y salidas de un vehículo ─────────────
+type AccesoVeh = {
+    id: string; tipo_acceso: 'entrada' | 'salida'; metodo: 'camara' | 'manual'
+    fecha_acceso: string; vigilante_nombre: string
+}
+const diaColDe = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Bogota' })
+
+function HistorialVehiculoModal({ v, onClose }: { v: Vehiculo | null; onClose: () => void }) {
+    const [accesos, setAccesos] = useState<AccesoVeh[]>([])
+    const [cargando, setCargando] = useState(false)
+    const [error, setError] = useState('')
+    const [cerrados, setCerrados] = useState<Record<string, boolean>>({})
+
+    useEffect(() => {
+        if (!v) return
+        let vivo = true
+        setCargando(true); setError(''); setAccesos([]); setCerrados({})
+        getHistorialVehiculo(v.id)
+            .then(d => { if (vivo) setAccesos(d as AccesoVeh[]) })
+            .catch((e: any) => { if (vivo) setError(e?.message || 'No se pudo cargar el historial.') })
+            .finally(() => { if (vivo) setCargando(false) })
+        return () => { vivo = false }
+    }, [v])
+
+    // Agrupar por día (hora Colombia); más reciente primero
+    const dias = useMemo(() => {
+        const g: Record<string, AccesoVeh[]> = {}
+        for (const a of accesos) (g[diaColDe(a.fecha_acceso)] ||= []).push(a)
+        return Object.keys(g).sort((a, b) => b.localeCompare(a)).map(d => ({ dia: d, items: g[d] }))
+    }, [accesos])
+
+    const hoy = hoyCol()
+    const entradas = accesos.filter(a => a.tipo_acceso === 'entrada').length
+    const salidas = accesos.length - entradas
+
+    return (
+        <Dialog open={!!v} onOpenChange={o => { if (!o) onClose() }}>
+            <DialogContent className="sm:max-w-lg rounded-2xl border-[#e8e3f2] p-0 overflow-hidden w-[calc(100vw-2rem)] sm:w-full max-h-[90dvh] flex flex-col gap-0">
+                <DialogHeader className="px-5 pt-5 pb-4 bg-[#161027] shrink-0">
+                    <DialogTitle className="text-base font-black text-white flex items-center gap-2">
+                        <History size={16} className="text-[#ffb020]" /> Historial de accesos
+                    </DialogTitle>
+                    {v && (
+                        <p className="text-xs text-white/60 mt-0.5">
+                            <span className="font-mono font-bold text-white/90">{v.placa}</span> · {labelApto(v.torre, v.numero)}
+                            {!cargando && !error && <> · {entradas} entrada{entradas !== 1 ? 's' : ''} · {salidas} salida{salidas !== 1 ? 's' : ''}</>}
+                        </p>
+                    )}
+                </DialogHeader>
+
+                <div className="flex-1 overflow-y-auto bg-[#f4f1f9] p-3 sm:p-4 space-y-2.5 min-h-[200px]">
+                    {cargando ? (
+                        <div className="flex items-center justify-center py-14">
+                            <div className="w-8 h-8 rounded-full border-2 border-[#e8e3f2] border-t-[#ff7a2f] animate-spin" />
+                        </div>
+                    ) : error ? (
+                        <p className="text-sm text-red-600 text-center py-10">{error}</p>
+                    ) : dias.length === 0 ? (
+                        <div className="flex flex-col items-center py-12 gap-2 text-center">
+                            <div className="w-14 h-14 rounded-2xl bg-white border border-[#eee9f6] flex items-center justify-center">
+                                <Inbox size={24} strokeWidth={1.5} className="text-[#d3cbe6]" />
+                            </div>
+                            <p className="text-sm font-bold text-[#8a80a6]">Sin entradas ni salidas registradas</p>
+                            <p className="text-xs text-[#b3aac8] px-6">Aparecerán aquí cuando se escanee el QR de este vehículo.</p>
+                        </div>
+                    ) : dias.map(({ dia, items }, i) => {
+                        const abierto = cerrados[dia] === undefined ? (i === 0 || dia === hoy) : !cerrados[dia]
+                        const esHoy = dia === hoy
+                        const ent = items.filter(a => a.tipo_acceso === 'entrada').length
+                        return (
+                            <div key={dia} className={`rounded-2xl border overflow-hidden bg-white ${esHoy ? 'border-[#161027]/25 shadow-sm' : 'border-[#eee9f6]'}`}>
+                                <button type="button" onClick={() => setCerrados(c => ({ ...c, [dia]: abierto }))}
+                                    className={`w-full flex items-center gap-3 px-3.5 py-3 text-left transition-colors ${esHoy ? 'bg-[#161027]' : 'hover:bg-[#faf8fd]'}`}>
+                                    <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${esHoy ? 'bg-white/15' : 'bg-[#f4f1f9]'}`}>
+                                        <CalendarDays size={15} className={esHoy ? 'text-white' : 'text-[#8a80a6]'} />
+                                    </span>
+                                    <span className="flex-1 min-w-0">
+                                        <span className={`block text-sm font-bold capitalize truncate ${esHoy ? 'text-white' : 'text-[#1c1630]'}`}>
+                                            {fmtFechaTextoCol(dia, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+                                            {esHoy && <span className="ml-2 align-middle px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-bold uppercase tracking-wider">Hoy</span>}
+                                        </span>
+                                        <span className={`block text-[11px] mt-0.5 ${esHoy ? 'text-white/55' : 'text-[#8a80a6]'}`}>
+                                            {ent} entrada{ent !== 1 ? 's' : ''} · {items.length - ent} salida{items.length - ent !== 1 ? 's' : ''}
+                                        </span>
+                                    </span>
+                                    <ChevronDown size={16} className={`shrink-0 transition-transform ${abierto ? 'rotate-180' : ''} ${esHoy ? 'text-white/60' : 'text-[#b3aac8]'}`} />
+                                </button>
+
+                                {abierto && (
+                                    <ul className="divide-y divide-[#f1edf8] border-t border-[#eee9f6]">
+                                        {items.map(a => {
+                                            const entrada = a.tipo_acceso === 'entrada'
+                                            return (
+                                                <li key={a.id} className="flex items-center gap-3 px-3.5 py-2.5">
+                                                    <span className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${entrada ? 'bg-emerald-50 text-emerald-600' : 'bg-[#f4f1f9] text-[#6a5a96]'}`}>
+                                                        {entrada ? <LogIn size={16} strokeWidth={2.4} /> : <LogOut size={16} strokeWidth={2.4} />}
+                                                    </span>
+                                                    <div className="flex-1 min-w-0">
+                                                        <p className="text-sm font-black text-[#1c1630] uppercase tracking-wide">{entrada ? 'Entrada' : 'Salida'}</p>
+                                                        <p className="text-[11px] text-[#8a80a6] truncate flex items-center gap-1">
+                                                            <ShieldCheck size={11} className="shrink-0" />
+                                                            <span className="truncate uppercase">{a.vigilante_nombre}</span>
+                                                        </p>
+                                                    </div>
+                                                    <div className="text-right shrink-0">
+                                                        <p className="text-sm font-bold text-[#1c1630] tabular-nums flex items-center gap-1 justify-end">
+                                                            <Clock size={12} className="text-[#b3aac8]" />{fmtHoraCol(a.fecha_acceso)}
+                                                        </p>
+                                                        <p className="text-[10px] font-semibold text-[#b3aac8] flex items-center gap-1 justify-end">
+                                                            {a.metodo === 'camara' ? <Camera size={10} /> : <Keyboard size={10} />}
+                                                            {a.metodo === 'camara' ? 'QR' : 'Manual'}
+                                                        </p>
+                                                    </div>
+                                                </li>
+                                            )
+                                        })}
+                                    </ul>
+                                )}
+                            </div>
+                        )
+                    })}
+                </div>
+            </DialogContent>
+        </Dialog>
+    )
+}
+
 // ── Tarjeta de vehículo ─────────────────────────────────────────
-function VehiculoCard({ v, titular, isAdmin, onEdit, onDelete }: {
+function VehiculoCard({ v, titular, isAdmin, onEdit, onDelete, onHistorial }: {
     v: Vehiculo; titular?: Titular; isAdmin: boolean
     onEdit: (v: Vehiculo) => void
     onDelete: (v: Vehiculo) => void
+    onHistorial: (v: Vehiculo) => void
 }) {
     const tipo = CARD_CFG[v.tipo_vehiculo] ? v.tipo_vehiculo : 'carro'
     const cfg = TIPO_CFG[tipo]
@@ -260,6 +390,11 @@ function VehiculoCard({ v, titular, isAdmin, onEdit, onDelete }: {
                 </div>
             </div>
 
+            <button onClick={() => onHistorial(v)}
+                className="w-full flex items-center justify-center gap-1.5 py-2.5 border-t border-[#eee9f6] text-xs font-bold text-[#5b4a8a] hover:text-[#e8790f] hover:bg-[#faf8fd] transition-colors">
+                <History size={13} /> Ver entradas y salidas
+            </button>
+
             {isAdmin && (
                 <div className="border-t border-[#eee9f6] grid grid-cols-2">
                     <button onClick={() => onEdit(v)}
@@ -296,6 +431,7 @@ export default function VehiculosPage() {
     const [modalOpen, setModalOpen] = useState(false)
     const [editando, setEditando] = useState<Vehiculo | null>(null)
     const [confirmEliminar, setConfirmEliminar] = useState<Vehiculo | null>(null)
+    const [historialDe, setHistorialDe] = useState<Vehiculo | null>(null)
     const [form, setForm] = useState<Omit<VehiculoPayload, 'id'>>({ torre: '', numero: '', placa: '', descripcion: '', tipo_vehiculo: 'carro', relacion: 'propietario' })
     const [busquedaAptoForm, setBusquedaAptoForm] = useState('')
     const [aptoError, setAptoError] = useState('')
@@ -547,7 +683,7 @@ export default function VehiculosPage() {
                                     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
                                         {items.map(v => (
                                             <VehiculoCard key={v.id} v={v} titular={titularDe(v.torre, v.numero)}
-                                                isAdmin={isAdmin} onEdit={abrirEditar} onDelete={setConfirmEliminar} />
+                                                isAdmin={isAdmin} onEdit={abrirEditar} onDelete={setConfirmEliminar} onHistorial={setHistorialDe} />
                                         ))}
                                     </div>
                                 </div>
@@ -577,6 +713,9 @@ export default function VehiculosPage() {
                     )}
                 </main>
             </div>
+
+            {/* ── MODAL HISTORIAL DE ACCESOS ─────────────────────────── */}
+            <HistorialVehiculoModal v={historialDe} onClose={() => setHistorialDe(null)} />
 
             {/* ── MODAL CRUD VEHÍCULO ─────────────────────────────────── */}
             <Dialog open={modalOpen} onOpenChange={setModalOpen}>

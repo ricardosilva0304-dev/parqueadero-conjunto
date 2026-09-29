@@ -180,3 +180,50 @@ export async function getApartamentosTitulares() {
     if (error) throw new Error(error.message)
     return data || []
 }
+
+
+// ── Historial de entradas/salidas de UN vehículo ────────────────
+// Busca en accesos_qr por el QR del vehículo (cubre cambios de placa) y,
+// como respaldo, por placa + torre + apto (cubre accesos manuales sin QR).
+export async function getHistorialVehiculo(vehiculoId: string) {
+    const { supabase } = await getUser()
+
+    const { data: veh, error: vehErr } = await supabase
+        .from('vehiculos_residentes')
+        .select('id, torre, numero, placa, codigos_qr(id)')
+        .eq('id', vehiculoId)
+        .single()
+    if (vehErr || !veh) throw new Error('No se encontró el vehículo.')
+
+    const qrIds = ((veh as any).codigos_qr || []).map((q: any) => q.id).filter(Boolean)
+    const limpio = (s: string) => String(s).replace(/["\\,()]/g, '')
+    const condiciones: string[] = []
+    if (qrIds.length) condiciones.push(`codigo_qr_id.in.(${qrIds.join(',')})`)
+    condiciones.push(
+        `and(placa.eq."${limpio(veh.placa)}",apartamento_torre.eq."${limpio(veh.torre)}",apartamento_numero.eq."${limpio(veh.numero)}")`
+    )
+
+    const { data, error } = await supabase
+        .from('accesos_qr')
+        .select('id, tipo_acceso, metodo, fecha_acceso, vigilante_id')
+        .or(condiciones.join(','))
+        .order('fecha_acceso', { ascending: false })
+        .limit(1000)
+    if (error) throw new Error(error.message)
+
+    const filas = data || []
+    const vigIds = [...new Set(filas.map((r: any) => r.vigilante_id).filter(Boolean))]
+    let vigMap: Record<string, string> = {}
+    if (vigIds.length) {
+        const { data: vigs } = await supabase.from('vigilantes').select('id, nombre').in('id', vigIds)
+        if (vigs) vigMap = Object.fromEntries(vigs.map((v: any) => [v.id, v.nombre]))
+    }
+
+    return filas.map((r: any) => ({
+        id: r.id as string,
+        tipo_acceso: r.tipo_acceso as 'entrada' | 'salida',
+        metodo: (r.metodo || 'camara') as 'camara' | 'manual',
+        fecha_acceso: r.fecha_acceso as string,
+        vigilante_nombre: r.vigilante_id ? (vigMap[r.vigilante_id] || '—') : '—',
+    }))
+}
