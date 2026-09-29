@@ -1173,7 +1173,7 @@ export default function VisitantesPage() {
                 </div>
 
                 {/* Stats — Hoy y Mes con filtro de fecha; Activos fijo */}
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {[
                     {
                       key: 'hoy', icon: CalendarDays, valor: formatPesos(totales.hoy),
@@ -1208,11 +1208,11 @@ export default function VisitantesPage() {
                         <Icon size={15} />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="text-[10px] font-bold text-[#8a80a6] uppercase tracking-[0.12em] leading-none truncate">{label}</p>
-                        <p className="text-[13px] sm:text-sm font-black text-[#1c1630] leading-tight mt-1 truncate tabular-nums">{valor}</p>
+                        <p className={`text-[10px] font-bold text-[#8a80a6] uppercase tracking-[0.12em] leading-none truncate ${filtrado ? 'pr-14' : 'pr-8'} sm:pr-0`}>{label}</p>
+                        <p className="text-[15px] sm:text-sm font-black text-[#1c1630] leading-tight mt-1.5 sm:mt-1 whitespace-nowrap tabular-nums">{valor}</p>
                         {sub && <p title={sub} className="text-[9px] font-semibold text-[#c2600a] mt-0.5 truncate">{sub}</p>}
                       </div>
-                      <div className="flex flex-col items-center gap-1 shrink-0">
+                      <div className="absolute top-1.5 right-1.5 flex flex-row items-center gap-1 sm:static sm:flex-col shrink-0">
                         <button type="button" onClick={abrir} title={titulo} aria-label={titulo}
                           className="w-6 h-6 rounded-lg flex items-center justify-center text-[#c2600a] bg-white/80 border border-[#eee9f6] hover:bg-[#ffe9d2] transition-colors">
                           <CalendarDays size={12} />
@@ -1227,13 +1227,13 @@ export default function VisitantesPage() {
                       {input}
                     </div>
                   ))}
-                  <div className="flex items-center gap-2.5 rounded-2xl bg-[#faf8fd] border border-[#eee9f6] px-2.5 py-2 min-w-0">
+                  <div className="col-span-2 sm:col-span-1 flex items-center gap-2.5 rounded-2xl bg-[#faf8fd] border border-[#eee9f6] px-2.5 py-2 min-w-0">
                     <span className="hidden sm:flex lg:hidden xl:flex w-8 h-8 rounded-xl bg-gradient-to-br from-[#ffb020]/25 to-[#ff7a2f]/10 text-[#c2600a] items-center justify-center shrink-0">
                       <Car size={15} />
                     </span>
                     <div className="min-w-0">
                       <p className="text-[10px] font-bold text-[#8a80a6] uppercase tracking-[0.12em] leading-none truncate">Activos</p>
-                      <p className="text-[13px] sm:text-sm font-black text-[#1c1630] leading-tight mt-1 truncate tabular-nums">{String(visitantes.length)}</p>
+                      <p className="text-[15px] sm:text-sm font-black text-[#1c1630] leading-tight mt-1 whitespace-nowrap tabular-nums">{String(visitantes.length)}</p>
                     </div>
                   </div>
                 </div>
