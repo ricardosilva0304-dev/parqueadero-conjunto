@@ -62,9 +62,9 @@ function getAtajoFechas() {
     ]
 }
 
-const inputCls = `w-full px-3 py-2.5 text-sm rounded-xl border border-gray-200
-  focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400
-  bg-white text-gray-900 transition-all`
+const inputCls = `w-full px-3 py-2.5 text-sm rounded-xl border border-[#e8e3f2]
+  focus:outline-none focus:ring-2 focus:ring-[#ffb020]/25 focus:border-[#ffb020]
+  bg-white text-[#1c1630] transition-all`
 
 // ── Modal confirmar eliminar ───────────────────────────────────
 function ModalEliminar({ registro, onConfirm, onClose, cargando }: {
@@ -87,23 +87,23 @@ function ModalEliminar({ registro, onConfirm, onClose, cargando }: {
                     </button>
                 </div>
                 <div className="px-5 py-4 space-y-3">
-                    <div className="bg-gray-50 rounded-xl p-4 space-y-2.5">
+                    <div className="bg-[#faf8fd] rounded-xl p-4 space-y-2.5">
                         <div className="flex justify-between items-center">
-                            <span className="text-xs text-gray-400">Recibo</span>
-                            <span className="font-mono font-bold text-gray-800">#{registro.numero_recibo}</span>
+                            <span className="text-xs text-[#8a80a6]">Recibo</span>
+                            <span className="font-mono font-bold text-[#1c1630]">#{registro.numero_recibo}</span>
                         </div>
                         <div className="flex justify-between items-center">
-                            <span className="text-xs text-gray-400">Placa</span>
-                            <span className="font-black text-gray-900 tracking-widest text-sm">{registro.placa?.toUpperCase() || '—'}</span>
+                            <span className="text-xs text-[#8a80a6]">Placa</span>
+                            <span className="font-black text-[#1c1630] tracking-widest text-sm">{registro.placa?.toUpperCase() || '—'}</span>
                         </div>
                         <div className="flex justify-between items-center">
-                            <span className="text-xs text-gray-400">Visita a</span>
-                            <span className="text-xs text-gray-600 text-right max-w-[180px] truncate">{registro.visita_a || '—'}</span>
+                            <span className="text-xs text-[#8a80a6]">Visita a</span>
+                            <span className="text-xs text-[#5b4a8a] text-right max-w-[180px] truncate">{registro.visita_a || '—'}</span>
                         </div>
                         {(registro.valor_cobrado || 0) > 0 && (
-                            <div className="border-t border-gray-200 pt-2.5">
+                            <div className="border-t border-[#eee9f6] pt-2.5">
                                 <div className="flex justify-between items-center">
-                                    <span className="text-xs font-semibold text-red-600">Se descontará</span>
+                                    <span className="text-xs font-bold text-red-600">Se descontará</span>
                                     <span className="font-black text-red-600">− {formatPesos(registro.valor_cobrado)}</span>
                                 </div>
                             </div>
@@ -111,11 +111,11 @@ function ModalEliminar({ registro, onConfirm, onClose, cargando }: {
                     </div>
                     <div className="flex items-start gap-2 px-1">
                         <AlertTriangle size={12} className="text-amber-500 shrink-0 mt-0.5" />
-                        <p className="text-xs text-gray-400">Quedará en el historial de auditoría con tu nombre y la hora exacta.</p>
+                        <p className="text-xs text-[#8a80a6]">Quedará en el historial de auditoría con tu nombre y la hora exacta.</p>
                     </div>
                     <div className="flex gap-2">
                         <button onClick={onClose} disabled={cargando}
-                            className="flex-1 py-2.5 rounded-xl border border-gray-200 text-sm font-semibold text-gray-600 hover:bg-gray-50 transition-colors disabled:opacity-50">
+                            className="flex-1 py-2.5 rounded-xl border border-[#e8e3f2] text-sm font-bold text-[#5b4a8a] hover:bg-[#faf8fd] transition-colors disabled:opacity-50">
                             Cancelar
                         </button>
                         <button onClick={onConfirm} disabled={cargando}
@@ -137,21 +137,21 @@ function FilaRegistro({ r, esAdmin, onEliminar }: {
 }) {
     const [expandida, setExpandida] = useState(false)
     const tipoColor = r.tipo_vehiculo === 'carro'
-        ? 'bg-blue-50 text-blue-700'
+        ? 'bg-[#fff3df] text-[#a35400]'
         : r.tipo_vehiculo === 'moto'
-            ? 'bg-amber-50 text-amber-700'
-            : 'bg-emerald-50 text-emerald-700'
+            ? 'bg-fuchsia-50 text-fuchsia-700'
+            : 'bg-violet-50 text-violet-700'
 
     return (
         <>
             {/* Fila principal */}
-            <tr className="hover:bg-slate-50/80 transition-colors group cursor-pointer"
+            <tr className="hover:bg-[#faf8fd]/80 transition-colors group cursor-pointer"
                 onClick={() => setExpandida(v => !v)}>
-                <td className="px-4 py-3 font-mono text-xs text-gray-400 font-bold whitespace-nowrap">
+                <td className="px-4 py-3 font-mono text-xs text-[#8a80a6] font-bold whitespace-nowrap">
                     #{r.numero_recibo}
                 </td>
                 <td className="px-4 py-3">
-                    <span className="font-black text-gray-900 tracking-widest text-sm">{r.placa?.toUpperCase() || '—'}</span>
+                    <span className="font-black text-[#1c1630] tracking-widest text-sm">{r.placa?.toUpperCase() || '—'}</span>
                 </td>
                 <td className="px-4 py-3">
                     <span className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-bold capitalize ${tipoColor}`}>
@@ -159,14 +159,14 @@ function FilaRegistro({ r, esAdmin, onEliminar }: {
                         {r.tipo_vehiculo}
                     </span>
                 </td>
-                <td className="px-4 py-3 text-xs text-gray-500 max-w-[120px] truncate hidden md:table-cell">
+                <td className="px-4 py-3 text-xs text-[#5b4a8a] max-w-[120px] truncate hidden md:table-cell">
                     {r.visita_a || '—'}
                 </td>
-                <td className="px-4 py-3 text-xs text-gray-500 whitespace-nowrap hidden sm:table-cell">
+                <td className="px-4 py-3 text-xs text-[#5b4a8a] whitespace-nowrap hidden sm:table-cell">
                     {formatFecha(r.fecha_entrada)}
                 </td>
                 <td className="px-4 py-3 hidden lg:table-cell">
-                    <span className="flex items-center gap-1 text-xs text-gray-400 whitespace-nowrap">
+                    <span className="flex items-center gap-1 text-xs text-[#8a80a6] whitespace-nowrap">
                         <Clock size={11} /> {duracion(r.fecha_entrada, r.fecha_salida)}
                     </span>
                 </td>
@@ -181,16 +181,16 @@ function FilaRegistro({ r, esAdmin, onEliminar }: {
                     }
                 </td>
                 <td className="px-4 py-3 text-right whitespace-nowrap">
-                    <span className={`text-sm font-black ${(r.valor_cobrado || 0) > 0 ? 'text-emerald-600' : 'text-gray-300'}`}>
+                    <span className={`text-sm font-black ${(r.valor_cobrado || 0) > 0 ? 'text-emerald-600' : 'text-[#c3bbd9]'}`}>
                         {(r.valor_cobrado || 0) > 0 ? formatPesos(r.valor_cobrado) : 'Gratis'}
                     </span>
                 </td>
                 <td className="px-4 py-3">
                     <div className="flex items-center gap-2">
-                        <ChevronDown size={14} className={`text-gray-300 transition-transform ${expandida ? 'rotate-180' : ''}`} />
+                        <ChevronDown size={14} className={`text-[#c3bbd9] transition-transform ${expandida ? 'rotate-180' : ''}`} />
                         {esAdmin && (
                             <button onClick={e => { e.stopPropagation(); onEliminar(r) }}
-                                className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg text-gray-300 hover:text-red-500 hover:bg-red-50 transition-all">
+                                className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg text-[#c3bbd9] hover:text-red-500 hover:bg-red-50 transition-all">
                                 <Trash2 size={13} />
                             </button>
                         )}
@@ -200,32 +200,32 @@ function FilaRegistro({ r, esAdmin, onEliminar }: {
 
             {/* Fila expandida — detalles */}
             {expandida && (
-                <tr className="bg-slate-50 border-b border-slate-100">
+                <tr className="bg-[#faf8fd] border-b border-[#eee9f6]">
                     <td colSpan={9} className="px-4 py-3">
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                             <div>
-                                <p className="text-gray-400 font-semibold mb-0.5">Visita a</p>
-                                <p className="text-gray-700 font-medium">{r.visita_a || '—'}</p>
+                                <p className="text-[#8a80a6] font-bold mb-0.5">Visita a</p>
+                                <p className="text-[#1c1630] font-semibold">{r.visita_a || '—'}</p>
                             </div>
                             <div>
-                                <p className="text-gray-400 font-semibold mb-0.5">Entrada</p>
-                                <p className="text-gray-700 font-medium">{formatFecha(r.fecha_entrada)}</p>
+                                <p className="text-[#8a80a6] font-bold mb-0.5">Entrada</p>
+                                <p className="text-[#1c1630] font-semibold">{formatFecha(r.fecha_entrada)}</p>
                             </div>
                             <div>
-                                <p className="text-gray-400 font-semibold mb-0.5">Salida</p>
-                                <p className="text-gray-700 font-medium">{r.fecha_salida ? formatFecha(r.fecha_salida) : '—'}</p>
+                                <p className="text-[#8a80a6] font-bold mb-0.5">Salida</p>
+                                <p className="text-[#1c1630] font-semibold">{r.fecha_salida ? formatFecha(r.fecha_salida) : '—'}</p>
                             </div>
                             <div>
-                                <p className="text-gray-400 font-semibold mb-0.5">Duración</p>
-                                <p className="text-gray-700 font-medium">{duracion(r.fecha_entrada, r.fecha_salida)}</p>
+                                <p className="text-[#8a80a6] font-bold mb-0.5">Duración</p>
+                                <p className="text-[#1c1630] font-semibold">{duracion(r.fecha_entrada, r.fecha_salida)}</p>
                             </div>
                             <div>
-                                <p className="text-gray-400 font-semibold mb-0.5">Vig. entrada</p>
-                                <p className="text-gray-700 font-medium">{r.vigilante_entrada_nombre || '—'}</p>
+                                <p className="text-[#8a80a6] font-bold mb-0.5">Vig. entrada</p>
+                                <p className="text-[#1c1630] font-semibold">{r.vigilante_entrada_nombre || '—'}</p>
                             </div>
                             <div>
-                                <p className="text-gray-400 font-semibold mb-0.5">Vig. salida</p>
-                                <p className="text-gray-700 font-medium">{r.vigilante_salida_nombre || '—'}</p>
+                                <p className="text-[#8a80a6] font-bold mb-0.5">Vig. salida</p>
+                                <p className="text-[#1c1630] font-semibold">{r.vigilante_salida_nombre || '—'}</p>
                             </div>
                         </div>
                     </td>
@@ -240,19 +240,19 @@ function TarjetaRegistroMobile({ r, esAdmin, onEliminar }: {
     r: Registro; esAdmin: boolean; onEliminar: (r: Registro) => void
 }) {
     const tipoColor = r.tipo_vehiculo === 'carro'
-        ? 'bg-blue-50 text-blue-700'
+        ? 'bg-[#fff3df] text-[#a35400]'
         : r.tipo_vehiculo === 'moto'
-            ? 'bg-amber-50 text-amber-700'
-            : 'bg-emerald-50 text-emerald-700'
+            ? 'bg-fuchsia-50 text-fuchsia-700'
+            : 'bg-violet-50 text-violet-700'
 
     return (
-        <div className="bg-white rounded-2xl border border-gray-100 p-4">
+        <div className="bg-white rounded-2xl border border-[#e8e3f2] p-4">
             {/* Cabecera: placa + estado/monto */}
             <div className="flex items-start justify-between gap-2 mb-3">
                 <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-mono text-xs text-gray-400 font-bold">#{r.numero_recibo}</span>
-                        <span className="font-black text-gray-900 tracking-widest text-base truncate">{r.placa?.toUpperCase() || '—'}</span>
+                        <span className="font-mono text-xs text-[#8a80a6] font-bold">#{r.numero_recibo}</span>
+                        <span className="font-black text-[#1c1630] tracking-widest text-base truncate">{r.placa?.toUpperCase() || '—'}</span>
                     </div>
                     <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-[11px] font-bold capitalize mt-1.5 ${tipoColor}`}>
                         {r.tipo_vehiculo === 'carro' ? <Car size={10} /> : <Bike size={10} />}
@@ -260,7 +260,7 @@ function TarjetaRegistroMobile({ r, esAdmin, onEliminar }: {
                     </span>
                 </div>
                 <div className="text-right shrink-0">
-                    <span className={`text-sm font-black block ${(r.valor_cobrado || 0) > 0 ? 'text-emerald-600' : 'text-gray-300'}`}>
+                    <span className={`text-sm font-black block ${(r.valor_cobrado || 0) > 0 ? 'text-emerald-600' : 'text-[#c3bbd9]'}`}>
                         {(r.valor_cobrado || 0) > 0 ? formatPesos(r.valor_cobrado) : 'Gratis'}
                     </span>
                     {r.estado_pago === 'pagado'
@@ -274,32 +274,32 @@ function TarjetaRegistroMobile({ r, esAdmin, onEliminar }: {
             </div>
 
             {/* Detalle */}
-            <div className="border-t border-gray-100 pt-3 grid grid-cols-2 gap-x-3 gap-y-2.5 text-xs">
+            <div className="border-t border-[#eee9f6] pt-3 grid grid-cols-2 gap-x-3 gap-y-2.5 text-xs">
                 <div className="col-span-2 min-w-0">
-                    <p className="text-gray-400 font-semibold mb-0.5">Visita a</p>
-                    <p className="text-gray-700 font-medium truncate">{r.visita_a || '—'}</p>
+                    <p className="text-[#8a80a6] font-bold mb-0.5">Visita a</p>
+                    <p className="text-[#1c1630] font-semibold truncate">{r.visita_a || '—'}</p>
                 </div>
                 <div className="min-w-0">
-                    <p className="text-gray-400 font-semibold mb-0.5">Entrada</p>
-                    <p className="text-gray-700 font-medium">{formatFecha(r.fecha_entrada)}</p>
+                    <p className="text-[#8a80a6] font-bold mb-0.5">Entrada</p>
+                    <p className="text-[#1c1630] font-semibold">{formatFecha(r.fecha_entrada)}</p>
                 </div>
                 <div className="min-w-0">
-                    <p className="text-gray-400 font-semibold mb-0.5">Duración</p>
-                    <p className="text-gray-700 font-medium">{duracion(r.fecha_entrada, r.fecha_salida)}</p>
+                    <p className="text-[#8a80a6] font-bold mb-0.5">Duración</p>
+                    <p className="text-[#1c1630] font-semibold">{duracion(r.fecha_entrada, r.fecha_salida)}</p>
                 </div>
                 <div className="min-w-0">
-                    <p className="text-gray-400 font-semibold mb-0.5">Vig. entrada</p>
-                    <p className="text-gray-700 font-medium truncate">{r.vigilante_entrada_nombre || '—'}</p>
+                    <p className="text-[#8a80a6] font-bold mb-0.5">Vig. entrada</p>
+                    <p className="text-[#1c1630] font-semibold truncate">{r.vigilante_entrada_nombre || '—'}</p>
                 </div>
                 <div className="min-w-0">
-                    <p className="text-gray-400 font-semibold mb-0.5">Vig. salida</p>
-                    <p className="text-gray-700 font-medium truncate">{r.vigilante_salida_nombre || '—'}</p>
+                    <p className="text-[#8a80a6] font-bold mb-0.5">Vig. salida</p>
+                    <p className="text-[#1c1630] font-semibold truncate">{r.vigilante_salida_nombre || '—'}</p>
                 </div>
             </div>
 
             {esAdmin && (
                 <button onClick={() => onEliminar(r)}
-                    className="w-full flex items-center justify-center gap-1.5 mt-3 py-2 rounded-xl border border-gray-100 text-xs font-semibold text-gray-400 hover:text-red-500 hover:bg-red-50 hover:border-red-100 transition-colors">
+                    className="w-full flex items-center justify-center gap-1.5 mt-3 py-2 rounded-xl border border-[#eee9f6] text-xs font-bold text-[#8a80a6] hover:text-red-500 hover:bg-red-50 hover:border-red-100 transition-colors">
                     <Trash2 size={12} /> Eliminar registro
                 </button>
             )}
@@ -403,7 +403,7 @@ export default function ReportesPage() {
     const hayFiltrosExtra = filtros.tipo_vehiculo !== 'todos' || filtros.estado_pago !== 'todos' || filtros.vigilante_id !== 'todos' || filtros.placa
 
     return (
-        <div className="min-h-dvh bg-slate-50">
+        <div className="min-h-dvh bg-[#f4f1f9]">
             <Sidebar />
             <div className="flex flex-col min-h-dvh lg:ml-60">
                 <TopBar titulo="Reportes" />
@@ -412,13 +412,18 @@ export default function ReportesPage() {
 
                     {/* ── HEADER ─────────────────────────────────────────── */}
                     <div className="flex items-start justify-between gap-3">
-                        <div>
-                            <h1 className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight">Reportes</h1>
-                            <p className="text-sm text-gray-400 mt-0.5">Consulta y exporta el historial de ingresos</p>
+                        <div className="flex items-center gap-3 min-w-0">
+                            <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] flex items-center justify-center shrink-0 shadow-[0_10px_20px_-10px_rgba(255,122,47,0.95)]">
+                                <TrendingUp size={20} className="text-[#2a1600]" strokeWidth={2.4} />
+                            </span>
+                            <div className="min-w-0">
+                                <h1 className="text-xl sm:text-2xl font-black text-[#1c1630] tracking-tight">Reportes</h1>
+                                <p className="text-sm text-[#8a80a6] mt-0.5">Consulta y exporta el historial de ingresos</p>
+                            </div>
                         </div>
                         {registros.length > 0 && (
                             <button onClick={handleCSV}
-                                className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm font-bold text-gray-600 hover:bg-gray-50 active:scale-[0.97] transition-all shadow-sm shrink-0">
+                                className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#e8e3f2] bg-white text-sm font-bold text-[#5b4a8a] hover:bg-[#faf8fd] active:scale-[0.97] transition-all shadow-sm shrink-0">
                                 <Download size={15} className="text-emerald-500" />
                                 <span className="hidden sm:inline">Exportar CSV</span>
                                 <span className="sm:hidden">CSV</span>
@@ -427,17 +432,17 @@ export default function ReportesPage() {
                     </div>
 
                     {/* ── PANEL DE BÚSQUEDA ──────────────────────────────── */}
-                    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                    <div className="bg-white rounded-2xl border border-[#e8e3f2] shadow-[0_18px_36px_-28px_rgba(28,22,48,0.3)] overflow-hidden">
 
                         {/* Atajos de fecha */}
-                        <div className="p-3 border-b border-gray-100 flex flex-wrap items-center gap-2">
-                            <CalendarDays size={14} className="text-gray-300 shrink-0" />
+                        <div className="p-3 border-b border-[#efeaf7] flex flex-wrap items-center gap-2">
+                            <CalendarDays size={14} className="text-[#c3bbd9] shrink-0" />
                             <div className="flex gap-2 flex-wrap">
                                 {atajos.map(a => (
                                     <button key={a.label} onClick={() => aplicarAtajo(a)}
                                         className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${atajoActivo === a.label
-                                            ? 'bg-gray-900 text-white'
-                                            : 'bg-gray-50 text-gray-500 hover:bg-gray-100'}`}>
+                                            ? 'bg-[#161027] text-white'
+                                            : 'bg-[#f4f1f9] text-[#5b4a8a] hover:bg-[#eee9f6]'}`}>
                                         {a.label}
                                     </button>
                                 ))}
@@ -445,26 +450,26 @@ export default function ReportesPage() {
                             <div className="flex items-center gap-2 w-full sm:w-auto sm:ml-auto">
                                 <input type="date" value={filtros.desde}
                                     onChange={e => setFiltros(f => ({ ...f, desde: e.target.value }))}
-                                    className="flex-1 sm:flex-initial min-w-0 text-xs px-2 py-1.5 rounded-lg border border-gray-200 text-gray-600 focus:outline-none focus:border-blue-400 bg-white" />
-                                <span className="text-gray-300 text-xs shrink-0">—</span>
+                                    className="flex-1 sm:flex-initial min-w-0 text-xs px-2 py-1.5 rounded-lg border border-[#e8e3f2] text-[#5b4a8a] focus:outline-none focus:border-[#ffb020] bg-white" />
+                                <span className="text-[#c3bbd9] text-xs shrink-0">—</span>
                                 <input type="date" value={filtros.hasta}
                                     onChange={e => setFiltros(f => ({ ...f, hasta: e.target.value }))}
-                                    className="flex-1 sm:flex-initial min-w-0 text-xs px-2 py-1.5 rounded-lg border border-gray-200 text-gray-600 focus:outline-none focus:border-blue-400 bg-white" />
+                                    className="flex-1 sm:flex-initial min-w-0 text-xs px-2 py-1.5 rounded-lg border border-[#e8e3f2] text-[#5b4a8a] focus:outline-none focus:border-[#ffb020] bg-white" />
                             </div>
                         </div>
 
                         {/* Fila de acciones */}
-                        <div className="flex flex-col sm:flex-row sm:items-center gap-2 p-3 border-b border-gray-100">
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-2 p-3 border-b border-[#efeaf7]">
                             {/* Búsqueda por placa */}
-                            <div className="flex items-center gap-2 bg-slate-50 rounded-xl px-3 py-2 w-full sm:flex-1 sm:max-w-xs min-w-0">
-                                <Car size={14} className="text-gray-300 shrink-0" />
+                            <div className="flex items-center gap-2 bg-[#faf8fd] rounded-xl px-3 py-2 w-full sm:flex-1 sm:max-w-xs min-w-0">
+                                <Car size={14} className="text-[#c3bbd9] shrink-0" />
                                 <input value={filtros.placa || ''}
                                     onChange={e => setFiltros(f => ({ ...f, placa: e.target.value.toUpperCase() }))}
                                     onKeyDown={e => e.key === 'Enter' && handleBuscar()}
                                     placeholder="Placa…"
-                                    className="flex-1 min-w-0 bg-transparent text-sm font-mono font-bold text-gray-800 placeholder:text-gray-300 placeholder:font-normal focus:outline-none uppercase" />
+                                    className="flex-1 min-w-0 bg-transparent text-sm font-mono font-bold text-[#1c1630] placeholder:text-[#b3aac8] placeholder:font-normal focus:outline-none uppercase" />
                                 {filtros.placa && (
-                                    <button onClick={() => setFiltros(f => ({ ...f, placa: '' }))}><X size={12} className="text-gray-400" /></button>
+                                    <button onClick={() => setFiltros(f => ({ ...f, placa: '' }))}><X size={12} className="text-[#8a80a6]" /></button>
                                 )}
                             </div>
 
@@ -472,19 +477,19 @@ export default function ReportesPage() {
                                 {/* Botón filtros avanzados */}
                                 <button onClick={() => setFiltrosAbiertos(v => !v)}
                                     className={`flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border text-sm font-bold transition-all ${filtrosAbiertos || hayFiltrosExtra
-                                        ? 'bg-gray-900 text-white border-gray-900'
-                                        : 'border-gray-200 text-gray-500 hover:border-gray-300 bg-white'}`}>
+                                        ? 'bg-[#161027] text-white border-[#161027]'
+                                        : 'border-[#e8e3f2] text-[#5b4a8a] hover:border-[#ffcf7a] bg-white'}`}>
                                     <Filter size={13} />
                                     <span>Filtros</span>
                                     {hayFiltrosExtra && (
-                                        <span className="w-4 h-4 rounded-full bg-blue-500 text-white text-[9px] font-black flex items-center justify-center shrink-0">
+                                        <span className="w-4 h-4 rounded-full bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] text-[#2a1600] text-[9px] font-black flex items-center justify-center shrink-0">
                                             {[filtros.tipo_vehiculo !== 'todos', filtros.estado_pago !== 'todos', filtros.vigilante_id !== 'todos', !!filtros.placa].filter(Boolean).length}
                                         </span>
                                     )}
                                 </button>
 
                                 <button onClick={handleBuscar} disabled={isPending}
-                                    className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-gray-900 text-white text-sm font-bold hover:bg-gray-800 active:scale-[0.97] transition-all disabled:opacity-50">
+                                    className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] text-[#2a1600] text-sm font-black hover:brightness-105 active:scale-[0.97] transition-all disabled:opacity-50 shadow-[0_10px_20px_-10px_rgba(255,122,47,0.85)]">
                                     <Search size={14} />
                                     {isPending ? 'Buscando…' : 'Buscar'}
                                 </button>
@@ -493,10 +498,10 @@ export default function ReportesPage() {
 
                         {/* Panel filtros avanzados */}
                         {filtrosAbiertos && (
-                            <div className="p-4 bg-slate-50 border-b border-gray-100">
+                            <div className="p-4 bg-[#faf8fd] border-b border-[#efeaf7]">
                                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                                     <div>
-                                        <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-1.5">Tipo vehículo</label>
+                                        <label className="block text-xs font-bold text-[#8a80a6] uppercase tracking-widest mb-1.5">Tipo vehículo</label>
                                         <select value={filtros.tipo_vehiculo}
                                             onChange={e => setFiltros(f => ({ ...f, tipo_vehiculo: e.target.value }))}
                                             className={inputCls}>
@@ -506,7 +511,7 @@ export default function ReportesPage() {
                                         </select>
                                     </div>
                                     <div>
-                                        <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-1.5">Estado pago</label>
+                                        <label className="block text-xs font-bold text-[#8a80a6] uppercase tracking-widest mb-1.5">Estado pago</label>
                                         <select value={filtros.estado_pago}
                                             onChange={e => setFiltros(f => ({ ...f, estado_pago: e.target.value }))}
                                             className={inputCls}>
@@ -516,7 +521,7 @@ export default function ReportesPage() {
                                         </select>
                                     </div>
                                     <div>
-                                        <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-1.5">Vigilante</label>
+                                        <label className="block text-xs font-bold text-[#8a80a6] uppercase tracking-widest mb-1.5">Vigilante</label>
                                         <select value={filtros.vigilante_id}
                                             onChange={e => setFiltros(f => ({ ...f, vigilante_id: e.target.value }))}
                                             className={inputCls}>
@@ -530,7 +535,7 @@ export default function ReportesPage() {
                                 {hayFiltrosExtra && (
                                     <button
                                         onClick={() => setFiltros(f => ({ ...f, tipo_vehiculo: 'todos', estado_pago: 'todos', vigilante_id: 'todos', placa: '' }))}
-                                        className="mt-3 text-xs text-gray-400 hover:text-red-500 flex items-center gap-1 transition-colors">
+                                        className="mt-3 text-xs text-[#8a80a6] hover:text-red-500 flex items-center gap-1 transition-colors">
                                         <X size={11} /> Limpiar filtros avanzados
                                     </button>
                                 )}
@@ -540,9 +545,9 @@ export default function ReportesPage() {
                         {/* Contador */}
                         <div className="px-4 py-2.5 flex items-center gap-3">
                             {isPending
-                                ? <span className="text-xs text-gray-400 animate-pulse">Buscando…</span>
+                                ? <span className="text-xs text-[#8a80a6] animate-pulse">Buscando…</span>
                                 : buscado && (
-                                    <span className="text-xs font-semibold text-gray-400">
+                                    <span className="text-xs font-bold text-[#8a80a6]">
                                         {registros.length === 0
                                             ? 'Sin resultados'
                                             : `${registros.length} registro${registros.length !== 1 ? 's' : ''}`}
@@ -564,23 +569,23 @@ export default function ReportesPage() {
                                 },
                                 {
                                     label: 'Registros', value: resumen.totalRegistros,
-                                    bg: 'bg-white', border: 'border-gray-200', color: 'text-gray-800',
-                                    icon: <CheckCircle2 size={18} className="text-blue-400" />, big: false,
+                                    bg: 'bg-white', border: 'border-[#e8e3f2]', color: 'text-[#1c1630]',
+                                    icon: <CheckCircle2 size={18} className="text-[#8a80a6]" />, big: false,
                                 },
                                 {
                                     label: 'Carros', value: resumen.carros,
-                                    bg: 'bg-blue-50', border: 'border-blue-100', color: 'text-blue-700',
-                                    icon: <Car size={18} className="text-blue-400" />, big: false,
+                                    bg: 'bg-[#fff3df]', border: 'border-[#ffe4b3]', color: 'text-[#a35400]',
+                                    icon: <Car size={18} className="text-[#c2600a]" />, big: false,
                                 },
                                 {
                                     label: 'Motos', value: resumen.motos,
-                                    bg: 'bg-amber-50', border: 'border-amber-100', color: 'text-amber-700',
-                                    icon: <Bike size={18} className="text-amber-400" />, big: false,
+                                    bg: 'bg-fuchsia-50', border: 'border-fuchsia-100', color: 'text-fuchsia-700',
+                                    icon: <Bike size={18} className="text-fuchsia-400" />, big: false,
                                 },
                             ].map(({ label, value, bg, border, color, icon, big }) => (
                                 <div key={label} className={`${bg} rounded-2xl border ${border} p-4 flex flex-col gap-2`}>
                                     <div className="flex items-center justify-between">
-                                        <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">{label}</p>
+                                        <p className="text-xs font-bold text-[#8a80a6] uppercase tracking-wider">{label}</p>
                                         {icon}
                                     </div>
                                     <p className={`font-black leading-tight break-words ${color} ${big ? 'text-2xl' : 'text-3xl'}`}>{value}</p>
@@ -619,13 +624,13 @@ export default function ReportesPage() {
 
                     {/* ── TABLA (escritorio) ─────────────────────────────── */}
                     {buscado && registros.length > 0 && (
-                        <div className="hidden sm:block bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                        <div className="hidden sm:block bg-white rounded-2xl border border-[#e8e3f2] shadow-[0_18px_36px_-28px_rgba(28,22,48,0.3)] overflow-hidden">
                             <div className="overflow-x-auto">
                                 <table className="w-full text-sm min-w-[640px]">
                                     <thead>
-                                        <tr className="bg-slate-50 border-b border-gray-100">
+                                        <tr className="bg-[#faf8fd] border-b border-[#efeaf7]">
                                             {['#', 'Placa', 'Tipo', 'Visita a', 'Entrada', 'Duración', 'Pago', 'Cobrado', ''].map((h, i) => (
-                                                <th key={i} className={`px-4 py-3 text-left text-xs font-bold text-gray-400 uppercase tracking-wider whitespace-nowrap
+                                                <th key={i} className={`px-4 py-3 text-left text-xs font-bold text-[#8a80a6] uppercase tracking-wider whitespace-nowrap
                                                     ${h === 'Visita a' ? 'hidden md:table-cell' : ''}
                                                     ${h === 'Entrada' ? 'hidden sm:table-cell' : ''}
                                                     ${h === 'Duración' ? 'hidden lg:table-cell' : ''}
@@ -633,7 +638,7 @@ export default function ReportesPage() {
                                             ))}
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-gray-50">
+                                    <tbody className="divide-y divide-[#f0ecf8]">
                                         {registros.map(r => (
                                             <FilaRegistro key={r.id} r={r} esAdmin={esAdmin} onEliminar={reg => { setErrorEliminar(''); setRegistroAEliminar(reg) }} />
                                         ))}
@@ -645,12 +650,12 @@ export default function ReportesPage() {
 
                     {/* Estado vacío */}
                     {buscado && registros.length === 0 && !isPending && (
-                        <div className="bg-white rounded-2xl border border-gray-100 py-16 flex flex-col items-center text-center px-4">
-                            <div className="w-16 h-16 rounded-2xl bg-gray-50 flex items-center justify-center mb-4">
-                                <Car size={32} strokeWidth={1.2} className="text-gray-300" />
+                        <div className="bg-white rounded-2xl border border-[#e8e3f2] py-16 flex flex-col items-center text-center px-4">
+                            <div className="w-16 h-16 rounded-2xl bg-[#faf8fd] border border-[#eee9f6] flex items-center justify-center mb-4">
+                                <Car size={32} strokeWidth={1.2} className="text-[#d3cbe6]" />
                             </div>
-                            <p className="font-bold text-gray-600 mb-1">Sin registros para este período</p>
-                            <p className="text-sm text-gray-400">Prueba cambiando las fechas o los filtros</p>
+                            <p className="font-bold text-[#1c1630] mb-1">Sin registros para este período</p>
+                            <p className="text-sm text-[#8a80a6]">Prueba cambiando las fechas o los filtros</p>
                         </div>
                     )}
 
