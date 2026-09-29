@@ -92,23 +92,15 @@ function PanelMenu({ pathname, nav, perfil, cargando, onCerrar }: PanelProps) {
               <X size={17} />
             </button>
           )}
-          <div className={`relative flex items-start gap-3 ${onCerrar ? 'pr-8' : ''}`}>
-            <span className="relative shrink-0">
-              <span aria-hidden className="absolute inset-0 rounded-full bg-[#ffb020]/50 blur-md" />
-              <span className="relative w-12 h-12 rounded-full bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] flex items-center justify-center shadow-[0_8px_20px_-6px_rgba(255,140,40,0.9)]">
-                <Car size={22} className="text-[#2a1600]" strokeWidth={2.4} />
-              </span>
-            </span>
-            <div className="min-w-0">
-              <p className="font-bold text-white text-[15px] leading-snug break-words">Agrupación Residencial</p>
-              <p className="text-[#b9b0d0] text-[13px] leading-snug break-words mt-0.5">El Parque de las Flores</p>
-            </div>
+          <div className={`relative ${onCerrar ? 'pr-9' : ''}`}>
+            <p className="text-[#ffb020] text-[10px] font-extrabold uppercase tracking-[0.16em] leading-snug">Agrupación Residencial</p>
+            <p className="font-black text-white text-[19px] leading-tight mt-2 text-balance">El Parque de las Flores</p>
           </div>
         </div>
       </div>
 
       {/* Navegación */}
-      <nav className="flex-1 min-h-0 overflow-y-auto px-3 pt-2 pb-3">
+      <nav className="flex-1 min-h-0 overflow-y-auto px-3 pt-5 pb-3">
         {agrupar(nav).map(([grupo, items], i) => (
           <div key={grupo} className={i > 0 ? 'mt-3 pt-3 border-t border-white/[0.07]' : ''}>
             <div className="space-y-1">
