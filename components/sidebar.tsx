@@ -25,7 +25,6 @@ const NAV: NavItem[] = [
   { href: '/accesos-qr', label: 'Accesos QR', icon: QrCode, group: 'Gestión' },
 ]
 const NAV_ADMIN: NavItem[] = [
-  { href: '/acceso-qr', label: 'Gestionar QR', icon: ScanLine, group: 'Administración' },
   { href: '/configuracion', label: 'Configuración', icon: Settings, group: 'Administración' },
 ]
 
