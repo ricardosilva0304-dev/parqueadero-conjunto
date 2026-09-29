@@ -118,7 +118,7 @@ export default function AccesoQRPage() {
 function AccesoDenegado() {
     return (
         <div className="bg-white rounded-2xl border border-gray-100 p-10 flex flex-col items-center gap-3">
-            <div className="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center">
+            <div className="w-12 h-12 rounded-lg bg-red-50 flex items-center justify-center">
                 <Lock size={20} className="text-red-400" />
             </div>
             <p className="font-semibold text-gray-700">Acceso denegado</p>
@@ -312,7 +312,7 @@ function PanelEscaneo({ perfil }: { perfil: any }) {
                             {modo === 'idle' && (
                                 <div className="flex flex-col items-center gap-5 py-8">
                                     <div className="relative">
-                                        <div className="w-28 h-28 rounded-3xl bg-gray-900 flex items-center justify-center shadow-lg">
+                                        <div className="w-28 h-28 rounded-2xl bg-gray-900 flex items-center justify-center shadow-lg">
                                             <QrCode size={52} className="text-white" />
                                         </div>
                                         <div className="absolute -bottom-1 -right-1 w-8 h-8 rounded-xl bg-emerald-500 flex items-center justify-center shadow-md">
@@ -461,7 +461,7 @@ function PanelResultado({ resultado, procesando, accionHecha, placaSelec, onPlac
         const codigo = resultado.codigo_error || 'ERROR'
         return (
             <div className={`rounded-2xl border p-6 flex flex-col items-center gap-4 ${colores[codigo] || colores.ERROR}`}>
-                <div className="w-16 h-16 rounded-full bg-white flex items-center justify-center shadow-sm">
+                <div className="w-16 h-16 rounded-lg bg-white flex items-center justify-center shadow-sm">
                     {iconos[codigo] || iconos.ERROR}
                 </div>
                 <div className="text-center">
@@ -483,7 +483,7 @@ function PanelResultado({ resultado, procesando, accionHecha, placaSelec, onPlac
         return (
             <div className={`rounded-2xl border p-8 flex flex-col items-center gap-4
                 ${esEntrada ? 'bg-emerald-50 border-emerald-100' : 'bg-gray-50 border-gray-200'}`}>
-                <div className={`w-20 h-20 rounded-full flex items-center justify-center shadow-md
+                <div className={`w-20 h-20 rounded-lg flex items-center justify-center shadow-md
                     ${esEntrada ? 'bg-emerald-500' : 'bg-gray-800'}`}>
                     {esEntrada
                         ? <LogIn size={36} className="text-white" />
@@ -730,7 +730,7 @@ function ModalCobroQR({ snap, config, ultimaEntrada, onConfirm, onClose }: {
                                     {op === 'pagado' ? 'Canceló el valor al salir' : 'El pago se realizará después'}
                                 </p>
                             </div>
-                            {opcion === op && <div className={`ml-auto w-4 h-4 rounded-full shrink-0 ${op === 'pagado' ? 'bg-emerald-500' : 'bg-amber-500'}`} />}
+                            {opcion === op && <div className={`ml-auto w-4 h-4 rounded-md shrink-0 ${op === 'pagado' ? 'bg-emerald-500' : 'bg-amber-500'}`} />}
                         </button>
                     ))}
                     {opcion === 'pendiente' && (
@@ -900,7 +900,7 @@ function PanelAdminQR() {
                                     <Building2 size={11} className="text-blue-600" />
                                 </div>
                                 <h3 className="text-sm font-bold text-gray-700">Propietarios</h3>
-                                <span className="text-xs text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">{propietarios.length}</span>
+                                <span className="text-xs text-gray-400 bg-gray-100 px-2 py-0.5 rounded-md">{propietarios.length}</span>
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                                 {propietarios.map(q => (
@@ -917,7 +917,7 @@ function PanelAdminQR() {
                                     <User size={11} className="text-violet-600" />
                                 </div>
                                 <h3 className="text-sm font-bold text-gray-700">Visitantes</h3>
-                                <span className="text-xs text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">{visitantes.length}</span>
+                                <span className="text-xs text-gray-400 bg-gray-100 px-2 py-0.5 rounded-md">{visitantes.length}</span>
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                                 {visitantes.map(q => (
@@ -1009,15 +1009,15 @@ function TarjetaQR({ qr, onToggle, toggling, onVer, onEliminar }: {
                     </div>
                     {/* Badge estado */}
                     {vencido ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700 shrink-0">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-700 shrink-0">
                             <Clock size={9} />Vencido
                         </span>
                     ) : activo ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 shrink-0">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-700 shrink-0">
                             <BadgeCheck size={9} />Activo
                         </span>
                     ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-500 shrink-0">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-gray-100 text-gray-500 shrink-0">
                             <ShieldOff size={9} />Inactivo
                         </span>
                     )}
@@ -1085,10 +1085,10 @@ function ModalVerQR({ qr, onClose }: { qr: any; onClose: () => void }) {
                     <QRImage codigo={qr.codigo} size={200} />
                 </div>
                 {vencido
-                    ? <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700"><Clock size={11} />Vencido</span>
+                    ? <span className="inline-flex items-center gap-1 px-3 py-1 rounded-md text-xs font-bold bg-amber-100 text-amber-700"><Clock size={11} />Vencido</span>
                     : qr.activo
-                        ? <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700"><BadgeCheck size={11} />Activo</span>
-                        : <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-gray-100 text-gray-500"><ShieldOff size={11} />Inactivo</span>}
+                        ? <span className="inline-flex items-center gap-1 px-3 py-1 rounded-md text-xs font-bold bg-emerald-100 text-emerald-700"><BadgeCheck size={11} />Activo</span>
+                        : <span className="inline-flex items-center gap-1 px-3 py-1 rounded-md text-xs font-bold bg-gray-100 text-gray-500"><ShieldOff size={11} />Inactivo</span>}
                 <button
                     onClick={() => {
                         const canvas = document.querySelector('canvas') as HTMLCanvasElement
@@ -1159,7 +1159,7 @@ function FormNuevoQRPropietario({ onBack }: { onBack: () => void }) {
 
     if (qrGenerado) return (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 flex flex-col items-center gap-5 max-w-sm mx-auto">
-            <div className="w-14 h-14 rounded-full bg-emerald-50 flex items-center justify-center">
+            <div className="w-14 h-14 rounded-lg bg-emerald-50 flex items-center justify-center">
                 <CheckCircle2 size={26} className="text-emerald-500" />
             </div>
             <div className="text-center">
@@ -1315,7 +1315,7 @@ function FormNuevoQRVisitante({ onBack }: { onBack: () => void }) {
 
     if (qrGenerado) return (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 flex flex-col items-center gap-5 max-w-sm mx-auto">
-            <div className="w-14 h-14 rounded-full bg-emerald-50 flex items-center justify-center"><CheckCircle2 size={26} className="text-emerald-500" /></div>
+            <div className="w-14 h-14 rounded-lg bg-emerald-50 flex items-center justify-center"><CheckCircle2 size={26} className="text-emerald-500" /></div>
             <div className="text-center">
                 <p className="font-bold text-gray-900">¡QR de visitante generado!</p>
                 <p className="text-xs text-gray-500 mt-1">{nombre}</p>

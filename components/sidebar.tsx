@@ -50,7 +50,7 @@ function agrupar(items: NavItem[]): [string, NavItem[]][] {
 function Avatar({ inicial, cargando }: { inicial: string; cargando: boolean }) {
   return (
     <div className="relative shrink-0">
-      <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#3a2d5c] to-[#241b3d] ring-1 ring-white/15 flex items-center justify-center">
+      <div className="w-11 h-11 rounded-lg bg-gradient-to-br from-[#3a2d5c] to-[#241b3d] ring-1 ring-white/15 flex items-center justify-center">
         <span className="text-sm font-bold text-white">{cargando ? '·' : inicial}</span>
       </div>
       <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#1c1630]" />

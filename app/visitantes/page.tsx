@@ -118,7 +118,7 @@ function AnilloTiempo({ entrada, tipo, calcularCobro, size = 132 }: {
           />
         )}
       </svg>
-      <div className="absolute inset-[13%] rounded-full bg-white shadow-[inset_0_0_0_1px_#efeaf7] flex flex-col items-center justify-center">
+      <div className="absolute inset-[13%] rounded-lg bg-white shadow-[inset_0_0_0_1px_#efeaf7] flex flex-col items-center justify-center">
         <p className="font-mono text-[13px] font-black text-[#1c1630] leading-none tabular-nums whitespace-nowrap">{hh}:{mm}:{ss}</p>
         <p className="text-[8px] font-bold text-[#8a80a6] mt-1 uppercase tracking-[0.1em] whitespace-nowrap">transcurrido</p>
       </div>
@@ -442,7 +442,7 @@ function TarjetaVehiculo({ v, activa, calcularCobro, onClick }: {
             </p>
           </div>
 
-          <span className="self-start shrink-0 inline-flex items-center gap-1.5 rounded-full bg-[#ffece0] border border-[#ffcfb0] pl-2 pr-2.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-[#ff6a13]">
+          <span className="self-start shrink-0 inline-flex items-center gap-1.5 rounded-md bg-[#ffece0] border border-[#ffcfb0] pl-2 pr-2.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-[#ff6a13]">
             <span className="relative flex h-1.5 w-1.5">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#ff6a13] opacity-60" />
               <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-[#ff6a13]" />
@@ -464,14 +464,14 @@ function TarjetaVehiculo({ v, activa, calcularCobro, onClick }: {
       {/* Tiempo en vivo + valor a pagar */}
       <div className="relative mt-2 flex items-center justify-between gap-2 border-t border-[#efeef7] bg-[#f6f6fb] px-3 py-2">
         <p className="flex items-center gap-2 text-[15px] font-extrabold tabular-nums leading-none text-[#ff6a13]">
-          <span className="w-[18px] h-[18px] rounded-full bg-[#ffe6d5] flex items-center justify-center shrink-0">
+          <span className="w-[18px] h-[18px] rounded-md bg-[#ffe6d5] flex items-center justify-center shrink-0">
             <Clock size={11} className="text-[#ff6a13]" strokeWidth={2.6} />
           </span>
           {formatoReloj(segundos)}
         </p>
         <p className="flex items-center gap-1.5 leading-none">
           <span className="text-[9px] font-extrabold uppercase tracking-[0.12em] text-[#8a86a3]">A pagar</span>
-          <span className="rounded-full bg-[#ffe6d5] px-2.5 py-0.5 text-[13px] font-extrabold text-[#ff6a13]">
+          <span className="rounded-md bg-[#ffe6d5] px-2.5 py-0.5 text-[13px] font-extrabold text-[#ff6a13]">
             {total > 0 ? formatPesos(total) : 'Gratis'}
           </span>
         </p>
@@ -718,7 +718,7 @@ function ModalEliminar({ registro, onConfirmar, onClose, cargando }: {
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
       <div className="relative bg-white rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden">
         <div className="bg-red-50 border-b border-red-100 px-5 py-4 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-lg bg-red-100 flex items-center justify-center shrink-0">
             <Trash2 size={18} className="text-red-600" />
           </div>
           <div>
@@ -780,7 +780,7 @@ function PanelReciboListo({ registro, total, vigilanteEntrada, vigilanteSalida, 
       {/* Check grande */}
       <div className={`rounded-2xl p-5 flex items-center gap-4
         ${pagado ? 'bg-emerald-500' : 'bg-amber-500'}`}>
-        <div className="w-14 h-14 rounded-full bg-white/20 flex items-center justify-center shrink-0">
+        <div className="w-14 h-14 rounded-lg bg-white/20 flex items-center justify-center shrink-0">
           <CheckCircle2 size={30} className="text-white" />
         </div>
         <div>
@@ -887,7 +887,7 @@ function PanelReciboListo({ registro, total, vigilanteEntrada, vigilanteSalida, 
 function PanelVacio() {
   return (
     <div className="flex-1 flex flex-col items-center justify-center text-center p-8 gap-4">
-      <div className="relative w-24 h-24 rounded-[28px] bg-white border border-[#e6e0f2] flex items-center justify-center shadow-[0_20px_40px_-24px_rgba(28,22,48,0.45)] overflow-hidden">
+      <div className="relative w-24 h-24 rounded-2xl bg-white border border-[#e6e0f2] flex items-center justify-center shadow-[0_20px_40px_-24px_rgba(28,22,48,0.45)] overflow-hidden">
         <span aria-hidden className="absolute inset-y-0 right-0 w-14 bg-gradient-to-br from-[#ffb020]/25 to-[#ff7a2f]/5 [clip-path:polygon(40%_0,100%_0,100%_100%,0_100%)]" />
         <Car size={40} strokeWidth={1.6} className="relative text-[#e8790f]" />
       </div>
@@ -1148,7 +1148,7 @@ export default function VisitantesPage() {
 
             {/* ══ COLUMNA LISTA — más ancha en PC, tarjetas en 2 columnas ══ */}
             <div className={`w-full lg:w-[23rem] xl:w-[35rem] 2xl:w-[41rem] shrink-0 flex flex-col bg-white
-              lg:rounded-3xl lg:border lg:border-[#e8e3f2] lg:shadow-[0_22px_44px_-30px_rgba(28,22,48,0.4)]
+              lg:rounded-2xl lg:border lg:border-[#e8e3f2] lg:shadow-[0_22px_44px_-30px_rgba(28,22,48,0.4)]
               overflow-y-auto lg:overflow-hidden overscroll-contain
               ${vistaMovil === 'detalle' ? 'hidden lg:flex' : 'flex'}`}>
 
@@ -1321,7 +1321,7 @@ export default function VisitantesPage() {
               {(mostrarPanelRecibo || mostrarDetalle) && (
                 <div className="px-3 pt-3 pb-0 lg:hidden shrink-0">
                   <button onClick={volver}
-                    className="inline-flex items-center gap-1 pl-2 pr-3.5 py-2 rounded-full bg-white border border-[#e6e0f2] text-sm font-bold text-[#1c1630] shadow-sm active:scale-[0.97] transition-all">
+                    className="inline-flex items-center gap-1 pl-2 pr-3.5 py-2 rounded-lg bg-white border border-[#e6e0f2] text-sm font-bold text-[#1c1630] shadow-sm active:scale-[0.97] transition-all">
                     <ChevronLeft size={17} className="text-[#e8790f]" /> Volver a la lista
                   </button>
                 </div>
@@ -1367,7 +1367,7 @@ export default function VisitantesPage() {
                       </div>
                     )}
 
-                    <div className="@container relative overflow-hidden rounded-[28px] bg-white border border-[#e6e0f2] shadow-[0_30px_60px_-32px_rgba(28,22,48,0.5)]">
+                    <div className="@container relative overflow-hidden rounded-2xl bg-white border border-[#e6e0f2] shadow-[0_30px_60px_-32px_rgba(28,22,48,0.5)]">
 
                       {/* ── Hero: ícono, placa y chips ── */}
                       <div className="relative overflow-hidden px-5 pt-9 pb-6 flex flex-col items-center text-center bg-gradient-to-b from-[#fff5e2] via-[#fffaf1] to-white">
@@ -1375,21 +1375,21 @@ export default function VisitantesPage() {
                         <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-1/2 bg-gradient-to-br from-[#ffb020]/25 to-[#ff7a2f]/5 [clip-path:polygon(45%_0,100%_0,100%_100%,0_100%)]" />
                         <span aria-hidden className="pointer-events-none absolute -left-16 -top-20 w-52 h-52 rounded-full bg-[#ffb020]/15 blur-3xl" />
 
-                        <span className="relative w-[68px] h-[68px] rounded-[22px] bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] ring-4 ring-white flex items-center justify-center shadow-[0_16px_30px_-10px_rgba(255,122,47,0.9)]">
+                        <span className="relative w-[68px] h-[68px] rounded-xl bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] ring-4 ring-white flex items-center justify-center shadow-[0_16px_30px_-10px_rgba(255,122,47,0.9)]">
                           <IconoActivo size={30} className="text-[#2a1600]" strokeWidth={2.3} />
                         </span>
                         <h2 className="relative mt-4 text-4xl @sm:text-5xl font-black font-mono tracking-[0.06em] text-[#1c1630] break-all leading-none">
                           {seleccionado.placa?.toUpperCase() || '—'}
                         </h2>
                         <div className="relative flex flex-wrap items-center justify-center gap-2 mt-4">
-                          <span className="inline-flex items-center px-3 py-1 rounded-full border border-[#ded5f2] bg-white/80 text-[10px] font-bold text-[#5b4a8a] uppercase tracking-[0.14em]">
+                          <span className="inline-flex items-center px-3 py-1 rounded-md border border-[#ded5f2] bg-white/80 text-[10px] font-bold text-[#5b4a8a] uppercase tracking-[0.14em]">
                             {esElectricaActivo ? 'Eléctrica' : seleccionado.tipo_vehiculo}
                           </span>
-                          <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[10px] font-bold uppercase tracking-[0.14em] ${estadoActivo.chip}`}>
+                          <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md border text-[10px] font-bold uppercase tracking-[0.14em] ${estadoActivo.chip}`}>
                             <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${estadoActivo.dot}`} />
                             {estadoActivo.label}
                           </span>
-                          <span className="inline-flex items-center px-3 py-1 rounded-full border border-[#ded5f2] bg-white/80 text-[10px] font-bold text-[#5b4a8a] tracking-[0.1em] font-mono">
+                          <span className="inline-flex items-center px-3 py-1 rounded-md border border-[#ded5f2] bg-white/80 text-[10px] font-bold text-[#5b4a8a] tracking-[0.1em] font-mono">
                             #{seleccionado.numero_recibo}
                           </span>
                         </div>

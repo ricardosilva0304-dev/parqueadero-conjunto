@@ -208,7 +208,7 @@ function HistorialVehiculoModal({ v, onClose }: { v: Vehiculo | null; onClose: (
                                     <span className="flex-1 min-w-0">
                                         <span className={`block text-sm font-bold capitalize truncate ${esHoy ? 'text-white' : 'text-[#1c1630]'}`}>
                                             {fmtFechaTextoCol(dia, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-                                            {esHoy && <span className="ml-2 align-middle px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-bold uppercase tracking-wider">Hoy</span>}
+                                            {esHoy && <span className="ml-2 align-middle px-2 py-0.5 rounded-md bg-white/20 text-[10px] font-bold uppercase tracking-wider">Hoy</span>}
                                         </span>
                                         <span className={`block text-[11px] mt-0.5 ${esHoy ? 'text-white/55' : 'text-[#8a80a6]'}`}>
                                             {ent} entrada{ent !== 1 ? 's' : ''} · {items.length - ent} salida{items.length - ent !== 1 ? 's' : ''}
@@ -223,7 +223,7 @@ function HistorialVehiculoModal({ v, onClose }: { v: Vehiculo | null; onClose: (
                                             const entrada = a.tipo_acceso === 'entrada'
                                             return (
                                                 <li key={a.id} className="flex items-center gap-3 px-3.5 py-2.5">
-                                                    <span className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${entrada ? 'bg-emerald-50 text-emerald-600' : 'bg-[#f4f1f9] text-[#6a5a96]'}`}>
+                                                    <span className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${entrada ? 'bg-emerald-50 text-emerald-600' : 'bg-[#f4f1f9] text-[#6a5a96]'}`}>
                                                         {entrada ? <LogIn size={16} strokeWidth={2.4} /> : <LogOut size={16} strokeWidth={2.4} />}
                                                     </span>
                                                     <div className="flex-1 min-w-0">
@@ -283,7 +283,7 @@ function VehiculoCard({ v, titular, isAdmin, onEdit, onDelete, onHistorial }: {
     ]
 
     return (
-        <div className="group relative bg-white rounded-3xl border border-[#e8e3f2] shadow-[0_1px_2px_rgba(28,22,48,0.04)] hover:shadow-[0_20px_40px_-24px_rgba(28,22,48,0.45)] transition-all duration-200 overflow-hidden">
+        <div className="group relative bg-white rounded-2xl border border-[#e8e3f2] shadow-[0_1px_2px_rgba(28,22,48,0.04)] hover:shadow-[0_20px_40px_-24px_rgba(28,22,48,0.45)] transition-all duration-200 overflow-hidden">
             {/* ── Encabezado con degradado ── */}
             <div className="relative overflow-hidden px-4 pt-4 pb-9" style={{ background: c.grad }}>
                 <div className="pointer-events-none absolute -right-16 -bottom-24 w-64 h-64 rounded-full bg-white/10" />
@@ -326,7 +326,7 @@ function VehiculoCard({ v, titular, isAdmin, onEdit, onDelete, onHistorial }: {
                 <div className="flex gap-3">
                     <div className="flex-1 min-w-0 space-y-2.5">
                         <div className="flex items-center gap-2.5">
-                            <div className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 ${c.avatarBg}`}>
+                            <div className={`w-11 h-11 rounded-lg flex items-center justify-center shrink-0 ${c.avatarBg}`}>
                                 <UserRound size={19} className={c.avatarIcon} />
                             </div>
                             <div className="min-w-0">
@@ -340,8 +340,8 @@ function VehiculoCard({ v, titular, isAdmin, onEdit, onDelete, onHistorial }: {
                         </div>
 
                         <div className="flex flex-wrap items-center gap-1.5">
-                            <span className={`inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full text-xs font-bold capitalize ${c.badgeBg} ${c.badgeText}`}>
-                                <span className={`w-5 h-5 rounded-full flex items-center justify-center ${c.badgeIcon}`}>
+                            <span className={`inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-md text-xs font-bold capitalize ${c.badgeBg} ${c.badgeText}`}>
+                                <span className={`w-5 h-5 rounded-md flex items-center justify-center ${c.badgeIcon}`}>
                                     {esPropietario ? <ShieldCheck size={11} className="text-white" /> : <Settings size={11} className="text-white" />}
                                 </span>
                                 {v.relacion}
@@ -362,7 +362,7 @@ function VehiculoCard({ v, titular, isAdmin, onEdit, onDelete, onHistorial }: {
                             )}
                             {qr && (
                                 <button onClick={descargar} title="Descargar QR"
-                                    className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-white border border-[#e8e3f2] shadow flex items-center justify-center text-[#5b4a8a] hover:text-[#e8790f] transition-colors">
+                                    className="absolute -top-2 -right-2 w-6 h-6 rounded-md bg-white border border-[#e8e3f2] shadow flex items-center justify-center text-[#5b4a8a] hover:text-[#e8790f] transition-colors">
                                     <Download size={11} />
                                 </button>
                             )}
@@ -377,7 +377,7 @@ function VehiculoCard({ v, titular, isAdmin, onEdit, onDelete, onHistorial }: {
                 <div className={`grid grid-cols-3 divide-x ${c.stripDivide} rounded-2xl ${c.stripBg} py-3`}>
                     {datos.map(d => (
                         <div key={d.label} className="px-2.5 min-w-0">
-                            <span className={`w-7 h-7 rounded-full flex items-center justify-center mb-1.5 ${c.stripIcon}`}>{d.icon}</span>
+                            <span className={`w-7 h-7 rounded-lg flex items-center justify-center mb-1.5 ${c.stripIcon}`}>{d.icon}</span>
                             <p className="text-[9px] font-bold tracking-widest uppercase text-[#8a80a6] leading-none mb-1">{d.label}</p>
                             <p className="text-[13px] font-black uppercase text-[#1c1630] truncate leading-tight">
                                 {d.dot && (
@@ -568,7 +568,7 @@ export default function VehiculosPage() {
                             </div>
                         </div>
                         {perfilListo && !isAdmin && (
-                            <span className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#f4f1f9] border border-[#e8e3f2] text-xs font-bold text-[#5b4a8a] shrink-0">
+                            <span className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#f4f1f9] border border-[#e8e3f2] text-xs font-bold text-[#5b4a8a] shrink-0">
                                 <Eye size={12} /> Solo lectura
                             </span>
                         )}
@@ -678,7 +678,7 @@ export default function VehiculosPage() {
                                             <Building size={12} className="text-[#2a1600]" />
                                         </div>
                                         <h3 className="text-sm font-bold text-[#1c1630]">Torre {torre}</h3>
-                                        <span className="text-xs text-[#8a80a6] bg-[#f4f1f9] px-2 py-0.5 rounded-full">{items.length}</span>
+                                        <span className="text-xs text-[#8a80a6] bg-[#f4f1f9] px-2 py-0.5 rounded-md">{items.length}</span>
                                     </div>
                                     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
                                         {items.map(v => (
@@ -799,7 +799,7 @@ export default function VehiculosPage() {
             <Dialog open={!!confirmEliminar} onOpenChange={() => setConfirmEliminar(null)}>
                 <DialogContent className="sm:max-w-sm rounded-2xl border-[#e8e3f2] p-0 overflow-hidden w-[calc(100vw-2rem)] sm:w-full">
                     <div className="px-6 py-6 text-center">
-                        <div className="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center mx-auto mb-4">
+                        <div className="w-12 h-12 rounded-lg bg-red-50 flex items-center justify-center mx-auto mb-4">
                             <AlertTriangle size={22} className="text-red-500" />
                         </div>
                         <h3 className="font-bold text-[#1c1630] mb-1">¿Eliminar vehículo?</h3>

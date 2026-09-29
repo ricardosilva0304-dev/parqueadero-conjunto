@@ -114,7 +114,7 @@ export default function ConfiguracionPage() {
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
 
                         {/* TARIFAS */}
-                        <div className="bg-white rounded-2xl sm:rounded-3xl border border-[#e8e3f2] shadow-[0_18px_36px_-28px_rgba(28,22,48,0.3)] p-4 sm:p-6">
+                        <div className="bg-white rounded-2xl sm:rounded-2xl border border-[#e8e3f2] shadow-[0_18px_36px_-28px_rgba(28,22,48,0.3)] p-4 sm:p-6">
                             <div className="flex items-center gap-2.5 mb-4">
                                 <span className="w-8 h-8 rounded-xl bg-[#fff3df] flex items-center justify-center shrink-0">
                                     <Car size={15} className="text-[#c2600a]" />
@@ -148,7 +148,7 @@ export default function ConfiguracionPage() {
                         </div>
 
                         {/* CREAR VIGILANTE */}
-                        <div className="bg-white rounded-2xl sm:rounded-3xl border border-[#e8e3f2] shadow-[0_18px_36px_-28px_rgba(28,22,48,0.3)] p-4 sm:p-6">
+                        <div className="bg-white rounded-2xl sm:rounded-2xl border border-[#e8e3f2] shadow-[0_18px_36px_-28px_rgba(28,22,48,0.3)] p-4 sm:p-6">
                             <div className="flex items-center gap-2.5 mb-4">
                                 <span className="w-8 h-8 rounded-xl bg-[#fff3df] flex items-center justify-center shrink-0">
                                     <UserPlus size={15} className="text-[#c2600a]" />
@@ -176,13 +176,13 @@ export default function ConfiguracionPage() {
                     </div>
 
                     {/* LISTA VIGILANTES */}
-                    <div className="bg-white rounded-2xl sm:rounded-3xl border border-[#e8e3f2] shadow-[0_18px_36px_-28px_rgba(28,22,48,0.3)] overflow-hidden">
+                    <div className="bg-white rounded-2xl sm:rounded-2xl border border-[#e8e3f2] shadow-[0_18px_36px_-28px_rgba(28,22,48,0.3)] overflow-hidden">
                         <div className="flex items-center gap-2.5 px-4 sm:px-6 py-4 border-b border-[#efeaf7]">
                             <span className="w-8 h-8 rounded-xl bg-[#fff3df] flex items-center justify-center shrink-0">
                                 <ShieldCheck size={15} className="text-[#c2600a]" />
                             </span>
                             <h2 className="font-black text-[#1c1630] text-sm sm:text-base">Personal activo</h2>
-                            <span className="ml-auto text-xs font-bold text-[#8a80a6] bg-[#f4f1f9] px-2.5 py-1 rounded-full">
+                            <span className="ml-auto text-xs font-bold text-[#8a80a6] bg-[#f4f1f9] px-2.5 py-1 rounded-md">
                                 {vigilantes.length} vigilante{vigilantes.length !== 1 ? 's' : ''}
                             </span>
                         </div>
@@ -198,7 +198,7 @@ export default function ConfiguracionPage() {
                             <div className="divide-y divide-[#f0ecf8]">
                                 {vigilantes.map(v => (
                                     <div key={v.id} className="flex items-center gap-3 px-4 sm:px-6 py-3.5 hover:bg-[#faf8fd]/70 transition-colors">
-                                        <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] flex items-center justify-center shrink-0">
+                                        <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] flex items-center justify-center shrink-0">
                                             <span className="text-xs font-black text-[#2a1600]">{v.nombre?.charAt(0)?.toUpperCase()}</span>
                                         </div>
                                         <div className="flex-1 min-w-0">
@@ -268,7 +268,7 @@ export default function ConfiguracionPage() {
                 <DialogContent className="sm:max-w-sm rounded-2xl border-[#e8e3f2] p-0 overflow-hidden w-[calc(100vw-2rem)] sm:w-full">
                     <DialogTitle className="sr-only">Confirmar eliminación de vigilante</DialogTitle>
                     <div className="px-5 py-6 space-y-4">
-                        <div className="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center">
+                        <div className="w-10 h-10 rounded-lg bg-red-50 flex items-center justify-center">
                             <AlertTriangle size={18} className="text-red-500" />
                         </div>
                         <div>

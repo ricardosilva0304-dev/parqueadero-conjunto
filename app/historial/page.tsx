@@ -274,7 +274,7 @@ function BloqueDia({ fecha, registros, esHoy }: { fecha: string; registros: Regi
                             {tituloFecha}
                         </span>
                         {esHoy && (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] text-[#2a1600] text-[10px] font-black uppercase tracking-wider">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] text-[#2a1600] text-[10px] font-black uppercase tracking-wider">
                                 Hoy
                             </span>
                         )}
@@ -291,7 +291,7 @@ function BloqueDia({ fecha, registros, esHoy }: { fecha: string; registros: Regi
                             {fmtPesos(totalCobrado)}
                         </span>
                         {countPendiente > 0 && (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">
+                            <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-700">
                                 <AlertCircle size={9} />{countPendiente} pend.
                             </span>
                         )}

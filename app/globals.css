@@ -62,7 +62,7 @@
   --border: oklch(0.88 0 0);
   --input: oklch(0.88 0 0);
   --ring: oklch(0.60 0 0);
-  --radius: 0.3rem;
+  --radius: 0.2rem;
   --sidebar-w: 240px;
   --topbar-h: 56px;
 }

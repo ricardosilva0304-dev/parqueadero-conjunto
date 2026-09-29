@@ -37,7 +37,7 @@ function Diagonal() {
 
 function Logo({ className = 'w-14 h-14', icono = 26 }: { className?: string; icono?: number }) {
   return (
-    <span className={`${className} rounded-full bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] flex items-center justify-center shrink-0 shadow-[0_10px_24px_-8px_rgba(255,140,40,0.9)]`}>
+    <span className={`${className} rounded-lg bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] flex items-center justify-center shrink-0 shadow-[0_10px_24px_-8px_rgba(255,140,40,0.9)]`}>
       <Car size={icono} className="text-[#2a1600]" strokeWidth={2.4} />
     </span>
   )
@@ -81,7 +81,7 @@ export default function LoginPage() {
 
         {/* ── Tarjeta de acceso ── */}
         <section className="w-full max-w-md mx-auto lg:mx-0 lg:justify-self-end">
-          <div className="relative overflow-hidden rounded-3xl bg-[#1c1630] border border-white/10 p-6 sm:p-8
+          <div className="relative overflow-hidden rounded-2xl bg-[#1c1630] border border-white/10 p-6 sm:p-8
             shadow-[0_30px_70px_-30px_rgba(0,0,0,0.8)]">
             <Diagonal />
             <div className="relative">

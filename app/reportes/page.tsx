@@ -75,7 +75,7 @@ function ModalEliminar({ registro, onConfirm, onClose, cargando }: {
             <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
             <div className="relative bg-white rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden">
                 <div className="bg-red-50 border-b border-red-100 px-5 py-4 flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-lg bg-red-100 flex items-center justify-center shrink-0">
                         <Trash2 size={18} className="text-red-600" />
                     </div>
                     <div>
@@ -482,7 +482,7 @@ export default function ReportesPage() {
                                     <Filter size={13} />
                                     <span>Filtros</span>
                                     {hayFiltrosExtra && (
-                                        <span className="w-4 h-4 rounded-full bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] text-[#2a1600] text-[9px] font-black flex items-center justify-center shrink-0">
+                                        <span className="w-4 h-4 rounded-md bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] text-[#2a1600] text-[9px] font-black flex items-center justify-center shrink-0">
                                             {[filtros.tipo_vehiculo !== 'todos', filtros.estado_pago !== 'todos', filtros.vigilante_id !== 'todos', !!filtros.placa].filter(Boolean).length}
                                         </span>
                                     )}

@@ -285,15 +285,15 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
                 ) : (
                   <div className="flex flex-wrap gap-1.5">
                     <button type="button" onClick={() => handlePlacaChange('ABC-123')}
-                      className="text-[10px] text-[#5b5e7a] bg-[#eceef7] hover:bg-[#e0e3f1] px-2.5 py-1 rounded-full font-bold transition-colors">
+                      className="text-[10px] text-[#5b5e7a] bg-[#eceef7] hover:bg-[#e0e3f1] px-2.5 py-1 rounded-md font-bold transition-colors">
                       ABC-123
                     </button>
                     <button type="button" onClick={() => handlePlacaChange('ABC-12A')}
-                      className="text-[10px] text-[#5b5e7a] bg-[#eceef7] hover:bg-[#e0e3f1] px-2.5 py-1 rounded-full font-bold transition-colors">
+                      className="text-[10px] text-[#5b5e7a] bg-[#eceef7] hover:bg-[#e0e3f1] px-2.5 py-1 rounded-md font-bold transition-colors">
                       ABC-12A
                     </button>
                     <button type="button" onClick={() => handlePlacaChange('ELECTRICA')}
-                      className="inline-flex items-center gap-1 text-[10px] text-violet-600 bg-violet-50 hover:bg-violet-100 px-2.5 py-1 rounded-full font-bold transition-colors">
+                      className="inline-flex items-center gap-1 text-[10px] text-violet-600 bg-violet-50 hover:bg-violet-100 px-2.5 py-1 rounded-md font-bold transition-colors">
                       <Zap size={10} />ELÉCTRICA
                     </button>
                   </div>
@@ -305,7 +305,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
           {/* Confirmación propietario encontrado */}
           {propietario && (
             <div className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
-              <div className="w-7 h-7 rounded-full bg-emerald-100 flex items-center justify-center shrink-0">
+              <div className="w-7 h-7 rounded-lg bg-emerald-100 flex items-center justify-center shrink-0">
                 <User size={13} className="text-emerald-600" />
               </div>
               <div className="min-w-0 flex-1">

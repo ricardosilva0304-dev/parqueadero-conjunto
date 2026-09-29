@@ -135,7 +135,7 @@ export default function ResidentesPage() {
                             </div>
                         </div>
                         {perfilCargado && !isAdmin && (
-                            <span className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-[#f4f1f9] border border-[#e8e3f2] text-xs font-bold text-[#5b4a8a] uppercase tracking-wide w-fit shrink-0">
+                            <span className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#f4f1f9] border border-[#e8e3f2] text-xs font-bold text-[#5b4a8a] uppercase tracking-wide w-fit shrink-0">
                                 <Eye size={11} /> Solo lectura
                             </span>
                         )}
@@ -172,7 +172,7 @@ export default function ResidentesPage() {
                         </div>
                     </div>
 
-                    <div className="bg-white rounded-2xl sm:rounded-3xl border border-[#e8e3f2] shadow-[0_22px_44px_-32px_rgba(28,22,48,0.35)] overflow-hidden">
+                    <div className="bg-white rounded-2xl sm:rounded-2xl border border-[#e8e3f2] shadow-[0_22px_44px_-32px_rgba(28,22,48,0.35)] overflow-hidden">
                         {/* Tabs de torre (segmentadas) + búsqueda */}
                         <div className="p-3 sm:p-4 border-b border-[#efeaf7] flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3">
                             <div className="flex items-center gap-1 bg-[#f4f1f9] rounded-xl p-1 overflow-x-auto scrollbar-none shrink-0">

@@ -38,7 +38,7 @@ function StepperPropietario({ paso }: { paso: 1 | 2 | 3 }) {
       {pasos.map((p, i) => (
         <div key={p.n} className={`flex items-center ${i < pasos.length - 1 ? 'flex-1' : ''}`}>
           <div className="flex flex-col items-center gap-1 shrink-0">
-            <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold transition-colors
+            <div className={`w-6 h-6 rounded-md flex items-center justify-center text-[11px] font-bold transition-colors
               ${paso === p.n ? 'bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] text-[#2a1600]' : paso > p.n ? 'bg-emerald-500 text-white' : 'bg-gray-100 text-gray-400'}`}>
               {paso > p.n ? <CheckCircle2 size={12} /> : p.n}
             </div>
@@ -261,12 +261,12 @@ export default function RegistrarPropietarioModal({ onSuccess }: { onSuccess?: (
           {/* ── Inicio: elegir cámara o manual ───────────────── */}
           {modo === 'inicio' && (
             <div className="flex flex-col items-center gap-4 py-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600 text-[10px] font-bold uppercase tracking-wider">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-600 text-[10px] font-bold uppercase tracking-wider">
                 <CheckCircle2 size={11} /> Rápido y seguro
               </span>
 
-              <div className="w-full rounded-3xl bg-gray-50 border border-gray-100 py-8 flex flex-col items-center gap-4">
-                <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-[#161027] to-[#0d0a16] flex items-center justify-center shadow-lg">
+              <div className="w-full rounded-2xl bg-gray-50 border border-gray-100 py-8 flex flex-col items-center gap-4">
+                <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-[#161027] to-[#0d0a16] flex items-center justify-center shadow-lg">
                   <QrCode size={38} className="text-white" />
                 </div>
                 <div className="text-center px-6">
