@@ -405,7 +405,7 @@ export default function ReportesPage() {
     return (
         <div className="min-h-dvh bg-[#f4f1f9]">
             <Sidebar />
-            <div className="flex flex-col min-h-dvh lg:ml-60">
+            <div className="flex flex-col min-h-dvh lg:ml-64">
                 <TopBar titulo="Reportes" />
 
                 <main className="p-3 sm:p-5 lg:p-8 pb-24 lg:pb-8 space-y-5 fade-in">
@@ -564,8 +564,8 @@ export default function ReportesPage() {
                             {[
                                 {
                                     label: 'Total ingresos', value: formatPesos(resumen.totalIngresos),
-                                    bg: 'bg-emerald-50', border: 'border-emerald-100', color: 'text-emerald-700',
-                                    icon: <TrendingUp size={18} className="text-emerald-500" />, big: true,
+                                    bg: 'bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] shadow-[0_14px_28px_-18px_rgba(255,122,47,0.9)]', border: 'border-[#ffb020]/40', color: 'text-[#2a1600]', labelColor: 'text-[#2a1600]/70',
+                                    icon: <TrendingUp size={18} className="text-[#2a1600]/70" />, big: true,
                                 },
                                 {
                                     label: 'Registros', value: resumen.totalRegistros,
@@ -582,10 +582,10 @@ export default function ReportesPage() {
                                     bg: 'bg-fuchsia-50', border: 'border-fuchsia-100', color: 'text-fuchsia-700',
                                     icon: <Bike size={18} className="text-fuchsia-400" />, big: false,
                                 },
-                            ].map(({ label, value, bg, border, color, icon, big }) => (
+                            ].map(({ label, value, bg, border, color, icon, big, labelColor }: { label: string; value: string | number; bg: string; border: string; color: string; icon: React.ReactNode; big: boolean; labelColor?: string }) => (
                                 <div key={label} className={`${bg} rounded-2xl border ${border} p-4 flex flex-col gap-2`}>
                                     <div className="flex items-center justify-between">
-                                        <p className="text-xs font-bold text-[#8a80a6] uppercase tracking-wider">{label}</p>
+                                        <p className={`text-xs font-bold uppercase tracking-wider ${labelColor ?? 'text-[#8a80a6]'}`}>{label}</p>
                                         {icon}
                                     </div>
                                     <p className={`font-black leading-tight break-words ${color} ${big ? 'text-2xl' : 'text-3xl'}`}>{value}</p>

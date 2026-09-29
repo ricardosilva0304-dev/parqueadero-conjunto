@@ -91,7 +91,7 @@ export default function AccesoQRPage() {
     return (
         <div className="min-h-dvh bg-[#f0f2f5]">
             <Sidebar />
-            <div className="flex flex-col min-h-dvh lg:ml-60">
+            <div className="flex flex-col min-h-dvh lg:ml-64">
                 <TopBar titulo="Gestionar QR" />
                 <main className="w-full p-3 sm:p-5 lg:p-8 space-y-4 fade-in">
 

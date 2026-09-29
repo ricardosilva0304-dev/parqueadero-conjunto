@@ -4,7 +4,7 @@ import { useState, useEffect, useTransition } from 'react'
 import { TopBar } from '@/components/top-bar'
 import { getPagosPendientes, marcarComoPagado } from './actions'
 import { Sidebar } from '@/components/sidebar'
-import { AlertCircle, CheckCircle2, Clock, Car, Bike, Wallet, RefreshCw, TrendingUp } from 'lucide-react'
+import { AlertCircle, CheckCircle2, Car, Bike, Wallet, RefreshCw, TrendingUp } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { fmtCol } from '@/lib/utils'
 
@@ -21,9 +21,9 @@ function diasDesde(iso: string) {
     return Math.floor((Date.now() - new Date(iso).getTime()) / 86400000)
 }
 function chipAntiguedad(dias: number) {
-    if (dias <= 0) return { label: 'Hoy', cls: 'bg-gray-100 text-gray-500' }
-    if (dias === 1) return { label: 'Ayer', cls: 'bg-gray-100 text-gray-500' }
-    if (dias <= 14) return { label: `Hace ${dias}d`, cls: 'bg-amber-50 text-amber-600' }
+    if (dias <= 0) return { label: 'Hoy', cls: 'bg-[#f4f1f9] text-[#8a80a6]' }
+    if (dias === 1) return { label: 'Ayer', cls: 'bg-[#f4f1f9] text-[#8a80a6]' }
+    if (dias <= 14) return { label: `Hace ${dias}d`, cls: 'bg-[#fff3df] text-[#a35400]' }
     return { label: `Hace ${dias}d`, cls: 'bg-rose-50 text-rose-600' }
 }
 
@@ -33,14 +33,18 @@ type Pendiente = {
     motivo_pendiente: string | null; numero_recibo: number; vigilante_nombre: string
 }
 
-// Chip de tipo de vehículo — mismos colores que el resto de la app
-// (azul = carro, violeta = moto/otro).
+// Chip de tipo de vehículo — mismos colores que Reportes y Vehículos
+// (naranja = carro, fucsia = moto, violeta = bicicleta).
 function ChipTipo({ tipo }: { tipo: string }) {
-    const esCarro = tipo?.toLowerCase() === 'carro'
+    const t = tipo?.toLowerCase()
+    const color = t === 'carro'
+        ? 'bg-[#fff3df] text-[#a35400]'
+        : t === 'moto'
+            ? 'bg-fuchsia-50 text-fuchsia-700'
+            : 'bg-violet-50 text-violet-700'
     return (
-        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold capitalize
-            ${esCarro ? 'bg-blue-50 text-blue-600' : 'bg-violet-50 text-violet-600'}`}>
-            {esCarro ? <Car size={10} /> : <Bike size={10} />}
+        <span className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-bold capitalize whitespace-nowrap ${color}`}>
+            {t === 'carro' ? <Car size={11} /> : <Bike size={11} />}
             {tipo}
         </span>
     )
@@ -84,202 +88,221 @@ export default function PagosPendientesPage() {
     const totalPendiente = pendientes.reduce((s, r) => s + (r.valor_cobrado || 0), 0)
     const promedio = pendientes.length > 0 ? Math.round(totalPendiente / pendientes.length) : 0
 
+    const mensajeLista = cargando
+        ? 'Cargando…'
+        : pendientes.length === 0
+            ? 'Sin pagos pendientes'
+            : `${pendientes.length} registro${pendientes.length !== 1 ? 's' : ''} pendiente${pendientes.length !== 1 ? 's' : ''}`
+
     return (
-        <div className="min-h-dvh bg-[#f0f2f5]">
+        <div className="min-h-dvh bg-[#f4f1f9]">
             <Sidebar />
             <div className="flex flex-col min-h-dvh lg:ml-64">
                 <TopBar titulo="Pagos pendientes" />
                 <main className="p-3 sm:p-5 lg:p-8 pb-24 lg:pb-8 space-y-4 sm:space-y-5 fade-in">
 
-                    {/* Header */}
-                    <div className="flex items-center justify-between gap-3">
-                        <div>
-                            <h1 className="text-lg sm:text-xl lg:text-2xl font-black text-gray-900">Pagos pendientes</h1>
-                            <p className="text-xs sm:text-sm text-gray-400 mt-0.5">Visitantes que salieron sin cancelar</p>
+                    {/* ── HEADER ─────────────────────────────────────────── */}
+                    <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                            <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] flex items-center justify-center shrink-0 shadow-[0_10px_20px_-10px_rgba(255,122,47,0.95)]">
+                                <AlertCircle size={20} className="text-[#2a1600]" strokeWidth={2.4} />
+                            </span>
+                            <div className="min-w-0">
+                                <h1 className="text-xl sm:text-2xl font-black text-[#1c1630] tracking-tight">Pagos pendientes</h1>
+                                <p className="text-sm text-[#8a80a6] mt-0.5">Visitantes que salieron sin cancelar</p>
+                            </div>
                         </div>
-                        <button onClick={cargar} disabled={isPending}
-                            className="p-2.5 rounded-xl border border-gray-200 text-gray-400 hover:text-gray-700 hover:bg-white transition-colors disabled:opacity-40 shrink-0">
-                            <RefreshCw size={16} className={isPending ? 'animate-spin' : ''} />
+                        <button onClick={cargar} disabled={isPending} aria-label="Actualizar"
+                            className="w-10 h-10 flex items-center justify-center rounded-xl border border-[#e8e3f2] bg-white text-[#5b4a8a] hover:bg-[#faf8fd] active:scale-[0.97] transition-all shadow-sm disabled:opacity-40 shrink-0">
+                            <RefreshCw size={15} className={isPending ? 'animate-spin' : ''} />
                         </button>
                     </div>
 
-                    {/* Resumen — mismo patrón de ícono-en-caja-de-color del resto de la app */}
+                    {/* ── STATS ──────────────────────────────────────────── */}
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
-                        <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-100 px-3 py-2.5 sm:py-3">
+                        <div className="bg-white rounded-xl sm:rounded-2xl border border-[#e8e3f2] px-3 py-2.5 sm:py-3 min-w-0">
                             <div className="flex items-center gap-1.5 mb-1.5">
-                                <div className="w-6 h-6 rounded-md bg-amber-50 flex items-center justify-center shrink-0">
-                                    <AlertCircle size={11} className="text-amber-500" />
+                                <div className="w-6 h-6 rounded-md bg-[#fff3df] flex items-center justify-center shrink-0">
+                                    <AlertCircle size={11} className="text-[#c2600a]" />
                                 </div>
-                                <p className="text-[9px] sm:text-[10px] font-bold text-gray-400 uppercase tracking-wide leading-none truncate">Pendientes</p>
+                                <p className="text-[9px] sm:text-[10px] font-bold text-[#8a80a6] uppercase tracking-wide leading-none truncate">Pendientes</p>
                             </div>
-                            <p className="text-xl sm:text-2xl font-black text-gray-900 leading-none">{pendientes.length}</p>
+                            <p className="text-xl sm:text-2xl font-black text-[#1c1630] leading-none tabular-nums">{pendientes.length}</p>
                         </div>
-                        <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-100 px-3 py-2.5 sm:py-3">
+                        <div className="bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] rounded-xl sm:rounded-2xl border border-[#ffb020]/40 shadow-[0_14px_28px_-18px_rgba(255,122,47,0.9)] px-3 py-2.5 sm:py-3 min-w-0">
                             <div className="flex items-center gap-1.5 mb-1.5">
-                                <div className="w-6 h-6 rounded-md bg-emerald-50 flex items-center justify-center shrink-0">
-                                    <Wallet size={11} className="text-emerald-500" />
+                                <div className="w-6 h-6 rounded-md bg-white/30 flex items-center justify-center shrink-0">
+                                    <Wallet size={11} className="text-[#2a1600]" />
                                 </div>
-                                <p className="text-[9px] sm:text-[10px] font-bold text-gray-400 uppercase tracking-wide leading-none truncate">Por cobrar</p>
+                                <p className="text-[9px] sm:text-[10px] font-bold text-[#2a1600]/70 uppercase tracking-wide leading-none truncate">Por cobrar</p>
                             </div>
-                            <p className="text-base sm:text-2xl font-black text-gray-900 leading-none truncate">{formatPesos(totalPendiente)}</p>
+                            <p className="text-lg sm:text-2xl font-black text-[#2a1600] leading-none truncate tabular-nums">{formatPesos(totalPendiente)}</p>
                         </div>
-                        <div className="hidden sm:block bg-white rounded-xl sm:rounded-2xl border border-gray-100 px-3 py-2.5 sm:py-3">
+                        <div className="hidden sm:block bg-white rounded-2xl border border-[#e8e3f2] px-3 py-3 min-w-0">
                             <div className="flex items-center gap-1.5 mb-1.5">
-                                <div className="w-6 h-6 rounded-md bg-gray-100 flex items-center justify-center shrink-0">
-                                    <TrendingUp size={11} className="text-gray-400" />
+                                <div className="w-6 h-6 rounded-md bg-[#f4f1f9] flex items-center justify-center shrink-0">
+                                    <TrendingUp size={11} className="text-[#8a80a6]" />
                                 </div>
-                                <p className="text-[9px] sm:text-[10px] font-bold text-gray-400 uppercase tracking-wide leading-none truncate">Promedio</p>
+                                <p className="text-[10px] font-bold text-[#8a80a6] uppercase tracking-wide leading-none truncate">Promedio</p>
                             </div>
-                            <p className="text-xl sm:text-2xl font-black text-gray-900 leading-none">{formatPesos(promedio)}</p>
+                            <p className="text-2xl font-black text-[#1c1630] leading-none tabular-nums">{formatPesos(promedio)}</p>
                         </div>
                     </div>
 
-                    {/* Lista */}
-                    <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-100 overflow-hidden">
-                        <div className="px-4 sm:px-5 py-3.5 border-b border-gray-100">
-                            <p className="text-sm font-bold text-gray-700">
-                                {cargando ? 'Cargando…' : pendientes.length === 0 ? 'Sin pagos pendientes' : `${pendientes.length} registro${pendientes.length !== 1 ? 's' : ''} pendiente${pendientes.length !== 1 ? 's' : ''}`}
-                            </p>
-                        </div>
-
-                        {pendientes.length === 0 && !cargando && (
-                            <div className="flex flex-col items-center justify-center py-14 text-gray-300 px-4">
-                                <div className="w-14 h-14 rounded-2xl bg-emerald-50 flex items-center justify-center mb-3">
-                                    <CheckCircle2 size={26} strokeWidth={1.5} className="text-emerald-400" />
-                                </div>
-                                <p className="text-sm text-gray-400 text-center">¡Todo al día! No hay pagos pendientes.</p>
+                    {/* ── ESTADO VACÍO / CARGANDO ────────────────────────── */}
+                    {pendientes.length === 0 && (
+                        <div className="bg-white rounded-2xl border border-[#e8e3f2] shadow-[0_18px_36px_-28px_rgba(28,22,48,0.3)] py-16 flex flex-col items-center text-center px-4">
+                            <div className="w-16 h-16 rounded-2xl bg-[#faf8fd] border border-[#eee9f6] flex items-center justify-center mb-4">
+                                <CheckCircle2 size={30} strokeWidth={1.4} className={cargando ? 'text-[#d3cbe6]' : 'text-emerald-400'} />
                             </div>
-                        )}
+                            <p className="font-bold text-[#1c1630] mb-1">{mensajeLista}</p>
+                            {!cargando && <p className="text-sm text-[#8a80a6]">¡Todo al día! No hay pagos pendientes.</p>}
+                        </div>
+                    )}
 
-                        {pendientes.length > 0 && (
-                            <>
-                                {/* Tabla — desktop */}
-                                <div className="hidden sm:block overflow-x-auto">
-                                    <table className="w-full text-sm min-w-[760px]">
-                                        <thead>
-                                            <tr className="bg-gray-50 border-b border-gray-100">
-                                                {['Recibo', 'Placa', 'Tipo', 'Visita a', 'Salida', 'Valor', 'Motivo', 'Registrado por', 'Acción'].map(h => (
-                                                    <th key={h} className="px-4 py-3 text-left text-xs font-bold text-gray-400 uppercase tracking-wider whitespace-nowrap">{h}</th>
-                                                ))}
-                                            </tr>
-                                        </thead>
-                                        <tbody className="divide-y divide-gray-50">
-                                            {pendientes.map(r => {
-                                                const antiguedad = chipAntiguedad(diasDesde(r.fecha_salida))
-                                                return (
-                                                    <tr key={r.id} className="hover:bg-amber-50/30 transition-colors">
-                                                        <td className="px-4 py-3.5 font-mono font-bold text-gray-500 text-xs">#{r.numero_recibo}</td>
-                                                        <td className="px-4 py-3.5 font-black text-gray-900 tracking-wider">{r.placa.toUpperCase()}</td>
-                                                        <td className="px-4 py-3.5"><ChipTipo tipo={r.tipo_vehiculo} /></td>
-                                                        <td className="px-4 py-3.5 text-xs text-gray-500 max-w-[120px] truncate">{r.visita_a || '—'}</td>
-                                                        <td className="px-4 py-3.5 text-xs text-gray-500 whitespace-nowrap">
-                                                            <div className="flex items-center gap-1.5">
-                                                                {formatFecha(r.fecha_salida)}
-                                                                <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${antiguedad.cls}`}>{antiguedad.label}</span>
-                                                            </div>
-                                                        </td>
-                                                        <td className="px-4 py-3.5 font-bold text-amber-700 whitespace-nowrap">
-                                                            {(r.valor_cobrado || 0) > 0 ? formatPesos(r.valor_cobrado) : 'Sin cobro'}
-                                                        </td>
-                                                        <td className="px-4 py-3.5 text-xs text-gray-500 max-w-[160px]">
-                                                            {r.motivo_pendiente
-                                                                ? <span className="truncate block">{r.motivo_pendiente}</span>
-                                                                : <span className="text-gray-300">—</span>}
-                                                        </td>
-                                                        <td className="px-4 py-3.5 text-xs text-gray-400">{r.vigilante_nombre}</td>
-                                                        <td className="px-4 py-3.5">
+                    {/* ── TABLA (escritorio) ─────────────────────────────── */}
+                    {pendientes.length > 0 && (
+                        <div className="hidden sm:block bg-white rounded-2xl border border-[#e8e3f2] shadow-[0_18px_36px_-28px_rgba(28,22,48,0.3)] overflow-hidden">
+                            <div className="px-5 py-3.5 border-b border-[#efeaf7]">
+                                <p className="text-sm font-bold text-[#1c1630]">{mensajeLista}</p>
+                            </div>
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-sm min-w-[640px]">
+                                    <thead>
+                                        <tr className="bg-[#faf8fd] border-b border-[#efeaf7]">
+                                            {['Recibo', 'Placa', 'Tipo', 'Visita a', 'Salida', 'Valor', 'Motivo', 'Registrado por', 'Acción'].map(h => (
+                                                <th key={h} className={`px-4 py-3 text-left text-xs font-bold text-[#8a80a6] uppercase tracking-wider whitespace-nowrap
+                                                    ${h === 'Visita a' ? 'hidden md:table-cell' : ''}
+                                                    ${h === 'Motivo' ? 'hidden lg:table-cell' : ''}
+                                                    ${h === 'Registrado por' ? 'hidden xl:table-cell' : ''}
+                                                    ${h === 'Acción' ? 'text-right' : ''}`}>{h}</th>
+                                            ))}
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-[#f0ecf8]">
+                                        {pendientes.map(r => {
+                                            const antiguedad = chipAntiguedad(diasDesde(r.fecha_salida))
+                                            return (
+                                                <tr key={r.id} className="hover:bg-[#faf8fd]/80 transition-colors">
+                                                    <td className="px-4 py-3 font-mono text-xs text-[#8a80a6] font-bold whitespace-nowrap">#{r.numero_recibo}</td>
+                                                    <td className="px-4 py-3 font-black text-[#1c1630] tracking-widest text-sm whitespace-nowrap">{r.placa.toUpperCase()}</td>
+                                                    <td className="px-4 py-3"><ChipTipo tipo={r.tipo_vehiculo} /></td>
+                                                    <td className="px-4 py-3 text-xs text-[#5b4a8a] max-w-[160px] truncate hidden md:table-cell">{r.visita_a || '—'}</td>
+                                                    <td className="px-4 py-3 text-xs text-[#5b4a8a] whitespace-nowrap">
+                                                        <div className="flex items-center gap-1.5">
+                                                            {formatFecha(r.fecha_salida)}
+                                                            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${antiguedad.cls}`}>{antiguedad.label}</span>
+                                                        </div>
+                                                    </td>
+                                                    <td className="px-4 py-3 font-black text-[#c2600a] text-sm whitespace-nowrap tabular-nums">
+                                                        {(r.valor_cobrado || 0) > 0 ? formatPesos(r.valor_cobrado) : 'Sin cobro'}
+                                                    </td>
+                                                    <td className="px-4 py-3 text-xs text-[#5b4a8a] max-w-[180px] hidden lg:table-cell">
+                                                        {r.motivo_pendiente
+                                                            ? <span className="truncate block" title={r.motivo_pendiente}>{r.motivo_pendiente}</span>
+                                                            : <span className="text-[#c3bbd9]">—</span>}
+                                                    </td>
+                                                    <td className="px-4 py-3 text-xs text-[#8a80a6] hidden xl:table-cell">{r.vigilante_nombre || <span className="text-[#c3bbd9]">—</span>}</td>
+                                                    <td className="px-4 py-3">
+                                                        <div className="flex justify-end">
                                                             {confirmId === r.id ? (
                                                                 <div className="flex items-center gap-1.5">
                                                                     <button onClick={() => handleMarcarPagado(r.id)}
-                                                                        className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition-colors">
+                                                                        className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition-colors">
                                                                         Confirmar
                                                                     </button>
                                                                     <button onClick={() => setConfirmId(null)}
-                                                                        className="px-2 py-1.5 rounded-lg border border-gray-200 text-xs text-gray-500 hover:bg-gray-50 transition-colors">
+                                                                        className="px-2.5 py-1.5 rounded-lg border border-[#e8e3f2] text-xs font-bold text-[#5b4a8a] hover:bg-[#faf8fd] transition-colors">
                                                                         No
                                                                     </button>
                                                                 </div>
                                                             ) : (
                                                                 <button onClick={() => setConfirmId(r.id)}
-                                                                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50
-                                               text-emerald-700 text-xs font-semibold hover:bg-emerald-100 transition-colors whitespace-nowrap">
+                                                                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 text-xs font-bold hover:bg-emerald-100 transition-colors whitespace-nowrap">
                                                                     <CheckCircle2 size={12} /> Marcar pagado
                                                                 </button>
                                                             )}
-                                                        </td>
-                                                    </tr>
-                                                )
-                                            })}
-                                        </tbody>
-                                    </table>
-                                </div>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            )
+                                        })}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    )}
 
-                                {/* Tarjetas — móvil */}
-                                <div className="sm:hidden p-3 space-y-2.5">
-                                    {pendientes.map(r => {
-                                        const antiguedad = chipAntiguedad(diasDesde(r.fecha_salida))
-                                        return (
-                                            <div key={r.id} className="rounded-2xl border border-gray-100 p-3.5 space-y-3">
-                                                {/* Fila 1: placa + valor */}
-                                                <div className="flex items-start justify-between gap-2">
-                                                    <div className="min-w-0">
-                                                        <div className="flex items-center gap-1.5 flex-wrap">
-                                                            <span className="font-black text-gray-900 tracking-wider text-base">{r.placa.toUpperCase()}</span>
-                                                            <span className="font-mono text-xs text-gray-300">#{r.numero_recibo}</span>
-                                                        </div>
-                                                        <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                                                            <ChipTipo tipo={r.tipo_vehiculo} />
-                                                            <span className="text-xs text-gray-400 truncate">{r.visita_a || '—'}</span>
-                                                        </div>
-                                                    </div>
-                                                    <span className="font-black text-amber-700 text-sm shrink-0">
-                                                        {(r.valor_cobrado || 0) > 0 ? formatPesos(r.valor_cobrado) : 'Sin cobro'}
-                                                    </span>
+                    {/* ── TARJETAS (móvil) ───────────────────────────────── */}
+                    {pendientes.length > 0 && (
+                        <div className="sm:hidden space-y-3">
+                            <p className="text-xs font-bold text-[#8a80a6] px-1">{mensajeLista}</p>
+                            {pendientes.map(r => {
+                                const antiguedad = chipAntiguedad(diasDesde(r.fecha_salida))
+                                return (
+                                    <div key={r.id} className="bg-white rounded-2xl border border-[#e8e3f2] p-4">
+                                        <div className="flex items-start justify-between gap-2 mb-3">
+                                            <div className="min-w-0">
+                                                <div className="flex items-center gap-2 flex-wrap">
+                                                    <span className="font-mono text-xs text-[#8a80a6] font-bold">#{r.numero_recibo}</span>
+                                                    <span className="font-black text-[#1c1630] tracking-widest text-base truncate">{r.placa.toUpperCase()}</span>
                                                 </div>
-
-                                                {/* Fila 2: motivo */}
-                                                {r.motivo_pendiente && (
-                                                    <div className="flex items-start gap-2 px-3 py-2.5 rounded-xl bg-amber-50 border border-amber-100">
-                                                        <AlertCircle size={13} className="text-amber-500 mt-0.5 shrink-0" />
-                                                        <p className="text-xs text-amber-700">{r.motivo_pendiente}</p>
-                                                    </div>
-                                                )}
-
-                                                {/* Fila 3: fecha + vigilante + botón */}
-                                                <div className="flex items-center justify-between gap-2 pt-1">
-                                                    <div className="min-w-0">
-                                                        <p className="text-xs text-gray-400 flex items-center gap-1.5 flex-wrap">
-                                                            <Clock size={11} className="shrink-0" /> {formatFecha(r.fecha_salida)}
-                                                            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${antiguedad.cls}`}>{antiguedad.label}</span>
-                                                        </p>
-                                                        <p className="text-xs text-gray-400 mt-1 truncate">{r.vigilante_nombre}</p>
-                                                    </div>
-                                                    {confirmId === r.id ? (
-                                                        <div className="flex items-center gap-1.5 shrink-0">
-                                                            <button onClick={() => handleMarcarPagado(r.id)}
-                                                                className="px-3 py-2 rounded-lg bg-emerald-600 text-white text-xs font-semibold">
-                                                                Confirmar
-                                                            </button>
-                                                            <button onClick={() => setConfirmId(null)}
-                                                                className="px-2.5 py-2 rounded-lg border border-gray-200 text-xs text-gray-500">
-                                                                No
-                                                            </button>
-                                                        </div>
-                                                    ) : (
-                                                        <button onClick={() => setConfirmId(r.id)}
-                                                            className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-emerald-200 bg-emerald-50
-                                           text-emerald-700 text-xs font-semibold shrink-0">
-                                                            <CheckCircle2 size={13} /> Pagado
-                                                        </button>
-                                                    )}
-                                                </div>
+                                                <div className="mt-1.5"><ChipTipo tipo={r.tipo_vehiculo} /></div>
                                             </div>
-                                        )
-                                    })}
-                                </div>
-                            </>
-                        )}
-                    </div>
+                                            <span className="font-black text-[#c2600a] text-sm shrink-0 tabular-nums">
+                                                {(r.valor_cobrado || 0) > 0 ? formatPesos(r.valor_cobrado) : 'Sin cobro'}
+                                            </span>
+                                        </div>
+
+                                        {r.motivo_pendiente && (
+                                            <div className="flex items-start gap-2 px-3 py-2.5 rounded-xl bg-[#fff3df] border border-[#ffe4b3] mb-3">
+                                                <AlertCircle size={13} className="text-[#c2600a] mt-0.5 shrink-0" />
+                                                <p className="text-xs text-[#a35400] break-words min-w-0">{r.motivo_pendiente}</p>
+                                            </div>
+                                        )}
+
+                                        <div className="border-t border-[#eee9f6] pt-3 grid grid-cols-2 gap-x-3 gap-y-2.5 text-xs">
+                                            <div className="col-span-2 min-w-0">
+                                                <p className="text-[#8a80a6] font-bold mb-0.5">Visita a</p>
+                                                <p className="text-[#1c1630] font-semibold truncate">{r.visita_a || '—'}</p>
+                                            </div>
+                                            <div className="min-w-0">
+                                                <p className="text-[#8a80a6] font-bold mb-0.5">Salida</p>
+                                                <p className="text-[#1c1630] font-semibold flex items-center gap-1.5 flex-wrap">
+                                                    {formatFecha(r.fecha_salida)}
+                                                    <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${antiguedad.cls}`}>{antiguedad.label}</span>
+                                                </p>
+                                            </div>
+                                            <div className="min-w-0">
+                                                <p className="text-[#8a80a6] font-bold mb-0.5">Registrado por</p>
+                                                <p className="text-[#1c1630] font-semibold truncate">{r.vigilante_nombre || '—'}</p>
+                                            </div>
+                                        </div>
+
+                                        <div className="mt-3 pt-3 border-t border-[#eee9f6]">
+                                            {confirmId === r.id ? (
+                                                <div className="flex gap-2">
+                                                    <button onClick={() => setConfirmId(null)}
+                                                        className="flex-1 py-2.5 rounded-xl border border-[#e8e3f2] text-sm font-bold text-[#5b4a8a] active:bg-[#faf8fd]">
+                                                        Cancelar
+                                                    </button>
+                                                    <button onClick={() => handleMarcarPagado(r.id)}
+                                                        className="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold active:bg-emerald-700">
+                                                        Confirmar pago
+                                                    </button>
+                                                </div>
+                                            ) : (
+                                                <button onClick={() => setConfirmId(r.id)}
+                                                    className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 text-sm font-bold active:bg-emerald-100">
+                                                    <CheckCircle2 size={15} /> Marcar pagado
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+                                )
+                            })}
+                        </div>
+                    )}
 
                 </main>
             </div>

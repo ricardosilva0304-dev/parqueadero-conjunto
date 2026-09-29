@@ -5,10 +5,10 @@ import { Sidebar } from '@/components/sidebar'
 import { TopBar } from '@/components/top-bar'
 import { createClient } from '@/lib/supabase/client'
 import { getHistorialAccesosQR } from '@/app/acceso-qr/actions'
-import { fmtCol, hoyCol, fmtFechaTextoCol, fmtFechaCol } from '@/lib/utils'
+import { fmtCol, hoyCol, fmtFechaTextoCol } from '@/lib/utils'
 import {
-  LogIn, LogOut, Building2, Camera, Keyboard, ShieldCheck, User, Clock,
-  Search, RefreshCw, Inbox, CalendarDays, ChevronDown, ChevronUp, X, CarFront, Bike, QrCode
+  LogIn, LogOut, Building2, Camera, Keyboard, ShieldCheck, Clock,
+  Search, RefreshCw, Inbox, CalendarDays, X, CarFront, Bike, QrCode
 } from 'lucide-react'
 
 /** "27 de sept de 2026" */
@@ -61,263 +61,109 @@ type Acceso = {
   titular_o_arrendatario: string | null
 }
 
-// ── Tarjeta de un acceso (entrada / salida) ────────────────────
-const IMG_VEHICULO: Record<string, string> = {
-  carro: '/vehiculos/carro.png',
-  moto: '/vehiculos/moto.png',
+// ── Piezas visuales (mismo lenguaje que Reportes) ───────────────
+const POR_PAGINA = 50
+
+function PillAcceso({ entrada, compacto = false }: { entrada: boolean; compacto?: boolean }) {
+  const grad = entrada
+    ? 'bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] text-[#2a1600] shadow-[0_6px_14px_-8px_rgba(255,122,47,0.8)]'
+    : 'bg-gradient-to-r from-[#9333ea] to-[#4c1d95] text-white shadow-[0_6px_14px_-8px_rgba(76,29,149,0.6)]'
+  return (
+    <span className={`inline-flex items-center gap-1.5 rounded-full font-extrabold uppercase tracking-wide whitespace-nowrap
+      ${compacto ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-1 text-[11px]'} ${grad}`}>
+      {entrada ? <LogIn size={compacto ? 10 : 12} strokeWidth={2.8} /> : <LogOut size={compacto ? 10 : 12} strokeWidth={2.8} />}
+      {entrada ? 'Entrada' : 'Salida'}
+    </span>
+  )
 }
 
-function TarjetaAcceso({ a }: { a: Acceso }) {
+function ChipVehiculo({ carro, compacto = false }: { carro: boolean; compacto?: boolean }) {
+  return (
+    <span className={`inline-flex items-center gap-1.5 rounded-lg font-bold whitespace-nowrap
+      ${compacto ? 'px-2 py-0.5 text-[10px]' : 'px-2 py-1 text-xs'}
+      ${carro ? 'bg-[#fff3df] text-[#a35400]' : 'bg-fuchsia-50 text-fuchsia-700'}`}>
+      {carro ? <CarFront size={compacto ? 10 : 11} /> : <Bike size={compacto ? 10 : 11} />}
+      {carro ? 'Carro' : 'Moto'}
+    </span>
+  )
+}
+
+/** Fila de tabla — una sola línea por acceso (escritorio / tablet) */
+function FilaAcceso({ a }: { a: Acceso }) {
   const entrada = a.tipo_acceso === 'entrada'
-  const esCarro = (a.tipo_vehiculo || '').toLowerCase() === 'carro'
-  const tipoKey = esCarro ? 'carro' : 'moto'
-  const [imgFalla, setImgFalla] = useState(false)
+  const carro = (a.tipo_vehiculo || '').toLowerCase() === 'carro'
+  return (
+    <tr className="hover:bg-[#faf8fd]/80 transition-colors">
+      <td className="px-4 py-3"><PillAcceso entrada={entrada} /></td>
+      <td className="px-4 py-3 font-black text-[#1c1630] tracking-widest text-sm whitespace-nowrap">{a.placa || <span className="text-[#c3bbd9] font-bold tracking-normal">Sin placa</span>}</td>
+      <td className="px-4 py-3"><ChipVehiculo carro={carro} /></td>
+      <td className="px-4 py-3 text-sm font-bold text-[#1c1630] whitespace-nowrap">
+        T{a.apartamento_torre || '—'} · Apto {a.apartamento_numero || '—'}
+      </td>
+      <td className="px-4 py-3 text-xs font-semibold uppercase text-[#5b4a8a] max-w-[200px] hidden lg:table-cell">
+        <span className="block truncate" title={a.titular_o_arrendatario || ''}>{a.titular_o_arrendatario || <span className="text-[#c3bbd9]">—</span>}</span>
+      </td>
+      <td className="px-4 py-3 text-xs text-[#5b4a8a] whitespace-nowrap">{fmtDia(a.fecha_acceso)}</td>
+      <td className="px-4 py-3 text-xs text-[#5b4a8a] whitespace-nowrap">
+        <span className="inline-flex items-center gap-1.5">
+          <Clock size={11} className="text-[#8a80a6]" />{fmtHora(a.fecha_acceso)}
+        </span>
+      </td>
+      <td className="px-4 py-3 hidden md:table-cell">
+        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#8a80a6] whitespace-nowrap">
+          {a.metodo === 'camara' ? <Camera size={12} /> : <Keyboard size={12} />}
+          {a.metodo === 'camara' ? 'QR' : 'Manual'}
+        </span>
+      </td>
+      <td className="px-4 py-3 hidden xl:table-cell">
+        <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-[#1c1630] whitespace-nowrap">
+          <ShieldCheck size={13} className="text-[#8a80a6] shrink-0" />{a.vigilante_nombre || '—'}
+        </span>
+      </td>
+    </tr>
+  )
+}
 
-  // Colores del tipo de acceso — naranja caléndula = entrada, morado oscuro = salida.
-  // Se usan en la barra lateral, el pill de estado y los acentos de icono.
-  const barGrad = entrada ? 'from-[#ffb020] to-[#ff7a2f]' : 'from-[#9333ea] to-[#4c1d95]'
-  const pillGrad = entrada
-    ? 'bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] shadow-[0_6px_14px_-6px_rgba(255,122,47,0.7)] !text-[#2a1600]'
-    : 'bg-gradient-to-r from-[#9333ea] to-[#4c1d95] shadow-[0_6px_14px_-6px_rgba(76,29,149,0.55)] text-white'
-  const iconTint = entrada ? 'text-[#c2600a]' : 'text-[#7e22ce]'
-  const softBg = entrada ? 'bg-[#fff3df]' : 'bg-violet-50'
-  const softText = entrada ? 'text-[#a35400]' : 'text-violet-700'
-
-  const miniatura = (
-    <div className="shrink-0 rounded-2xl bg-gradient-to-br from-[#faf8fd] to-[#f0ecf8] flex items-center justify-center overflow-hidden">
-      {imgFalla ? (
-        esCarro
-          ? <CarFront className="text-[#8a80a6]" strokeWidth={1.6} />
-          : <Bike className="text-[#8a80a6]" strokeWidth={1.6} />
-      ) : (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={IMG_VEHICULO[tipoKey]}
-          alt={esCarro ? 'Carro' : 'Moto'}
-          onError={() => setImgFalla(true)}
-          className="w-full h-full object-contain p-1.5"
-        />
-      )}
+/** Tarjeta compacta (móvil) — dos líneas, sin imagen */
+function TarjetaAccesoMobile({ a }: { a: Acceso }) {
+  const entrada = a.tipo_acceso === 'entrada'
+  const carro = (a.tipo_vehiculo || '').toLowerCase() === 'carro'
+  return (
+    <div className="relative overflow-hidden bg-white rounded-2xl border border-[#e8e3f2] pl-4 pr-3.5 py-3">
+      <span aria-hidden className={`absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b ${entrada ? 'from-[#ffb020] to-[#ff7a2f]' : 'from-[#9333ea] to-[#4c1d95]'}`} />
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <PillAcceso entrada={entrada} compacto />
+          <span className="font-black text-[#1c1630] tracking-widest text-sm truncate">{a.placa || 'Sin placa'}</span>
+        </div>
+        <ChipVehiculo carro={carro} compacto />
+      </div>
+      <div className="flex items-center justify-between gap-2 mt-2">
+        <p className="text-xs font-bold text-[#1c1630] truncate min-w-0">
+          T{a.apartamento_torre || '—'} · Apto {a.apartamento_numero || '—'}
+          {a.titular_o_arrendatario && <span className="font-semibold uppercase text-[#8a80a6]"> · {a.titular_o_arrendatario}</span>}
+        </p>
+        <p className="flex items-center gap-1 text-[11px] font-semibold text-[#8a80a6] shrink-0 whitespace-nowrap">
+          <Clock size={11} />{fmtHora(a.fecha_acceso)}
+          {a.metodo === 'camara' ? <Camera size={10} className="text-[#b3aac8]" /> : <Keyboard size={10} className="text-[#b3aac8]" />}
+        </p>
+      </div>
     </div>
   )
-
-  return (
-    <article className="relative overflow-hidden rounded-2xl bg-white border border-[#e8e3f2] shadow-[0_10px_28px_-14px_rgba(28,22,48,0.3)]">
-      {/* Barra lateral de color según el tipo de acceso — naranja = entrada, morado oscuro = salida */}
-      <span aria-hidden className={`absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b ${barGrad}`} />
-
-      {/* ══ MÓVIL — tarjeta compacta propia, no el grid de escritorio apilado ══ */}
-      <div className="md:hidden pl-1.5">
-        <div className="flex items-start gap-3 p-3.5">
-          <div className="w-14 h-14">{miniatura}</div>
-          <div className="min-w-0 flex-1 space-y-1">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span className={`inline-flex items-center gap-1 rounded-md ${softBg} ${softText} px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide`}>
-                {esCarro ? <CarFront size={10} strokeWidth={2.6} /> : <Bike size={10} strokeWidth={2.6} />}
-                {esCarro ? 'Carro' : 'Moto'}
-              </span>
-              <span className="text-xs font-bold text-[#1c1630] tracking-wider">{a.placa || 'Sin placa'}</span>
-            </div>
-            <h3 className="text-[15px] font-extrabold text-[#1c1630] leading-tight truncate">
-              Torre {a.apartamento_torre || '—'} - Apto {a.apartamento_numero || '—'}
-            </h3>
-            {a.titular_o_arrendatario && (
-              <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase text-[#8a80a6] min-w-0">
-                <User size={12} className="shrink-0" />
-                <span className="truncate">{a.titular_o_arrendatario}</span>
-              </p>
-            )}
-          </div>
-        </div>
-
-        {/* Separador estilo boleto */}
-        <div className="relative border-t border-dashed border-[#e6e0f2] mx-3.5">
-          <span aria-hidden className="absolute -left-[19px] -top-[7px] w-3.5 h-3.5 rounded-full bg-[#f4f1f9] border border-[#e6e0f2]" />
-          <span aria-hidden className="absolute -right-[19px] -top-[7px] w-3.5 h-3.5 rounded-full bg-[#f4f1f9] border border-[#e6e0f2]" />
-        </div>
-
-        <div className="flex items-center justify-between gap-2 px-3.5 py-3">
-          <span className={`inline-flex items-center gap-2 rounded-full pl-1 pr-3.5 py-1 text-xs font-extrabold uppercase tracking-wide shrink-0 ${pillGrad}`}>
-            <span className="w-6 h-6 rounded-full bg-white/95 flex items-center justify-center">
-              {entrada
-                ? <LogIn size={13} className={iconTint} strokeWidth={2.6} />
-                : <LogOut size={13} className={iconTint} strokeWidth={2.6} />}
-            </span>
-            {entrada ? 'Entrada' : 'Salida'}
-          </span>
-          <div className="text-right shrink-0">
-            <p className="flex items-center justify-end gap-1.5 text-[11px] font-bold text-[#1c1630]">
-              <CalendarDays size={11} className="text-[#8a80a6]" />{fmtDia(a.fecha_acceso)}
-            </p>
-            <p className="flex items-center justify-end gap-1.5 text-[11px] font-semibold text-[#8a80a6] mt-0.5">
-              <Clock size={11} />{fmtHora(a.fecha_acceso)}
-              <span className="inline-flex items-center gap-0.5 text-[#b3aac8]">
-                · {a.metodo === 'camara' ? <Camera size={10} /> : <Keyboard size={10} />}
-              </span>
-            </p>
-          </div>
-        </div>
-
-        <div className="relative border-t border-dashed border-[#e6e0f2] mx-3.5">
-          <span aria-hidden className="absolute -left-[19px] -top-[7px] w-3.5 h-3.5 rounded-full bg-[#f4f1f9] border border-[#e6e0f2]" />
-          <span aria-hidden className="absolute -right-[19px] -top-[7px] w-3.5 h-3.5 rounded-full bg-[#f4f1f9] border border-[#e6e0f2]" />
-        </div>
-
-        <div className="flex items-center gap-2.5 px-3.5 py-3">
-          <span className="shrink-0 w-8 h-8 rounded-full bg-[#f4f1f9] flex items-center justify-center">
-            <ShieldCheck size={16} className="text-[#5b4a8a]" strokeWidth={2.2} />
-          </span>
-          <div className="min-w-0 flex-1 flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <p className="text-[9px] text-[#8a80a6] font-bold uppercase tracking-wide leading-none mb-0.5">Registrado por</p>
-              <p className="text-xs font-extrabold uppercase text-[#1c1630] leading-tight truncate">{a.vigilante_nombre}</p>
-            </div>
-            <span className="shrink-0 rounded-full bg-[#f4f1f9] text-[#8a80a6] px-2 py-0.5 text-[10px] font-semibold">Vigilante</span>
-          </div>
-        </div>
-      </div>
-
-      {/* ══ ESCRITORIO — tres columnas ══ */}
-      <div className="hidden md:grid md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] pl-1.5">
-        {/* 1 · Vehículo + apartamento */}
-        <div className="flex items-center gap-4 p-4 min-w-0">
-          <div className="shrink-0 w-[104px] h-[104px]">{miniatura}</div>
-
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f4f1f9] text-[#5b4a8a]
-              px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide">
-              {esCarro ? <CarFront size={13} strokeWidth={2.4} /> : <Bike size={13} strokeWidth={2.4} />}
-              {esCarro ? 'Carro' : 'Moto'}
-            </span>
-
-            <h3 className="text-xl font-extrabold text-[#1c1630] leading-tight truncate">
-              Torre {a.apartamento_torre || '—'} - Apto {a.apartamento_numero || '—'}
-            </h3>
-
-            <span className="inline-block rounded-lg border border-[#e8e3f2] bg-white px-2.5 py-0.5
-              text-sm font-bold text-[#1c1630] tracking-wider">
-              {a.placa || 'Sin placa'}
-            </span>
-
-            {a.titular_o_arrendatario && (
-              <p className="flex items-center gap-1.5 text-xs font-semibold uppercase text-[#8a80a6] min-w-0">
-                <User size={13} className="shrink-0" />
-                <span className="truncate">{a.titular_o_arrendatario}</span>
-              </p>
-            )}
-          </div>
-        </div>
-
-        {/* 2 · Tipo de acceso + fecha y hora */}
-        <div className="flex flex-col items-start justify-center
-          gap-3 p-4 border-l border-[#eee9f6]">
-          <span className={`inline-flex items-center gap-2.5 rounded-full pl-1.5 pr-5 py-1.5
-              text-base font-extrabold uppercase tracking-wide shrink-0 ${pillGrad}`}>
-            <span className="w-8 h-8 rounded-full bg-white/95 flex items-center justify-center">
-              {entrada
-                ? <LogIn size={16} className={iconTint} strokeWidth={2.6} />
-                : <LogOut size={16} className={iconTint} strokeWidth={2.6} />}
-            </span>
-            {entrada ? 'Entrada' : 'Salida'}
-          </span>
-
-          <div className="space-y-1.5 text-sm font-medium text-[#1c1630] text-left">
-            <p className="flex items-center gap-2">
-              <CalendarDays size={16} className="text-[#8a80a6] shrink-0" />
-              <span>{fmtDia(a.fecha_acceso)}</span>
-            </p>
-            <p className="flex items-center gap-2">
-              <Clock size={16} className="text-[#8a80a6] shrink-0" />
-              <span>{fmtHora(a.fecha_acceso)}</span>
-              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#b3aac8]">
-                {a.metodo === 'camara' ? <Camera size={11} /> : <Keyboard size={11} />}
-                {a.metodo === 'camara' ? 'QR' : 'Manual'}
-              </span>
-            </p>
-          </div>
-        </div>
-
-        {/* 3 · Registrado por */}
-        <div className="flex items-center gap-3 p-4 border-l border-[#eee9f6] min-w-0">
-          <span className="shrink-0 w-11 h-11 rounded-full bg-[#f4f1f9] flex items-center justify-center">
-            <ShieldCheck size={22} className="text-[#5b4a8a]" strokeWidth={2.2} />
-          </span>
-          <div className="min-w-0 space-y-1">
-            <p className="text-xs text-[#8a80a6] font-medium">Registrado por</p>
-            <p className="text-[15px] font-extrabold uppercase text-[#1c1630] leading-tight break-words">
-              {a.vigilante_nombre}
-            </p>
-            <span className="inline-block rounded-full bg-[#f4f1f9] text-[#8a80a6] px-2.5 py-0.5 text-xs font-semibold">
-              Vigilante
-            </span>
-          </div>
-        </div>
-      </div>
-    </article>
-  )
 }
 
-// ── Bloque de un día — mismo lenguaje visual que Historial ─────
-function BloqueDiaQR({ fecha, accesos, esHoy, abiertoPorDefecto }: {
-  fecha: string; accesos: Acceso[]; esHoy: boolean; abiertoPorDefecto: boolean
-}) {
-  const [expandido, setExpandido] = useState(abiertoPorDefecto)
-  const entradas = accesos.filter(a => a.tipo_acceso === 'entrada').length
-  const salidas = accesos.filter(a => a.tipo_acceso === 'salida').length
-  const tituloFecha = fmtFechaTextoCol(fecha, { weekday: 'long', day: 'numeric', month: 'long' })
-  const fechaCorta = fmtFechaCol(fecha + 'T12:00:00', { day: '2-digit', month: '2-digit', year: 'numeric' })
-
+/** Separador de día para la lista móvil */
+function CabeceraDia({ fecha, total, esHoy }: { fecha: string; total: number; esHoy: boolean }) {
   return (
-    <div className={`rounded-2xl border overflow-hidden transition-all ${esHoy ? 'border-[#ffb020]/50 shadow-[0_18px_36px_-26px_rgba(255,122,47,0.4)]' : 'border-[#e8e3f2]'}`}>
-      {/* Cabecera del día — siempre visible */}
-      <button
-        onClick={() => setExpandido(e => !e)}
-        className={`w-full flex items-center gap-3 px-4 py-3.5 text-left transition-colors
-          ${esHoy ? 'bg-[#161027]' : 'bg-white hover:bg-[#faf8fd]'}`}
-      >
-        <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0
-          ${esHoy ? 'bg-gradient-to-br from-[#ffb020] to-[#ff7a2f]' : 'bg-[#f4f1f9]'}`}>
-          <CalendarDays size={15} className={esHoy ? 'text-[#2a1600]' : 'text-[#8a80a6]'} />
-        </div>
-
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className={`text-sm font-bold capitalize ${esHoy ? 'text-white' : 'text-[#1c1630]'}`}>
-              {tituloFecha}
-            </span>
-            {esHoy && (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] text-[#2a1600] text-[10px] font-black uppercase tracking-wider">
-                Hoy
-              </span>
-            )}
-          </div>
-          <p className={`text-[11px] mt-0.5 ${esHoy ? 'text-white/50' : 'text-[#8a80a6]'}`}>
-            {fechaCorta} · {accesos.length} acceso{accesos.length !== 1 ? 's' : ''}
-          </p>
-        </div>
-
-        {accesos.length > 0 && (
-          <div className={`hidden sm:flex items-center gap-3 shrink-0 text-[11px] font-bold ${esHoy ? 'text-white/70' : 'text-[#8a80a6]'}`}>
-            <span className={`flex items-center gap-1 ${esHoy ? 'text-[#ffd58a]' : 'text-[#c2600a]'}`}>
-              <LogIn size={11} />{entradas}
-            </span>
-            <span className={`flex items-center gap-1 ${esHoy ? 'text-[#d8b4fe]' : 'text-[#9333ea]'}`}>
-              <LogOut size={11} />{salidas}
-            </span>
-          </div>
-        )}
-
-        <div className={`shrink-0 ${esHoy ? 'text-white/50' : 'text-[#c3bbd9]'}`}>
-          {expandido ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-        </div>
-      </button>
-
-      {/* Contenido expandible */}
-      {expandido && (
-        <div className="bg-[#faf8fd]/70 border-t border-[#eee9f6] p-2.5 sm:p-4 space-y-3">
-          {accesos.map(a => <TarjetaAcceso key={a.id} a={a} />)}
-        </div>
+    <div className="flex items-center gap-2 px-1 pt-1">
+      <CalendarDays size={13} className={esHoy ? 'text-[#c2600a]' : 'text-[#8a80a6]'} />
+      <span className="text-xs font-black text-[#1c1630] capitalize">
+        {fmtFechaTextoCol(fecha, { weekday: 'long', day: 'numeric', month: 'long' })}
+      </span>
+      {esHoy && (
+        <span className="px-2 py-0.5 rounded-full bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] text-[#2a1600] text-[9px] font-black uppercase tracking-wider">Hoy</span>
       )}
+      <span className="text-[11px] font-semibold text-[#8a80a6] ml-auto">{total} acceso{total !== 1 ? 's' : ''}</span>
     </div>
   )
 }
@@ -329,6 +175,7 @@ export default function AccesosQRPage() {
   const [torre, setTorre] = useState('')
   const [tipoAcceso, setTipoAcceso] = useState<'todos' | 'entrada' | 'salida'>('todos')
   const [placa, setPlaca] = useState('')
+  const [visibleN, setVisibleN] = useState(POR_PAGINA)
 
   // Filtro de rango de fechas — por defecto los últimos 7 días, para que
   // el día de hoy siempre aparezca organizado arriba sin cargar todo el histórico.
@@ -356,6 +203,8 @@ export default function AccesosQRPage() {
   }, [torre, tipoAcceso, placa, desde, hasta])
 
   useEffect(() => { cargar() }, [cargar])
+  // Al cambiar filtros, volver a la primera página
+  useEffect(() => { setVisibleN(POR_PAGINA) }, [torre, tipoAcceso, placa, desde, hasta])
 
   useEffect(() => {
     const supabase = createClient()
@@ -365,14 +214,18 @@ export default function AccesosQRPage() {
     return () => { supabase.removeChannel(ch) }
   }, [cargar])
 
-  // Agrupar por día (fecha_acceso en hora Colombia), más reciente primero
+  // Más reciente primero (la consulta ya viene ordenada, por seguridad se reordena)
+  const ordenados = [...accesos].sort((x, y) => y.fecha_acceso.localeCompare(x.fecha_acceso))
+  const visibles = ordenados.slice(0, visibleN)
+  const totalEntradas = accesos.filter(a => a.tipo_acceso === 'entrada').length
+  const totalSalidas = accesos.length - totalEntradas
+
+  // Agrupación por día — solo para la vista móvil
   const grupos: Record<string, Acceso[]> = {}
-  for (const a of accesos) {
-    const dia = fechaColDeISO(a.fecha_acceso)
-    if (!grupos[dia]) grupos[dia] = []
-    grupos[dia].push(a)
-  }
-  const diasOrdenados = Object.keys(grupos).sort((a, b) => b.localeCompare(a))
+  for (const a of ordenados) (grupos[fechaColDeISO(a.fecha_acceso)] ||= []).push(a)
+  const gruposVisibles: Record<string, Acceso[]> = {}
+  for (const a of visibles) (gruposVisibles[fechaColDeISO(a.fecha_acceso)] ||= []).push(a)
+  const diasVisibles = Object.keys(gruposVisibles).sort((x, y) => y.localeCompare(x))
   const hoy = hoyCol()
 
   const RANGOS: { v: RangoRapido; label: string }[] = [
@@ -486,7 +339,28 @@ export default function AccesosQRPage() {
             )}
           </div>
 
-          {/* Lista agrupada por día */}
+          {/* Resumen */}
+          {!cargando && accesos.length > 0 && (
+            <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+              {[
+                { label: 'Total', value: accesos.length, icon: <QrCode size={11} />, iconBg: 'bg-[#f4f1f9]', iconText: 'text-[#8a80a6]' },
+                { label: 'Entradas', value: totalEntradas, icon: <LogIn size={11} />, iconBg: 'bg-[#fff3df]', iconText: 'text-[#c2600a]' },
+                { label: 'Salidas', value: totalSalidas, icon: <LogOut size={11} />, iconBg: 'bg-violet-50', iconText: 'text-violet-600' },
+              ].map(({ label, value, icon, iconBg, iconText }) => (
+                <div key={label} className="bg-white rounded-xl sm:rounded-2xl border border-[#e8e3f2] px-3 py-2.5 sm:py-3 min-w-0">
+                  <div className="flex items-center gap-1.5 mb-1.5">
+                    <div className={`w-6 h-6 rounded-md ${iconBg} flex items-center justify-center shrink-0`}>
+                      <span className={iconText}>{icon}</span>
+                    </div>
+                    <p className="text-[9px] sm:text-[10px] font-bold text-[#8a80a6] uppercase tracking-wide leading-none truncate">{label}</p>
+                  </div>
+                  <p className="text-xl sm:text-2xl font-black text-[#1c1630] leading-none tabular-nums">{value}</p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Lista */}
           {cargando ? (
             <div className="flex items-center justify-center py-16">
               <div className="w-8 h-8 rounded-full border-2 border-[#eee9f6] border-t-[#ffb020] animate-spin" />
@@ -497,20 +371,48 @@ export default function AccesosQRPage() {
                 <Inbox size={26} strokeWidth={1.5} className="text-[#d3cbe6]" />
               </div>
               <p className="text-sm font-bold text-[#8a80a6]">Sin accesos en este periodo</p>
-              <p className="text-xs text-[#b3aac8] text-center px-6">Prueba con otro rango de fechas, o espera a que se escanee un QR de propietario en "Accesos"</p>
+              <p className="text-xs text-[#b3aac8] text-center px-6">Prueba con otro rango de fechas, o espera a que se escanee un QR de propietario en &quot;Accesos&quot;</p>
             </div>
           ) : (
-            <div className="space-y-2.5">
-              {diasOrdenados.map((dia, i) => (
-                <BloqueDiaQR
-                  key={dia}
-                  fecha={dia}
-                  accesos={grupos[dia]}
-                  esHoy={dia === hoy}
-                  abiertoPorDefecto={dia === hoy || i === 0}
-                />
-              ))}
-            </div>
+            <>
+              {/* Tabla — tablet y escritorio */}
+              <div className="hidden sm:block bg-white rounded-2xl border border-[#e8e3f2] shadow-[0_18px_36px_-28px_rgba(28,22,48,0.3)] overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm min-w-[620px]">
+                    <thead>
+                      <tr className="bg-[#faf8fd] border-b border-[#efeaf7]">
+                        {['Acceso', 'Placa', 'Vehículo', 'Apartamento', 'Propietario', 'Fecha', 'Hora', 'Método', 'Registrado por'].map(h => (
+                          <th key={h} className={`px-4 py-3 text-left text-xs font-bold text-[#8a80a6] uppercase tracking-wider whitespace-nowrap
+                            ${h === 'Propietario' ? 'hidden lg:table-cell' : ''}
+                            ${h === 'Método' ? 'hidden md:table-cell' : ''}
+                            ${h === 'Registrado por' ? 'hidden xl:table-cell' : ''}`}>{h}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#f0ecf8]">
+                      {visibles.map(a => <FilaAcceso key={a.id} a={a} />)}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Tarjetas compactas — móvil, agrupadas por día */}
+              <div className="sm:hidden space-y-2">
+                {diasVisibles.map(dia => (
+                  <div key={dia} className="space-y-2">
+                    <CabeceraDia fecha={dia} total={grupos[dia].length} esHoy={dia === hoy} />
+                    {gruposVisibles[dia].map(a => <TarjetaAccesoMobile key={a.id} a={a} />)}
+                  </div>
+                ))}
+              </div>
+
+              {accesos.length > visibleN && (
+                <button onClick={() => setVisibleN(n => n + POR_PAGINA)}
+                  className="w-full py-3 rounded-xl border border-[#e8e3f2] bg-white text-sm font-bold text-[#5b4a8a] hover:bg-[#faf8fd] active:scale-[0.99] transition-all">
+                  Mostrar más ({accesos.length - visibleN} restantes)
+                </button>
+              )}
+            </>
           )}
         </main>
       </div>

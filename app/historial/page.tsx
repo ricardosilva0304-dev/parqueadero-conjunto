@@ -430,7 +430,7 @@ export default function HistorialPage() {
     return (
         <div className="min-h-dvh bg-[#f4f1f9]">
             <Sidebar />
-            <div className="flex flex-col min-h-dvh lg:ml-60">
+            <div className="flex flex-col min-h-dvh lg:ml-64">
                 <TopBar titulo="Historial" />
                 <main className="p-3 sm:p-5 lg:p-8 pb-24 lg:pb-8 space-y-4 fade-in">
 
@@ -451,25 +451,25 @@ export default function HistorialPage() {
 
                     {/* ── Resumen de la semana ──────────────────────── */}
                     <div className="grid grid-cols-2 gap-2 sm:gap-3">
-                        <div className="bg-emerald-50 border border-emerald-100 rounded-2xl p-3.5 sm:p-5">
+                        <div className="bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] border border-[#ffb020]/40 rounded-2xl p-3.5 sm:p-5 shadow-[0_14px_28px_-18px_rgba(255,122,47,0.9)]">
                             {/* Móvil: ícono + etiqueta arriba, monto abajo a todo el ancho */}
                             <div className="flex sm:hidden items-center gap-2 mb-2">
-                                <div className="w-7 h-7 rounded-lg bg-emerald-100 flex items-center justify-center shrink-0">
-                                    <Receipt size={14} className="text-emerald-600" />
+                                <div className="w-7 h-7 rounded-lg bg-white/30 flex items-center justify-center shrink-0">
+                                    <Receipt size={14} className="text-[#2a1600]" />
                                 </div>
-                                <p className="text-[11px] text-emerald-600/70 font-medium">Total del mes</p>
+                                <p className="text-[11px] text-[#2a1600]/70 font-medium">Total del mes</p>
                             </div>
-                            <p className="sm:hidden text-lg font-black text-emerald-600 leading-tight break-words tabular-nums">
+                            <p className="sm:hidden text-lg font-black text-[#2a1600] leading-tight break-words tabular-nums">
                                 {fmtPesos(totalMes)}
                             </p>
                             {/* Escritorio: ícono a la izquierda, etiqueta + monto a la derecha */}
                             <div className="hidden sm:flex items-center gap-4">
-                                <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0">
-                                    <Receipt size={18} className="text-emerald-600" />
+                                <div className="w-10 h-10 rounded-xl bg-white/30 flex items-center justify-center shrink-0">
+                                    <Receipt size={18} className="text-[#2a1600]" />
                                 </div>
                                 <div className="min-w-0">
-                                    <p className="text-xs text-emerald-600/70 font-medium">Total del mes</p>
-                                    <p className="text-2xl font-black text-emerald-600 leading-none mt-0.5 truncate">
+                                    <p className="text-xs text-[#2a1600]/70 font-medium">Total del mes</p>
+                                    <p className="text-2xl font-black text-[#2a1600] leading-none mt-0.5 truncate">
                                         {fmtPesos(totalMes)}
                                     </p>
                                 </div>
