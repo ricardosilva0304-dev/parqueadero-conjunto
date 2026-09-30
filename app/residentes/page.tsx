@@ -9,9 +9,18 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Users, Trash2, PlusCircle, UserCheck, Eye, Lock, Search, Home, ChevronRight, Building2 } from 'lucide-react'
 
-const TORRES = ['5', '6', '7', '8']
+const TORRES = ['5', '6', '7', '8', '1']
 const PISOS = ['1', '2', '3', '4', '5', '6']
 const APTOS_POR_PISO = ['01', '02', '03', '04']
+
+// Distribución de cada torre: lista de filas (piso) con los números de apartamento.
+// Torres 5-8: 6 pisos x 4 aptos. Torre 1: un solo nivel con los aptos 101 a 105.
+type FilaPiso = { piso: string; aptos: string[] }
+const FILAS_TORRE_1: FilaPiso[] = [{ piso: '1', aptos: ['101', '102', '103', '104', '105'] }]
+const FILAS_ESTANDAR: FilaPiso[] = PISOS.map(piso => ({ piso, aptos: APTOS_POR_PISO.map(suf => `${piso}${suf}`) }))
+const filasDeTorre = (t: string): FilaPiso[] => (t === '1' ? FILAS_TORRE_1 : FILAS_ESTANDAR)
+const totalAptosTorre = (t: string) => filasDeTorre(t).reduce((n, f) => n + f.aptos.length, 0)
+const columnasDeTorre = (t: string) => Math.max(...filasDeTorre(t).map(f => f.aptos.length))
 
 // ── Paleta compartida con el Sidebar y Accesos ─────────────────
 // tinta violeta #1c1630 / #161027 · caléndula #ffb020 → #ff7a2f ·
@@ -109,7 +118,8 @@ export default function ResidentesPage() {
     }
 
     // Estadísticas globales (todas las torres)
-    const totalAptos = TORRES.length * PISOS.length * APTOS_POR_PISO.length
+    const totalAptos = TORRES.reduce((n, t) => n + totalAptosTorre(t), 0)
+    const filasActivas = filasDeTorre(torreActiva)
     const totalOcupados = apartamentosBD.filter(a => a.titular_nombre).length
     const totalArrendatarios = apartamentosBD.filter(a => a.titular_tipo === 'arrendatario' && a.titular_nombre).length
     const totalVacios = totalAptos - totalOcupados
@@ -182,7 +192,7 @@ export default function ResidentesPage() {
                                             ${torreActiva === t ? 'bg-[#161027] text-white shadow-sm' : 'text-[#8a80a6] hover:text-[#1c1630]'}`}>
                                         Torre {t}
                                         <span className={`ml-1.5 text-[10px] font-semibold ${torreActiva === t ? 'text-[#ffb020]' : 'text-[#b3aac8]'}`}>
-                                            {ocupadosPorTorre(t)}/{PISOS.length * APTOS_POR_PISO.length}
+                                            {ocupadosPorTorre(t)}/{totalAptosTorre(t)}
                                         </span>
                                     </button>
                                 ))}
@@ -201,14 +211,13 @@ export default function ResidentesPage() {
 
                         {/* ── VISTA MÓVIL: lista por piso ── */}
                         <div className="sm:hidden divide-y divide-[#f0ecf8]">
-                            {PISOS.map(piso => (
+                            {filasActivas.map(({ piso, aptos }) => (
                                 <div key={piso}>
                                     <div className="px-4 py-2 bg-[#faf8fd]">
                                         <span className="text-[11px] font-bold text-[#8a80a6] uppercase tracking-wider">Piso {piso}</span>
                                     </div>
                                     <div className="divide-y divide-[#f0ecf8]">
-                                        {APTOS_POR_PISO.map(suf => {
-                                            const numero = `${piso}${suf}`
+                                        {aptos.map(numero => {
                                             const apto = aptoData(torreActiva, numero)
                                             const ocupado = !!apto?.titular_nombre
                                             const arrendatario = apto?.titular_tipo === 'arrendatario'
@@ -275,14 +284,14 @@ export default function ResidentesPage() {
                         {/* ── VISTA DESKTOP: grilla ── */}
                         <div className="hidden sm:block p-4 lg:p-6">
                             <div className="space-y-3">
-                                {PISOS.map(piso => (
+                                {filasActivas.map(({ piso, aptos }) => (
                                     <div key={piso} className="flex items-center gap-3">
                                         <div className="w-12 shrink-0 text-center">
                                             <span className="text-xs font-bold text-[#c3bbd9]">P{piso}</span>
                                         </div>
-                                        <div className="grid grid-cols-4 gap-2 lg:gap-3 flex-1">
-                                            {APTOS_POR_PISO.map(suf => {
-                                                const numero = `${piso}${suf}`
+                                        <div className="grid gap-2 lg:gap-3 flex-1"
+                                            style={{ gridTemplateColumns: `repeat(${columnasDeTorre(torreActiva)}, minmax(0, 1fr))` }}>
+                                            {aptos.map(numero => {
                                                 const apto = aptoData(torreActiva, numero)
                                                 const ocupado = !!apto?.titular_nombre
                                                 const arrendatario = apto?.titular_tipo === 'arrendatario'

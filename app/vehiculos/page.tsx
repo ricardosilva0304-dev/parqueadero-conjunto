@@ -16,7 +16,9 @@ import {
 import QRCode from 'qrcode'
 
 // ── Constantes ────────────────────────────────────────────────
-const TORRES = ['5', '6', '7', '8']
+const TORRES = ['5', '6', '7', '8', '1']
+// La torre 1 solo tiene los apartamentos 101 a 105
+const APTOS_TORRE_1 = ['101', '102', '103', '104', '105']
 
 const inputClass = `w-full px-3 py-2.5 text-sm rounded-xl border border-[#e8e3f2]
   focus:outline-none focus:ring-2 focus:ring-[#ffb020]/25 focus:border-[#ffb020]
@@ -519,6 +521,7 @@ export default function VehiculosPage() {
         const parsed = parsearApto(busquedaAptoForm)
         if (!parsed) { setAptoError('Formato inválido. Usa 5101 o 5-101'); return null }
         if (!TORRES.includes(parsed.torre)) { setAptoError(`Torre "${parsed.torre}" no existe`); return null }
+        if (parsed.torre === '1' && !APTOS_TORRE_1.includes(parsed.numero)) { setAptoError('La torre 1 solo tiene los aptos 101 a 105'); return null }
         setForm(f => ({ ...f, torre: parsed.torre, numero: parsed.numero }))
         setAptoError('')
         return parsed
