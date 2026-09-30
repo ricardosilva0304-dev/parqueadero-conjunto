@@ -10,10 +10,12 @@
 //      openssl req -x509 -newkey rsa:2048 -keyout private.pem \
 //        -out digital-certificate.txt -days 3650 -nodes -subj "/CN=Parqueadero"
 //
-//   3. Copiar el contenido de digital-certificate.txt en la variable
-//      CERTIFICATE abajo.
-//   4. Copiar el contenido de private.pem en NEXT_PUBLIC_QZ_PRIVATE_KEY
-//      (en .env.local — NO la suba a git).
+//   3. Copiar el contenido de digital-certificate.txt (es PÚBLICO) en la
+//      variable CERTIFICATE abajo, o en NEXT_PUBLIC_QZ_CERTIFICATE.
+//   4. Copiar el contenido de private.pem en la variable QZ_PRIVATE_KEY
+//      (SIN el prefijo NEXT_PUBLIC_, en .env.local y en Vercel — NO la suba
+//      a git). La llave vive solo en el servidor: la firma la hace la ruta
+//      /api/qz/sign y el navegador nunca ve la llave.
 //   5. En QZ Tray, ir a Tray Icon → Advanced → "Saved Sites" y agregar
 //      el dominio de Vercel marcado como "Allow Always".
 //
@@ -25,23 +27,29 @@ declare global {
     interface Window { qz: any }
 }
 
-// ── Certificado digital ───────────────────────────────────────
-// Pega aquí el contenido de digital-certificate.txt.
+// ── Certificado digital (público) ─────────────────────────────
+// Pega aquí el contenido de digital-certificate.txt, o defínelo en la variable
+// de entorno NEXT_PUBLIC_QZ_CERTIFICATE (con \n en lugar de saltos de línea).
 // Si está vacío, QZ Tray usará modo anónimo y mostrará el diálogo.
-const CERTIFICATE = `
+const CERTIFICATE = (process.env.NEXT_PUBLIC_QZ_CERTIFICATE?.replace(/\\n/g, '\n') ?? `
 -----BEGIN CERTIFICATE-----
 REEMPLAZAR_CON_CERTIFICADO_REAL
 -----END CERTIFICATE-----
-`.trim()
+`).trim()
 
 const TIENE_CERTIFICADO = !CERTIFICATE.includes('REEMPLAZAR')
 
-// ── Llave privada desde variable de entorno ───────────────────
-// Definida en .env.local como:
-//   NEXT_PUBLIC_QZ_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----"
-// NUNCA hardcodear la llave privada en el código fuente.
-function getLlavePrivada(): string | null {
-    return process.env.NEXT_PUBLIC_QZ_PRIVATE_KEY?.replace(/\\n/g, '\n') ?? null
+// La llave privada NO está en este archivo ni en el navegador: la firma se
+// pide al servidor (POST /api/qz/sign), que exige sesión iniciada.
+async function firmarEnServidor(mensaje: string): Promise<string> {
+    const res = await fetch('/api/qz/sign', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: mensaje }),
+    })
+    if (!res.ok) throw new Error('No se pudo firmar')
+    const { signature } = await res.json()
+    return signature as string
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -69,35 +77,21 @@ async function conectar(): Promise<void> {
 
     qz.api.setPromiseType((resolver: any) => new Promise(resolver))
 
-    const llavePrivada = getLlavePrivada()
-
-    if (TIENE_CERTIFICADO && llavePrivada) {
+    if (TIENE_CERTIFICADO) {
         // ── Modo firmado: sin diálogo de confirmación ─────────────
-        // QZ Tray verifica el certificado y la firma HMAC/SHA-512
-        // para identificar este sitio de forma permanente.
+        // QZ Tray verifica el certificado y la firma RSA-SHA512 (hecha en el
+        // servidor con la llave privada) para identificar este sitio.
         qz.security.setCertificatePromise((resolve: any, _reject: any) => {
             resolve(CERTIFICATE)
         })
+        qz.security.setSignatureAlgorithm('SHA512')
 
         qz.security.setSignaturePromise((toSign: any) => {
-            return async (resolve: any, reject: any) => {
+            return async (resolve: any, _reject: any) => {
                 try {
-                    // Firma HMAC-SHA512 con la llave privada RSA (WebCrypto API)
-                    const encoder = new TextEncoder()
-                    const keyData = encoder.encode(llavePrivada)
-                    const messageData = encoder.encode(toSign)
-
-                    // Importar como clave HMAC (fallback compatible con todos los navegadores)
-                    const key = await crypto.subtle.importKey(
-                        'raw', keyData,
-                        { name: 'HMAC', hash: 'SHA-512' },
-                        false, ['sign']
-                    )
-                    const signature = await crypto.subtle.sign('HMAC', key, messageData)
-                    const base64 = btoa(String.fromCharCode(...new Uint8Array(signature)))
-                    resolve(base64)
+                    resolve(await firmarEnServidor(toSign))
                 } catch {
-                    // Si falla la firma, caer a modo anónimo
+                    // Si falla la firma, caer a modo anónimo (QZ mostrará el diálogo)
                     resolve()
                 }
             }

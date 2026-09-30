@@ -21,9 +21,11 @@ async function verificarAdmin() {
 // IMPORTANTE: no usar un fallback de "SELECT max(numero_recibo)+1" aquí.
 // Ese cálculo no es atómico: si dos personas registran un ingreso al mismo
 // tiempo, ambas podrían leer el mismo último número y generar un recibo
-// duplicado. La función get_next_numero_recibo() en la base de datos usa
-// un advisory lock para garantizar unicidad; si esa RPC falla, es mejor
-// detener el registro con un error claro que arriesgarse a un duplicado.
+// duplicado. La función get_next_numero_recibo() en la base de datos usa una
+// secuencia (recibo_numero_seq), que entrega un número distinto a cada llamada
+// aunque dos personas abran el formulario a la vez; además existe un índice
+// único sobre numero_recibo. Si esa RPC falla, es mejor detener el registro
+// con un error claro que arriesgarse a un duplicado.
 export async function getNextReceiptNumber(): Promise<number> {
   const supabase = await createClient()
   const { data, error } = await supabase.rpc('get_next_numero_recibo')

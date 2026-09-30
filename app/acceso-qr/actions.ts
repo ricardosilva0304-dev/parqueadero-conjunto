@@ -272,9 +272,21 @@ export async function getHistorialAccesosQR(filtros: FiltrosHistorialQR = {}) {
         if (vigs) vigMap = Object.fromEntries(vigs.map((v: any) => [v.id, v.nombre]))
     }
 
+    // Accesos sin vigilante elegido: se muestra quién tenía la sesión abierta
+    // (escaneado_por). perfiles solo deja ver la propia fila, así que los nombres
+    // se piden con la función controlada nombres_usuarios().
+    const userIds = [...new Set(filtrados.filter((r: any) => !r.vigilante_id && r.escaneado_por).map((r: any) => r.escaneado_por))]
+    let userMap: Record<string, string> = {}
+    if (userIds.length) {
+        const { data: nombres } = await supabase.rpc('nombres_usuarios', { p_ids: userIds })
+        if (nombres) userMap = Object.fromEntries((nombres as any[]).map(n => [n.id, n.nombre]))
+    }
+
     return filtrados.map((r: any) => ({
         ...r,
-        vigilante_nombre: r.vigilante_id ? (vigMap[r.vigilante_id] || '—') : '—',
+        vigilante_nombre: r.vigilante_id
+            ? (vigMap[r.vigilante_id] || '—')
+            : (userMap[r.escaneado_por] || '—'),
         titular_o_arrendatario: r.info_snapshot?.arrendatario || r.info_snapshot?.titular || null,
     }))
 }
@@ -283,9 +295,11 @@ export async function getHistorialAccesosQR(filtros: FiltrosHistorialQR = {}) {
 // IMPORTANTE: no usar un fallback de "SELECT max(numero_recibo)+1" aquí.
 // Ese cálculo no es atómico: si dos vigilantes registran un ingreso al mismo
 // tiempo, ambos podrían leer el mismo último número y generar un recibo
-// duplicado. La función get_next_numero_recibo() en la base de datos usa
-// un advisory lock para garantizar unicidad; si esa RPC falla, es mejor
-// detener el registro con un error claro que arriesgarse a un duplicado.
+// duplicado. La función get_next_numero_recibo() en la base de datos usa una
+// secuencia (recibo_numero_seq), que entrega un número distinto a cada llamada
+// aunque dos personas abran el formulario a la vez; además existe un índice
+// único sobre numero_recibo. Si esa RPC falla, es mejor detener el registro
+// con un error claro que arriesgarse a un duplicado.
 async function getNextNumeroRecibo(supabase: any): Promise<number> {
     const { data, error } = await supabase.rpc('get_next_numero_recibo')
     if (error || typeof data !== 'number') {

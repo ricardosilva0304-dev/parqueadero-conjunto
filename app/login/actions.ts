@@ -8,15 +8,11 @@ const MAX_INTENTOS = 5
 const VENTANA_MS = 15 * 60 * 1000 // 15 minutos
 
 // Rate limiting persistente en Supabase.
-// Requiere crear esta tabla en Supabase SQL Editor si no existe:
-//
-//   create table if not exists login_intentos (
-//     ip         text primary key,
-//     count      integer not null default 1,
-//     updated_at timestamptz not null default now()
-//   );
-//   create index if not exists idx_login_intentos_updated
-//     on login_intentos (updated_at);
+// La tabla login_intentos NO es accesible directamente con la clave pública
+// (RLS sin políticas). Todo pasa por funciones de la base de datos:
+//   · get_login_intento(ip)          → lee el contador de esa IP
+//   · upsert_login_intento(...)      → suma un intento fallido
+//   · limpiar_login_intentos(ip)     → solo usuarios autenticados (tras un login correcto)
 
 async function obtenerIP(): Promise<string> {
   const headersList = await headers()
@@ -29,11 +25,8 @@ async function obtenerIP(): Promise<string> {
 
 async function verificarRateLimit(ip: string): Promise<boolean> {
   const supabase = await createClient()
-  const { data } = await supabase
-    .from('login_intentos')
-    .select('count, updated_at')
-    .eq('ip', ip)
-    .maybeSingle()
+  const { data: filas } = await supabase.rpc('get_login_intento', { p_ip: ip })
+  const data = Array.isArray(filas) ? filas[0] : filas
 
   if (!data) return true
 
@@ -60,26 +53,14 @@ async function registrarFallido(ip: string) {
     p_ip: ip,
     p_ahora: ahora,
     p_ventana_inicio: ventanaInicio,
-  }).then(async ({ error }) => {
-    if (error) {
-      // Fallback si la RPC no existe: leer count actual e incrementar
-      const { data: actual } = await supabase
-        .from('login_intentos')
-        .select('count, updated_at')
-        .eq('ip', ip)
-        .maybeSingle()
-      const dentroDeVentana = actual && (Date.now() - new Date(actual.updated_at).getTime() < VENTANA_MS)
-      const nuevoCount = dentroDeVentana ? (actual.count + 1) : 1
-      return supabase
-        .from('login_intentos')
-        .upsert({ ip, count: nuevoCount, updated_at: ahora }, { onConflict: 'ip' })
-    }
   })
 }
 
 async function limpiarIntentos(ip: string) {
   const supabase = await createClient()
-  await supabase.from('login_intentos').delete().eq('ip', ip)
+  // Se ejecuta con la sesión recién iniciada (rol authenticated). Un visitante
+  // sin sesión no puede reiniciar su propio contador.
+  await supabase.rpc('limpiar_login_intentos', { p_ip: ip })
 }
 
 export async function login(formData: FormData) {
