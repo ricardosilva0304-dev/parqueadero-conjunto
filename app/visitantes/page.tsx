@@ -118,7 +118,7 @@ function AnilloTiempo({ entrada, tipo, calcularCobro, size = 132 }: {
           />
         )}
       </svg>
-      <div className="absolute inset-[13%] rounded-lg bg-white shadow-[inset_0_0_0_1px_#efeaf7] flex flex-col items-center justify-center">
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
         <p className="font-mono text-[13px] font-black text-[#1c1630] leading-none tabular-nums whitespace-nowrap">{hh}:{mm}:{ss}</p>
         <p className="text-[8px] font-bold text-[#8a80a6] mt-1 uppercase tracking-[0.1em] whitespace-nowrap">transcurrido</p>
       </div>
