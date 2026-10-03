@@ -357,8 +357,8 @@ export default function ResidentesPage() {
 
             {/* Modal ficha de apartamento */}
             <Dialog open={modalAbierto} onOpenChange={setModalAbierto}>
-                <DialogContent className="sm:max-w-lg rounded-2xl border-[#e8e3f2] p-0 overflow-hidden max-h-[92dvh] overflow-y-auto w-[calc(100vw-2rem)] sm:w-full">
-                    <DialogHeader className="px-5 pt-5 pb-4 border-b border-white/10 bg-[#161027]">
+                <DialogContent closeTone="light" className="sm:max-w-lg rounded-2xl border-[#e8e3f2] p-0 overflow-hidden max-h-[92dvh] overflow-y-auto w-[calc(100vw-2rem)] sm:w-full">
+                    <DialogHeader className="px-5 pt-5 pb-4 pr-14 border-b border-white/10 bg-[#161027]">
                         <div className="flex items-center gap-3">
                             <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-sm font-black
                                 ${titular.nombre

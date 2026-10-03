@@ -168,8 +168,8 @@ function HistorialVehiculoModal({ v, onClose }: { v: Vehiculo | null; onClose: (
 
     return (
         <Dialog open={!!v} onOpenChange={o => { if (!o) onClose() }}>
-            <DialogContent className="sm:max-w-lg rounded-2xl border-[#e8e3f2] p-0 overflow-hidden w-[calc(100vw-2rem)] sm:w-full max-h-[90dvh] flex flex-col gap-0">
-                <DialogHeader className="px-5 pt-5 pb-4 bg-[#161027] shrink-0">
+            <DialogContent closeTone="light" className="sm:max-w-lg rounded-2xl border-[#e8e3f2] p-0 overflow-hidden w-[calc(100vw-2rem)] sm:w-full max-h-[90dvh] flex flex-col gap-0">
+                <DialogHeader className="px-5 pt-5 pb-4 pr-14 bg-[#161027] shrink-0">
                     <DialogTitle className="text-base font-black text-white flex items-center gap-2">
                         <History size={16} className="text-[#ffb020]" /> Historial de accesos
                     </DialogTitle>
@@ -722,8 +722,8 @@ export default function VehiculosPage() {
 
             {/* ── MODAL CRUD VEHÍCULO ─────────────────────────────────── */}
             <Dialog open={modalOpen} onOpenChange={setModalOpen}>
-                <DialogContent className="sm:max-w-md rounded-2xl border-[#e8e3f2] p-0 overflow-hidden w-[calc(100vw-2rem)] sm:w-full max-h-[92dvh] overflow-y-auto">
-                    <DialogHeader className="px-5 pt-5 pb-4 border-b border-white/10 bg-[#161027]">
+                <DialogContent closeTone="light" className="sm:max-w-md rounded-2xl border-[#e8e3f2] p-0 overflow-hidden w-[calc(100vw-2rem)] sm:w-full max-h-[92dvh] overflow-y-auto">
+                    <DialogHeader className="px-5 pt-5 pb-4 pr-14 border-b border-white/10 bg-[#161027]">
                         <DialogTitle className="text-base font-black text-white">{editando ? 'Editar vehículo' : 'Registrar vehículo'}</DialogTitle>
                         {editando
                             ? <p className="text-xs text-white/50 mt-0.5 font-mono">{labelApto(editando.torre, editando.numero)} · {editando.placa}</p>

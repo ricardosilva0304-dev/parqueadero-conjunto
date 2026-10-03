@@ -230,9 +230,9 @@ export default function RegistrarPropietarioModal({ onSuccess }: { onSuccess?: (
         <QrCode size={16} className="text-[#e8790f] shrink-0" /> Propietario
       </button>
 
-      <DialogContent className="rounded-2xl border-gray-100 p-0 overflow-hidden w-[calc(100vw-1.5rem)] sm:w-full sm:max-w-md max-h-[92dvh] overflow-y-auto">
+      <DialogContent closeTone="light" className="rounded-2xl border-gray-100 p-0 overflow-hidden w-[calc(100vw-1.5rem)] sm:w-full sm:max-w-md max-h-[92dvh] overflow-y-auto">
         <DialogHeader className="px-5 pt-5 pb-4 border-b border-white/10 bg-[#161027]">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between pr-10">
             <div>
               <DialogTitle className="text-base font-black text-white">Registrar Propietario</DialogTitle>
               <p className="text-xs text-white/50 mt-0.5">Escanea el QR o busca el apartamento</p>

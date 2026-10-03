@@ -51,9 +51,12 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  closeTone = "default",
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
+  /** "light": X blanca para modales con encabezado oscuro */
+  closeTone?: "default" | "light"
 }) {
   return (
     <DialogPortal>
@@ -71,12 +74,15 @@ function DialogContent({
           <DialogPrimitive.Close data-slot="dialog-close" asChild>
             <Button
               variant="ghost"
-              className="absolute top-2 right-2"
+              className={cn(
+                "absolute top-2 right-2",
+                closeTone === "light" &&
+                  "top-3 right-3 z-10 size-9 rounded-full bg-white/15 text-white hover:bg-white/30 hover:text-white dark:hover:bg-white/30 focus-visible:border-white/60 focus-visible:ring-white/40 sm:size-8"
+              )}
               size="icon-sm"
             >
-              <XIcon
-              />
-              <span className="sr-only">Close</span>
+              <XIcon className={closeTone === "light" ? "size-5 sm:size-4" : undefined} />
+              <span className="sr-only">Cerrar</span>
             </Button>
           </DialogPrimitive.Close>
         )}

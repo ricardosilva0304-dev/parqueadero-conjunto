@@ -159,9 +159,9 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
         </button>
       </DialogTrigger>
 
-      <DialogContent className="rounded-2xl border-gray-100 p-0 overflow-hidden w-[calc(100vw-1.5rem)] sm:w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto bg-[#f6f7fb]">
+      <DialogContent closeTone="light" className="rounded-2xl border-gray-100 p-0 overflow-hidden w-[calc(100vw-1.5rem)] sm:w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto bg-[#f6f7fb]">
         <DialogHeader className="px-5 py-4 bg-[#1c1c33]">
-          <div className="flex items-center justify-between gap-3 pr-6">
+          <div className="flex items-center justify-between gap-3 pr-10">
             <div className="flex items-center gap-3 min-w-0">
               <UserPlus size={26} className="text-white shrink-0" />
               <div className="min-w-0">

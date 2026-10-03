@@ -231,8 +231,8 @@ export default function ConfiguracionPage() {
 
             {/* MODAL EDITAR */}
             <Dialog open={!!editando} onOpenChange={o => { if (!o) setEditando(null) }}>
-                <DialogContent className="sm:max-w-md rounded-2xl border-[#e8e3f2] p-0 overflow-hidden w-[calc(100vw-2rem)] sm:w-full">
-                    <DialogHeader className="px-5 pt-5 pb-4 border-b border-white/10 bg-[#161027]">
+                <DialogContent closeTone="light" className="sm:max-w-md rounded-2xl border-[#e8e3f2] p-0 overflow-hidden w-[calc(100vw-2rem)] sm:w-full">
+                    <DialogHeader className="px-5 pt-5 pb-4 pr-14 border-b border-white/10 bg-[#161027]">
                         <DialogTitle className="text-base font-black text-white">Editar vigilante</DialogTitle>
                     </DialogHeader>
                     <form onSubmit={handleEditar} className="px-5 py-5 space-y-3">
