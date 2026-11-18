@@ -4,7 +4,8 @@ import { useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import {
   aplicarTema, resolverOscuro, guardarHorario, guardarModo, hhmmAMinutos, leerHorarioGuardado,
-  leerModoGuardado, normalizarModo, msHastaProximoCambio, HORARIO_POR_DEFECTO,
+  leerModoGuardado, leerPreferenciaPersonal, borrarPreferenciaPersonal, normalizarModo, msHastaProximoCambio,
+  HORARIO_POR_DEFECTO, EVENTO_TEMA,
   type HorarioTema, type ModoTema,
 } from '@/lib/theme'
 
@@ -23,7 +24,13 @@ export function ThemeSync() {
     let modo: ModoTema = leerModoGuardado()
     let timer: ReturnType<typeof setTimeout> | undefined
 
-    const aplicar = () => aplicarTema(resolverOscuro(modo, horario))
+    // Prioridad: preferencia personal (claro/oscuro) → modo general → horario.
+    // Se relee de localStorage para respetar cambios hechos desde Configuración.
+    const aplicar = () => {
+      modo = leerModoGuardado()
+      const personal = leerPreferenciaPersonal()
+      aplicarTema(resolverOscuro(personal?.m ?? modo, horario))
+    }
 
     const programar = () => {
       clearTimeout(timer)
@@ -51,6 +58,13 @@ export function ThemeSync() {
     programar()
     consultar()
 
+    // Una preferencia personal es de quien la eligió: si ahora hay otra sesión, se descarta.
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      const p = leerPreferenciaPersonal()
+      if (p && session?.user && p.u !== session.user.id) { borrarPreferenciaPersonal(); aplicar() }
+    })
+    window.addEventListener(EVENTO_TEMA, aplicar)
+
     // Tiempo real: el admin cambia las horas → todos se actualizan sin recargar.
     const canal = supabase
       .channel('tema_horario')
@@ -69,6 +83,7 @@ export function ThemeSync() {
       clearInterval(repaso)
       document.removeEventListener('visibilitychange', alVolver)
       window.removeEventListener('focus', alVolver)
+      window.removeEventListener(EVENTO_TEMA, aplicar)
       supabase.removeChannel(canal)
     }
   }, [])

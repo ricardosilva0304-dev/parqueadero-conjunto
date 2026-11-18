@@ -21,6 +21,40 @@ export function normalizarModo(valor: unknown): ModoTema {
   return valor === 'claro' || valor === 'oscuro' ? valor : 'auto'
 }
 
+// ── Preferencia personal (vigilantes) ─────────────────────────
+// Cada usuario sin permisos de admin puede fijar su propio tema en este dispositivo.
+// 'claro' / 'oscuro' tienen prioridad sobre el modo general; 'auto' = seguir el modo general.
+// Se guarda junto con el id del usuario para que no se aplique a otra persona que inicie
+// sesión después en el mismo equipo.
+export const TEMA_PERSONAL_STORAGE_KEY = 'tema-personal'
+export const EVENTO_TEMA = 'tema-actualizar' // se dispara para que ThemeSync recalcule al instante
+export type PreferenciaPersonal = { u: string; m: 'claro' | 'oscuro' }
+
+export function leerPreferenciaPersonal(): PreferenciaPersonal | null {
+  try {
+    const raw = localStorage.getItem(TEMA_PERSONAL_STORAGE_KEY)
+    if (!raw) return null
+    const j = JSON.parse(raw)
+    if (typeof j?.u === 'string' && (j.m === 'claro' || j.m === 'oscuro')) return { u: j.u, m: j.m }
+  } catch { /* localStorage no disponible o valor dañado */ }
+  return null
+}
+
+/** 'auto' borra la preferencia (vuelve a seguir el modo general). */
+export function guardarPreferenciaPersonal(uid: string, modo: ModoTema) {
+  try {
+    if (modo === 'claro' || modo === 'oscuro') {
+      localStorage.setItem(TEMA_PERSONAL_STORAGE_KEY, JSON.stringify({ u: uid, m: modo }))
+    } else {
+      localStorage.removeItem(TEMA_PERSONAL_STORAGE_KEY)
+    }
+  } catch { /* noop */ }
+}
+
+export function borrarPreferenciaPersonal() {
+  try { localStorage.removeItem(TEMA_PERSONAL_STORAGE_KEY) } catch { /* noop */ }
+}
+
 /** Horas de cambio, en minutos desde la medianoche (hora Colombia). */
 export type HorarioTema = { oscuroDesde: number; claroDesde: number }
 
@@ -122,6 +156,8 @@ var s=localStorage.getItem('${TEMA_STORAGE_KEY}');
 if(s){var j=JSON.parse(s);if(isFinite(j.o)&&isFinite(j.c)){o=j.o;c=j.c}}
 var q=localStorage.getItem('${TEMA_MODO_STORAGE_KEY}');
 if(q==='claro'||q==='oscuro')md=q;
+var r=localStorage.getItem('${TEMA_PERSONAL_STORAGE_KEY}');
+if(r){var z=JSON.parse(r);if(z&&(z.m==='claro'||z.m==='oscuro'))md=z.m}
 var d=new Date(Date.now()-18000000),m=d.getUTCHours()*60+d.getUTCMinutes();
 var k=md==='oscuro'?true:md==='claro'?false:(o===c?false:(o>c?(m>=o||m<c):(m>=o&&m<c)));
 var e=document.documentElement;e.classList.toggle('dark',k);e.style.colorScheme=k?'dark':'light';

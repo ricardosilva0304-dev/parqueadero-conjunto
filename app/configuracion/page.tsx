@@ -9,7 +9,8 @@ import { Settings, Clock, ShieldCheck, UserPlus, Car, Pencil, Trash2, AlertTrian
 import { fmtFechaCol } from '@/lib/utils'
 import {
     hhmmAMinutos, minutosAHhmm, minutosATexto12h, esTemaOscuro, resolverOscuro, aplicarTema, guardarModo,
-    normalizarModo, HORARIO_POR_DEFECTO, type ModoTema,
+    normalizarModo, HORARIO_POR_DEFECTO, leerPreferenciaPersonal, guardarPreferenciaPersonal, EVENTO_TEMA,
+    type ModoTema,
 } from '@/lib/theme'
 
 // ── Paleta compartida con el Sidebar y el resto del panel ──────
@@ -22,7 +23,7 @@ const labelClass = "block text-xs font-bold text-muted-ink uppercase tracking-wi
 type Vigilante = { id: string; nombre: string; cedula: string; created_at: string }
 type Config = { tarifa_carro: number; tarifa_moto: number; tema_oscuro_desde?: string | null; tema_claro_desde?: string | null; tema_modo?: string | null }
 
-export default function ConfiguracionPage() {
+function ConfiguracionAdmin() {
     const [config, setConfig] = useState<Config | null>(null)
     const [vigilantes, setVigilantes] = useState<Vigilante[]>([])
     const [editando, setEditando] = useState<Vigilante | null>(null)
@@ -420,4 +421,115 @@ export default function ConfiguracionPage() {
             </Dialog>
         </div>
     )
+}
+
+// ── Vista para vigilantes: solo las opciones que les corresponden (por ahora, el tema) ──
+function ConfiguracionVigilante({ userId }: { userId: string }) {
+    const [preferencia, setPreferencia] = useState<ModoTema>('auto')
+    const [oscuroAhora, setOscuroAhora] = useState(false)
+
+    useEffect(() => {
+        const p = leerPreferenciaPersonal()
+        setPreferencia(p && p.u === userId ? p.m : 'auto')
+
+        // Refleja el tema que realmente se está mostrando (lo aplica ThemeSync)
+        const el = document.documentElement
+        const leer = () => setOscuroAhora(el.classList.contains('dark'))
+        leer()
+        const obs = new MutationObserver(leer)
+        obs.observe(el, { attributes: true, attributeFilter: ['class'] })
+        return () => obs.disconnect()
+    }, [userId])
+
+    const elegir = (nuevo: ModoTema) => {
+        setPreferencia(nuevo)
+        guardarPreferenciaPersonal(userId, nuevo)
+        window.dispatchEvent(new Event(EVENTO_TEMA)) // ThemeSync recalcula al instante
+    }
+
+    return (
+        <div className="min-h-dvh bg-app">
+            <Sidebar />
+            <div className="flex flex-col min-h-dvh ml-[var(--rail-w)] pt-[var(--topbar-h)]">
+                <main className="p-3 sm:p-5 lg:p-8 pb-24 lg:pb-8 space-y-4 sm:space-y-6 fade-in">
+
+                    <div className="flex items-center gap-3 min-w-0">
+                        <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] flex items-center justify-center shrink-0 shadow-[0_10px_20px_-10px_rgba(255,122,47,0.95)]">
+                            <Settings size={20} className="text-[#2a1600]" strokeWidth={2.4} />
+                        </span>
+                        <div className="min-w-0">
+                            <h1 className="text-lg sm:text-xl lg:text-2xl font-black text-ink leading-tight">Configuración</h1>
+                            <p className="text-xs sm:text-sm text-muted-ink mt-0.5">Tus preferencias</p>
+                        </div>
+                    </div>
+
+                    <div className="bg-surface rounded-2xl border border-line shadow-[0_18px_36px_-28px_rgba(28,22,48,0.3)] p-4 sm:p-6 max-w-2xl">
+                        <div className="flex items-center gap-2.5 mb-4">
+                            <span className="w-8 h-8 rounded-xl bg-tint-amber flex items-center justify-center shrink-0">
+                                <Moon size={15} className="text-ember" />
+                            </span>
+                            <h2 className="font-black text-ink text-sm sm:text-base">Tema</h2>
+                        </div>
+
+                        <div role="radiogroup" aria-label="Tema" className="grid grid-cols-3 gap-2 max-w-md mb-2">
+                            {([
+                                { valor: 'auto' as ModoTema, texto: 'Automático', icono: Clock },
+                                { valor: 'claro' as ModoTema, texto: 'Siempre claro', icono: Sun },
+                                { valor: 'oscuro' as ModoTema, texto: 'Siempre oscuro', icono: Moon },
+                            ]).map(({ valor, texto, icono: Icono }) => {
+                                const activo = preferencia === valor
+                                return (
+                                    <button key={valor} type="button" role="radio" aria-checked={activo}
+                                        onClick={() => elegir(valor)}
+                                        className={`flex flex-col items-center justify-center gap-1.5 px-2 py-3 rounded-xl border text-xs font-bold text-center transition-all
+                                            focus-visible:outline-2 focus-visible:outline-[#ffb020]
+                                            ${activo
+                                                ? 'border-[#ffb020] bg-tint-amber text-ink ring-2 ring-[#ffb020]/25'
+                                                : 'border-line bg-surface-2 text-muted-ink hover:text-ink hover:bg-surface-3'}`}>
+                                        <Icono size={18} className={activo ? 'text-ember' : ''} aria-hidden />
+                                        {texto}
+                                    </button>
+                                )
+                            })}
+                        </div>
+                        <p className="text-xs text-muted-ink mb-4">Solo cambia cómo ves la aplicación en este dispositivo.</p>
+
+                        <div className="flex items-start gap-3 p-3 rounded-xl bg-surface-2 border border-line-soft">
+                            <Clock size={15} className="text-muted-ink mt-0.5 shrink-0" />
+                            <p className="text-xs text-ink-2 leading-relaxed">
+                                {preferencia === 'auto'
+                                    ? <>En <strong className="text-ink">Automático</strong> la aplicación sigue la configuración general que define el administrador (por horario de día y noche, o fija). </>
+                                    : <>La aplicación se muestra siempre en tema <strong className="text-ink">{preferencia}</strong> para ti, sin importar la hora ni la configuración general. </>}
+                                Ahora mismo se muestra el tema <strong className="text-ink">{oscuroAhora ? 'oscuro' : 'claro'}</strong>.
+                            </p>
+                        </div>
+                    </div>
+                </main>
+            </div>
+        </div>
+    )
+}
+
+// ── Punto de entrada: elige la vista según el rol ──
+export default function ConfiguracionPage() {
+    // undefined = cargando · null = sin sesión
+    const [sesion, setSesion] = useState<{ id: string; rol: string } | null | undefined>(undefined)
+
+    useEffect(() => {
+        const supabase = createClient()
+        supabase.auth.getSession().then(async ({ data: { session } }) => {
+            if (!session?.user) { setSesion(null); return }
+            const { data } = await supabase.from('perfiles').select('rol').eq('id', session.user.id).single()
+            setSesion({ id: session.user.id, rol: data?.rol ?? '' })
+        })
+    }, [])
+
+    if (!sesion) {
+        return (
+            <div className="min-h-dvh bg-app">
+                <Sidebar />
+            </div>
+        )
+    }
+    return sesion.rol === 'admin' ? <ConfiguracionAdmin /> : <ConfiguracionVigilante userId={sesion.id} />
 }

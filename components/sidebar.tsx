@@ -25,7 +25,7 @@ const NAV: NavItem[] = [
   { href: '/accesos-qr', label: 'Accesos QR', icon: QrCode, group: 'Gestión' },
 ]
 const NAV_ADMIN: NavItem[] = [
-  { href: '/configuracion', label: 'Configuración', corto: 'Ajustes', icon: Settings, group: 'Administración' },
+  { href: '/configuracion', label: 'Configuración', corto: 'Ajustes', icon: Settings, group: 'Ajustes' },
 ]
 
 // Ícono de cada sección (útil para encabezados que quieran reutilizarlo).
@@ -234,7 +234,8 @@ export function Sidebar() {
     }
   }, [menuAbierto])
 
-  const nav = perfil?.rol === 'admin' ? [...NAV, ...NAV_ADMIN] : NAV
+  // Configuración la ven todos los roles (los vigilantes solo tienen las opciones de tema)
+  const nav = [...NAV, ...NAV_ADMIN]
 
   return (
     <>
