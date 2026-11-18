@@ -215,3 +215,30 @@ export async function guardarTema(formData: FormData): Promise<{ error?: string 
         return { error: err.message ?? 'No se pudo guardar el tema' }
     }
 }
+
+// Modo del tema para TODOS los usuarios: 'auto' (según las horas), 'claro' o 'oscuro' fijo.
+// Requiere la columna `tema_modo` en la tabla `configuracion` (ver sql/tema_modo.sql).
+export async function guardarModoTema(modo: string): Promise<{ error?: string }> {
+    try {
+        const { supabase, user } = await verificarAdmin()
+
+        if (modo !== 'auto' && modo !== 'claro' && modo !== 'oscuro') return { error: 'Modo de tema no válido.' }
+
+        const { error } = await supabase
+            .from('configuracion')
+            .upsert({ id: 1, tema_modo: modo }, { onConflict: 'id' })
+        if (error) return { error: error.message }
+
+        await supabase.from('audit_log').insert({
+            usuario_id: user.id,
+            accion: 'config_tema_modo',
+            tabla: 'configuracion',
+            detalle: { tema_modo: modo },
+        })
+
+        revalidatePath('/configuracion')
+        return {}
+    } catch (err: any) {
+        return { error: err.message ?? 'No se pudo guardar el modo del tema' }
+    }
+}

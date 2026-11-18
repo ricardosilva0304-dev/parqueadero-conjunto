@@ -2,12 +2,15 @@
 
 import { useEffect, useState, useRef, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { guardarTarifas, guardarTema, crearVigilante, editarVigilante, eliminarVigilante } from './actions'
+import { guardarTarifas, guardarTema, guardarModoTema, crearVigilante, editarVigilante, eliminarVigilante } from './actions'
 import { Sidebar } from '@/components/sidebar'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Settings, Clock, ShieldCheck, UserPlus, Car, Pencil, Trash2, AlertTriangle, Moon } from 'lucide-react'
+import { Settings, Clock, ShieldCheck, UserPlus, Car, Pencil, Trash2, AlertTriangle, Moon, Sun } from 'lucide-react'
 import { fmtFechaCol } from '@/lib/utils'
-import { hhmmAMinutos, minutosAHhmm, minutosATexto12h, esTemaOscuro, HORARIO_POR_DEFECTO } from '@/lib/theme'
+import {
+    hhmmAMinutos, minutosAHhmm, minutosATexto12h, esTemaOscuro, resolverOscuro, aplicarTema, guardarModo,
+    normalizarModo, HORARIO_POR_DEFECTO, type ModoTema,
+} from '@/lib/theme'
 
 // ── Paleta compartida con el Sidebar y el resto del panel ──────
 // tinta violeta #1c1630 / #161027 · caléndula #ffb020 → #ff7a2f.
@@ -17,7 +20,7 @@ const labelClass = "block text-xs font-bold text-muted-ink uppercase tracking-wi
 
 // Ahora apunta a la tabla vigilantes, no a perfiles
 type Vigilante = { id: string; nombre: string; cedula: string; created_at: string }
-type Config = { tarifa_carro: number; tarifa_moto: number; tema_oscuro_desde?: string | null; tema_claro_desde?: string | null }
+type Config = { tarifa_carro: number; tarifa_moto: number; tema_oscuro_desde?: string | null; tema_claro_desde?: string | null; tema_modo?: string | null }
 
 export default function ConfiguracionPage() {
     const [config, setConfig] = useState<Config | null>(null)
@@ -29,6 +32,8 @@ export default function ConfiguracionPage() {
     const [error, setError] = useState('')
     const [loadingTema, setLoadingTema] = useState(false)
     const [temaMsg, setTemaMsg] = useState<{ ok: boolean; texto: string } | null>(null)
+    const [guardandoModo, setGuardandoModo] = useState(false)
+    const [modoMsg, setModoMsg] = useState<string>('')
     const [loadingCrear, setLoadingCrear] = useState(false)
     const [errorCrear, setErrorCrear] = useState('')
     const supabaseRef = useRef(createClient())
@@ -94,8 +99,30 @@ export default function ConfiguracionPage() {
         setLoadingTema(false)
     }
 
+    const modo: ModoTema = normalizarModo(config?.tema_modo)
+
     const oscuroDesde = hhmmAMinutos(config?.tema_oscuro_desde, HORARIO_POR_DEFECTO.oscuroDesde)
     const claroDesde = hhmmAMinutos(config?.tema_claro_desde, HORARIO_POR_DEFECTO.claroDesde)
+
+    // Modo del tema (automático / claro / oscuro): se guarda al tocar y vale para todos los usuarios
+    const handleCambiarModo = async (nuevo: ModoTema) => {
+        if (nuevo === modo || guardandoModo) return
+        const anterior = modo
+        setGuardandoModo(true); setModoMsg('')
+        setConfig(c => ({ ...(c ?? { tarifa_carro: 0, tarifa_moto: 0 }), tema_modo: nuevo }))
+        // Vista previa inmediata en este equipo
+        const horario = { oscuroDesde, claroDesde }
+        guardarModo(nuevo)
+        aplicarTema(resolverOscuro(nuevo, horario))
+        const res = await guardarModoTema(nuevo)
+        if (res?.error) {
+            setConfig(c => c ? { ...c, tema_modo: anterior } : c)
+            guardarModo(anterior)
+            aplicarTema(resolverOscuro(anterior, horario))
+            setModoMsg(res.error)
+        }
+        setGuardandoModo(false)
+    }
 
     // Crear vigilante
     const handleCrear = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -193,8 +220,48 @@ export default function ConfiguracionPage() {
                                 <span className="w-8 h-8 rounded-xl bg-tint-amber flex items-center justify-center shrink-0">
                                     <Moon size={15} className="text-ember" />
                                 </span>
-                                <h2 className="font-black text-ink text-sm sm:text-base">Tema oscuro automático</h2>
+                                <h2 className="font-black text-ink text-sm sm:text-base">Tema de la aplicación</h2>
                             </div>
+
+                            {/* Modo: automático / siempre claro / siempre oscuro */}
+                            <div role="radiogroup" aria-label="Modo del tema" className="grid grid-cols-3 gap-2 max-w-md mb-2">
+                                {([
+                                    { valor: 'auto' as ModoTema, texto: 'Automático', icono: Clock },
+                                    { valor: 'claro' as ModoTema, texto: 'Siempre claro', icono: Sun },
+                                    { valor: 'oscuro' as ModoTema, texto: 'Siempre oscuro', icono: Moon },
+                                ]).map(({ valor, texto, icono: Icono }) => {
+                                    const activo = modo === valor
+                                    return (
+                                        <button key={valor} type="button" role="radio" aria-checked={activo}
+                                            disabled={guardandoModo}
+                                            onClick={() => handleCambiarModo(valor)}
+                                            className={`flex flex-col items-center justify-center gap-1.5 px-2 py-3 rounded-xl border text-xs font-bold text-center transition-all disabled:opacity-60
+                                                focus-visible:outline-2 focus-visible:outline-[#ffb020]
+                                                ${activo
+                                                    ? 'border-[#ffb020] bg-tint-amber text-ink ring-2 ring-[#ffb020]/25'
+                                                    : 'border-line bg-surface-2 text-muted-ink hover:text-ink hover:bg-surface-3'}`}>
+                                            <Icono size={18} className={activo ? 'text-ember' : ''} aria-hidden />
+                                            {texto}
+                                        </button>
+                                    )
+                                })}
+                            </div>
+                            <p className="text-xs text-muted-ink mb-4">Aplica a todos los usuarios y roles, y cambia en tiempo real.</p>
+                            {modoMsg && (
+                                <p role="status" className="text-xs rounded-lg px-3 py-2 border mb-4 text-red-500 bg-red-50 border-red-100">{modoMsg}</p>
+                            )}
+
+                            {modo !== 'auto' ? (
+                                <div className="flex items-start gap-3 p-3 rounded-xl bg-surface-2 border border-line-soft">
+                                    {modo === 'oscuro'
+                                        ? <Moon size={15} className="text-muted-ink mt-0.5 shrink-0" />
+                                        : <Sun size={15} className="text-muted-ink mt-0.5 shrink-0" />}
+                                    <p className="text-xs text-ink-2 leading-relaxed">
+                                        La aplicación se muestra siempre en tema <strong className="text-ink">{modo}</strong>, sin importar la hora.
+                                        Elige <strong className="text-ink">Automático</strong> para volver a usar el horario de día y noche.
+                                    </p>
+                                </div>
+                            ) : (<>
                             <div className="flex items-start gap-3 p-3 rounded-xl bg-surface-2 border border-line-soft mb-4">
                                 <Clock size={15} className="text-muted-ink mt-0.5 shrink-0" />
                                 <p className="text-xs text-ink-2 leading-relaxed">
@@ -229,6 +296,7 @@ export default function ConfiguracionPage() {
                                     {loadingTema ? 'Guardando...' : 'Guardar horario'}
                                 </button>
                             </form>
+                            </>)}
                         </div>
                     </div>
 

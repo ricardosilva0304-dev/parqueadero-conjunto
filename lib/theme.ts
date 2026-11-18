@@ -1,4 +1,4 @@
-// ── Tema claro/oscuro automático según la hora de Colombia ────
+// ── Tema claro/oscuro (automático según la hora de Colombia, o fijo)  ────
 // Las horas de cambio las define el admin en Configuración (tabla `configuracion`,
 // columnas tema_oscuro_desde / tema_claro_desde) y valen para todos los usuarios.
 // Colombia es UTC-5 fijo (no observa horario de verano), así que calculamos el
@@ -7,6 +7,19 @@
 export const COL_OFFSET_MS = -5 * 60 * 60 * 1000
 export const TEMA_STORAGE_KEY = 'tema-horario'
 const DIA_MS = 24 * 60 * 60 * 1000
+
+// ── Modo del tema ─────────────────────────────────────────────
+// 'auto'    → claro/oscuro según las horas configuradas (comportamiento original)
+// 'claro'   → siempre claro
+// 'oscuro'  → siempre oscuro
+// Lo elige el admin en Configuración y vale para todos los usuarios (columna `tema_modo`).
+export type ModoTema = 'auto' | 'claro' | 'oscuro'
+export const MODO_POR_DEFECTO: ModoTema = 'auto'
+export const TEMA_MODO_STORAGE_KEY = 'tema-modo'
+
+export function normalizarModo(valor: unknown): ModoTema {
+  return valor === 'claro' || valor === 'oscuro' ? valor : 'auto'
+}
 
 /** Horas de cambio, en minutos desde la medianoche (hora Colombia). */
 export type HorarioTema = { oscuroDesde: number; claroDesde: number }
@@ -47,6 +60,13 @@ export function esTemaOscuro(h: HorarioTema, minutos: number = minutosActualesCo
   return o > c ? (minutos >= o || minutos < c) : (minutos >= o && minutos < c)
 }
 
+/** true = tema oscuro, según el modo elegido (si es 'auto', según el horario). */
+export function resolverOscuro(modo: ModoTema, h: HorarioTema, minutos: number = minutosActualesColombia()): boolean {
+  if (modo === 'oscuro') return true
+  if (modo === 'claro') return false
+  return esTemaOscuro(h, minutos)
+}
+
 /** Milisegundos hasta el próximo cambio de tema (la próxima hora límite configurada). */
 export function msHastaProximoCambio(h: HorarioTema, ahora: number = Date.now()): number {
   const d = new Date(ahora + COL_OFFSET_MS)
@@ -75,6 +95,15 @@ export function guardarHorario(h: HorarioTema) {
   try { localStorage.setItem(TEMA_STORAGE_KEY, JSON.stringify({ o: h.oscuroDesde, c: h.claroDesde })) } catch { /* noop */ }
 }
 
+/** Último modo conocido (evita parpadeo antes de consultar Supabase). */
+export function leerModoGuardado(): ModoTema {
+  try { return normalizarModo(localStorage.getItem(TEMA_MODO_STORAGE_KEY)) } catch { return MODO_POR_DEFECTO }
+}
+
+export function guardarModo(modo: ModoTema) {
+  try { localStorage.setItem(TEMA_MODO_STORAGE_KEY, modo) } catch { /* noop */ }
+}
+
 /** Aplica el tema en <html>: clase `dark`, color-scheme y color de la barra del navegador. */
 export function aplicarTema(oscuro: boolean) {
   const el = document.documentElement
@@ -88,10 +117,12 @@ export function aplicarTema(oscuro: boolean) {
  * Misma lógica que arriba, en JS plano.
  */
 export const SCRIPT_TEMA_INICIAL = `(function(){try{
-var o=1080,c=360;
+var o=1080,c=360,md='auto';
 var s=localStorage.getItem('${TEMA_STORAGE_KEY}');
 if(s){var j=JSON.parse(s);if(isFinite(j.o)&&isFinite(j.c)){o=j.o;c=j.c}}
+var q=localStorage.getItem('${TEMA_MODO_STORAGE_KEY}');
+if(q==='claro'||q==='oscuro')md=q;
 var d=new Date(Date.now()-18000000),m=d.getUTCHours()*60+d.getUTCMinutes();
-var k=o===c?false:(o>c?(m>=o||m<c):(m>=o&&m<c));
+var k=md==='oscuro'?true:md==='claro'?false:(o===c?false:(o>c?(m>=o||m<c):(m>=o&&m<c)));
 var e=document.documentElement;e.classList.toggle('dark',k);e.style.colorScheme=k?'dark':'light';
 }catch(x){}})();`
