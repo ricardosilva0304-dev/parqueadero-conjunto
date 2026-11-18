@@ -44,7 +44,7 @@ function agrupar(items: NavItem[]): [string, NavItem[]][] {
 }
 
 // ── Riel de navegación ──
-// Siempre oscuro (en tema claro y oscuro) · fondo #131320 · ítem activo #2a1e62 · texto #a39dbf.
+// Siempre oscuro (en tema claro y oscuro) · fondo negro #000 · ítem activo #2a1e62 · texto #a39dbf.
 // El ancho lo define --rail-w (globals.css): 4.5rem en móvil, 6rem en escritorio. Las páginas
 // usan ese mismo valor como margen izquierdo, así que cambiarlo ahí basta.
 
@@ -55,13 +55,33 @@ const ITEM_BASE =
 const ITEM_INACTIVO = 'text-[#a39dbf] hover:text-white hover:bg-white/[0.05]'
 const ITEM_ACTIVO = 'bg-[#2a1e62] text-white'
 
-function Avatar({ inicial, cargando }: { inicial: string; cargando: boolean }) {
+// Reloj vertical (va encima del botón de cerrar sesión): horas arriba, minutos abajo y segundos pequeños al lado de los minutos.
+// Arranca en null y se llena al montar para no desajustar la hidratación (servidor vs. navegador).
+function Reloj() {
+  const [ahora, setAhora] = useState<Date | null>(null)
+
+  useEffect(() => {
+    setAhora(new Date())
+    const id = setInterval(() => setAhora(new Date()), 1000)
+    return () => clearInterval(id)
+  }, [])
+
+  const dos = (n: number) => String(n).padStart(2, '0')
+  const hh = ahora ? dos(ahora.getHours()) : '--'
+  const mm = ahora ? dos(ahora.getMinutes()) : '--'
+  const ss = ahora ? dos(ahora.getSeconds()) : '--'
+
   return (
-    <div className="relative shrink-0">
-      <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#3a2d5c] to-[#241b3d] ring-1 ring-white/15 flex items-center justify-center">
-        <span className="text-[13px] font-bold text-white">{cargando ? '·' : inicial}</span>
+    <div
+      role="timer"
+      aria-label={ahora ? `Hora actual ${hh}:${mm}:${ss}` : 'Hora actual'}
+      className="flex flex-col items-center leading-none tabular-nums text-white select-none"
+    >
+      <span className="text-[26px] lg:text-[32px] font-extrabold tracking-tight">{hh}</span>
+      <div className="mt-1 flex items-start gap-0.5">
+        <span className="text-[26px] lg:text-[32px] font-extrabold tracking-tight text-[#a39dbf]">{mm}</span>
+        <span className="mt-1 text-[9px] lg:text-[10px] font-bold text-[#ffb020]">{ss}</span>
       </div>
-      <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#131320]" />
     </div>
   )
 }
@@ -78,29 +98,17 @@ type PanelProps = {
 }
 
 function PanelMenu({ pathname, nav, perfil, cargando, sinLeer, hayUrgente, avisosAbiertos, onAvisos }: PanelProps) {
-  const inicial = perfil?.nombre?.charAt(0)?.toUpperCase() || '?'
   const primerNombre = perfil?.nombre?.split(' ')[0] || ''
 
   return (
     <div className="flex flex-col h-full pt-[env(safe-area-inset-top)]">
-      {/* Marca */}
-      <div className="flex justify-center px-1 pt-3 pb-2">
-        <div
-          title="El Parque de las Flores"
-          className="w-9 h-9 lg:w-10 lg:h-10 rounded-xl bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] flex items-center justify-center
-            shadow-[0_8px_20px_-8px_rgba(255,140,40,0.8)]"
-        >
-          <span className="text-[12px] lg:text-[13px] font-black text-[#2a1600] tracking-tight">PF</span>
-        </div>
-      </div>
-
       {/* Navegación */}
       <nav
         aria-label="Navegación principal"
-        className="flex-1 min-h-0 overflow-y-auto px-0.5 lg:px-2 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex-1 min-h-0 overflow-y-auto px-0.5 lg:px-2 pt-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {/* Avisos (notificaciones en tiempo real) */}
-        <div className="pb-2 mb-2 border-b border-white/[0.07]">
+        <div className="pb-2 mb-2">
           <button
             onClick={onAvisos}
             title="Avisos"
@@ -113,7 +121,7 @@ function PanelMenu({ pathname, nav, perfil, cargando, sinLeer, hayUrgente, aviso
               {sinLeer > 0 && (
                 <span
                   className={`absolute -top-1.5 -right-2.5 min-w-4 h-4 px-1 rounded-full text-[9px] font-bold leading-4 text-center
-                    ring-2 ring-[#131320] ${hayUrgente ? 'bg-red-500 text-white' : 'bg-[#ffb020] text-[#2a1600]'}`}
+                    ring-2 ring-black ${hayUrgente ? 'bg-red-500 text-white' : 'bg-[#ffb020] text-[#2a1600]'}`}
                 >
                   {sinLeer > 9 ? '9+' : sinLeer}
                 </span>
@@ -124,7 +132,7 @@ function PanelMenu({ pathname, nav, perfil, cargando, sinLeer, hayUrgente, aviso
         </div>
 
         {agrupar(nav).map(([grupo, items], i) => (
-          <div key={grupo} className={i > 0 ? 'mt-2 pt-2 border-t border-white/[0.07]' : ''}>
+          <div key={grupo} className={i > 0 ? 'mt-2' : ''}>
             <div className="space-y-1">
               {items.map(({ href, label, corto, icon: Icon }) => {
                 const activo = pathname === href
@@ -148,12 +156,16 @@ function PanelMenu({ pathname, nav, perfil, cargando, sinLeer, hayUrgente, aviso
       </nav>
 
       {/* Usuario + salir */}
-      <div className="px-0.5 lg:px-2 pt-2 pb-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-white/[0.07]">
-        <div className="flex flex-col items-center gap-1 py-1 px-1" title={perfil?.nombre || ''}>
-          <Avatar inicial={inicial} cargando={cargando} />
+      <div className="px-0.5 lg:px-2 pt-2 pb-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="flex flex-col items-center py-1 px-1" title={perfil?.nombre || ''}>
           {cargando
             ? <div className="h-2 w-10 bg-white/10 rounded animate-pulse" />
             : <p className="max-w-full truncate text-[9.5px] lg:text-[10px] font-medium text-[#a39dbf]">{primerNombre || '—'}</p>}
+        </div>
+
+        {/* Reloj */}
+        <div className="flex justify-center py-3">
+          <Reloj />
         </div>
 
         <button
@@ -202,7 +214,7 @@ export function Sidebar() {
       <aside
         aria-label="Menú lateral"
         className="fixed top-0 left-0 h-dvh w-[var(--rail-w)] z-50 overflow-hidden
-          bg-[#131320] border-r border-white/[0.06]"
+          bg-black"
       >
         <PanelMenu
           pathname={pathname}
