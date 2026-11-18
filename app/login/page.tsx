@@ -58,7 +58,7 @@ export default function LoginPage() {
           <h1 className="mt-5 text-2xl sm:text-3xl lg:text-5xl font-black text-white leading-tight tracking-tight">
             Agrupación Residencial
             <span className="block text-[#ffc966]">El Parque de las Flores</span>
-          </h1>
+          </h1> 
           <p className="mt-3 text-[#b9b0d0] text-sm sm:text-base max-w-md">
             Sistema de gestión de parqueadero
           </p>
