@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation'
 import { logout } from '@/app/login/actions'
 import { createClient } from '@/lib/supabase/client'
 import {
-  Car, Users, BarChart3, Settings, LogOut, Bell,
+  Car, Users, BarChart3, Settings, LogOut, Bell, Menu, X,
   ParkingSquare, AlertCircle, History, QrCode,
 } from 'lucide-react'
 import { useNotificaciones, PanelAvisos, AvisoEmergente } from '@/components/notificaciones'
@@ -45,7 +45,7 @@ function agrupar(items: NavItem[]): [string, NavItem[]][] {
 
 // ── Riel de navegación ──
 // Siempre oscuro (en tema claro y oscuro) · fondo negro #000 · ítem activo #2a1e62 · texto #a39dbf.
-// El ancho lo define --rail-w (globals.css): 4.5rem en móvil, 6rem en escritorio. Las páginas
+// El ancho lo define --rail-w (globals.css): 0 en móvil (menú con hamburguesa), 4.5rem en tablet, 6rem en escritorio. Las páginas
 // usan ese mismo valor como margen izquierdo, así que cambiarlo ahí basta.
 
 const ITEM_BASE =
@@ -95,13 +95,25 @@ type PanelProps = {
   hayUrgente: boolean
   avisosAbiertos: boolean
   onAvisos: () => void
+  onCerrarMenu: () => void
 }
 
-function PanelMenu({ pathname, nav, perfil, cargando, sinLeer, hayUrgente, avisosAbiertos, onAvisos }: PanelProps) {
+function PanelMenu({ pathname, nav, perfil, cargando, sinLeer, hayUrgente, avisosAbiertos, onAvisos, onCerrarMenu }: PanelProps) {
   const primerNombre = perfil?.nombre?.split(' ')[0] || ''
 
   return (
     <div className="flex flex-col h-full pt-[env(safe-area-inset-top)]">
+      {/* Cerrar menú (solo móvil) */}
+      <div className="md:hidden flex justify-center pt-2">
+        <button
+          onClick={onCerrarMenu}
+          aria-label="Cerrar menú"
+          className="w-10 h-10 rounded-xl flex items-center justify-center text-[#a39dbf] hover:text-white hover:bg-white/[0.08] transition-colors"
+        >
+          <X size={20} aria-hidden />
+        </button>
+      </div>
+
       {/* Navegación */}
       <nav
         aria-label="Navegación principal"
@@ -187,6 +199,7 @@ export function Sidebar() {
   const [perfil, setPerfil] = useState<any>(null)
   const [cargando, setCargando] = useState(true)
   const [avisosAbiertos, setAvisosAbiertos] = useState(false)
+  const [menuAbierto, setMenuAbierto] = useState(false) // menú lateral en móvil
   const cargado = useRef(false)
 
   useEffect(() => {
@@ -207,14 +220,60 @@ export function Sidebar() {
   // El panel de avisos se cierra al cambiar de página
   useEffect(() => { setAvisosAbiertos(false) }, [pathname])
 
+  // El menú móvil se cierra al navegar, con Escape, y bloquea el scroll de la página mientras está abierto
+  useEffect(() => { setMenuAbierto(false) }, [pathname])
+  useEffect(() => {
+    if (!menuAbierto) return
+    const alTecla = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuAbierto(false) }
+    document.addEventListener('keydown', alTecla)
+    const previo = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', alTecla)
+      document.body.style.overflow = previo
+    }
+  }, [menuAbierto])
+
   const nav = perfil?.rol === 'admin' ? [...NAV, ...NAV_ADMIN] : NAV
 
   return (
     <>
+      {/* Barra superior con hamburguesa — solo móvil */}
+      <header
+        className="md:hidden fixed top-0 inset-x-0 z-40 bg-black flex items-end gap-2 px-2 pb-1.5
+          h-[var(--topbar-h)]"
+      >
+        <button
+          onClick={() => setMenuAbierto(true)}
+          aria-label={avisos.sinLeer.length > 0 ? `Abrir menú, ${avisos.sinLeer.length} avisos sin leer` : 'Abrir menú'}
+          aria-expanded={menuAbierto}
+          className="relative w-10 h-10 rounded-xl flex items-center justify-center text-white hover:bg-white/10 transition-colors"
+        >
+          <Menu size={22} aria-hidden />
+          {avisos.sinLeer.length > 0 && (
+            <span
+              aria-hidden
+              className={`absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full ring-2 ring-black ${avisos.hayUrgente ? 'bg-red-500' : 'bg-[#ffb020]'}`}
+            />
+          )}
+        </button>
+        <span className="pb-2.5 text-sm font-semibold text-white truncate">Parque de las Flores</span>
+      </header>
+
+      {/* Fondo oscuro tras el menú — solo móvil */}
+      {menuAbierto && (
+        <div
+          onClick={() => setMenuAbierto(false)}
+          aria-hidden
+          className="md:hidden fixed inset-0 z-[45] bg-black/60 animate-in fade-in duration-200"
+        />
+      )}
+
       <aside
         aria-label="Menú lateral"
-        className="fixed top-0 left-0 h-dvh w-[var(--rail-w)] z-50 overflow-hidden
-          bg-black"
+        className={`fixed top-0 left-0 h-dvh w-[5.5rem] md:w-[var(--rail-w)] z-50 overflow-hidden bg-black
+          transition-[transform,visibility] duration-200 ease-out
+          ${menuAbierto ? 'max-md:shadow-2xl' : 'max-md:-translate-x-full max-md:invisible'}`}
       >
         <PanelMenu
           pathname={pathname}
@@ -224,7 +283,8 @@ export function Sidebar() {
           sinLeer={avisos.sinLeer.length}
           hayUrgente={avisos.hayUrgente}
           avisosAbiertos={avisosAbiertos}
-          onAvisos={() => setAvisosAbiertos(a => !a)}
+          onAvisos={() => { setMenuAbierto(false); setAvisosAbiertos(a => !a) }}
+          onCerrarMenu={() => setMenuAbierto(false)}
         />
       </aside>
 

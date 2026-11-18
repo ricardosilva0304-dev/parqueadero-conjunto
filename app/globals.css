@@ -64,7 +64,9 @@
   --ring: oklch(0.60 0 0);
   --radius: 0.2rem;
   /* Ancho del riel de navegación (sidebar). Las páginas lo usan como margen izquierdo. */
-  --rail-w: 4.5rem;
+  --rail-w: 0rem;
+  /* Alto de la barra superior con el botón hamburguesa (solo móvil). Las páginas lo usan como padding-top. */
+  --topbar-h: calc(3.25rem + env(safe-area-inset-top, 0px));
 }
 
 
@@ -74,40 +76,23 @@
    El tema oscuro se activa con la clase `dark` en <html> (ver components/theme-sync.tsx).
    ============================================= */
 @theme {
-  --color-app: #f4f1f9;
-  /* fondo de página */
-  --color-surface: #ffffff;
-  /* tarjetas, modales, inputs */
-  --color-surface-2: #faf8fd;
-  /* bloques secundarios dentro de tarjetas */
-  --color-surface-3: #f0ecf8;
-  /* chips, hover, pozos de ícono */
-  --color-line: #e8e3f2;
-  /* bordes */
-  --color-line-soft: #eee9f6;
-  /* bordes y divisores suaves */
-  --color-ink: #1c1630;
-  /* texto principal */
-  --color-ink-2: #5b4a8a;
-  /* texto secundario */
-  --color-muted-ink: #8a80a6;
-  /* texto atenuado */
-  --color-faint: #b3aac8;
-  /* texto muy tenue */
-  --color-fainter: #c3bbd9;
-  /* texto casi invisible / placeholders */
-  --color-ember: #c2600a;
-  /* texto ámbar sobre fondo claro */
-  --color-tint-amber: #fff3df;
-  /* fondo ámbar suave */
-  --color-tint-amber-2: #ffe9d2;
-  /* fondo ámbar un poco más marcado (hover) */
-  --color-tint-amber-line: #ffe4b3;
-  /* borde ámbar suave */
-  --color-strong: #111827;
-  /* botones oscuros */
-  --color-strong-2: #1f2937;
-  /* botones oscuros (hover) */
+  --color-app: #f4f1f9;            /* fondo de página */
+  --color-surface: #ffffff;        /* tarjetas, modales, inputs */
+  --color-surface-2: #faf8fd;      /* bloques secundarios dentro de tarjetas */
+  --color-surface-3: #f0ecf8;      /* chips, hover, pozos de ícono */
+  --color-line: #e8e3f2;           /* bordes */
+  --color-line-soft: #eee9f6;      /* bordes y divisores suaves */
+  --color-ink: #1c1630;            /* texto principal */
+  --color-ink-2: #5b4a8a;          /* texto secundario */
+  --color-muted-ink: #8a80a6;      /* texto atenuado */
+  --color-faint: #b3aac8;          /* texto muy tenue */
+  --color-fainter: #c3bbd9;        /* texto casi invisible / placeholders */
+  --color-ember: #c2600a;          /* texto ámbar sobre fondo claro */
+  --color-tint-amber: #fff3df;     /* fondo ámbar suave */
+  --color-tint-amber-2: #ffe9d2;   /* fondo ámbar un poco más marcado (hover) */
+  --color-tint-amber-line: #ffe4b3;/* borde ámbar suave */
+  --color-strong: #111827;         /* botones oscuros */
+  --color-strong-2: #1f2937;       /* botones oscuros (hover) */
 }
 
 .dark {
@@ -143,24 +128,12 @@
   --color-gray-900: #f3effc;
 
   /* Fondos/bordes tenues de colores de estado (50–200) → translúcidos sobre oscuro */
-  --color-red-50: rgb(239 68 68 / 0.12);
-  --color-red-100: rgb(239 68 68 / 0.18);
-  --color-red-200: rgb(239 68 68 / 0.32);
-  --color-emerald-50: rgb(16 185 129 / 0.12);
-  --color-emerald-100: rgb(16 185 129 / 0.18);
-  --color-emerald-200: rgb(16 185 129 / 0.32);
-  --color-amber-50: rgb(245 158 11 / 0.12);
-  --color-amber-100: rgb(245 158 11 / 0.18);
-  --color-amber-200: rgb(245 158 11 / 0.32);
-  --color-fuchsia-50: rgb(217 70 239 / 0.12);
-  --color-fuchsia-100: rgb(217 70 239 / 0.18);
-  --color-fuchsia-200: rgb(217 70 239 / 0.32);
-  --color-violet-50: rgb(139 92 246 / 0.14);
-  --color-violet-100: rgb(139 92 246 / 0.2);
-  --color-violet-200: rgb(139 92 246 / 0.34);
-  --color-blue-50: rgb(59 130 246 / 0.12);
-  --color-blue-100: rgb(59 130 246 / 0.18);
-  --color-blue-200: rgb(59 130 246 / 0.32);
+  --color-red-50: rgb(239 68 68 / 0.12);     --color-red-100: rgb(239 68 68 / 0.18);     --color-red-200: rgb(239 68 68 / 0.32);
+  --color-emerald-50: rgb(16 185 129 / 0.12);--color-emerald-100: rgb(16 185 129 / 0.18);--color-emerald-200: rgb(16 185 129 / 0.32);
+  --color-amber-50: rgb(245 158 11 / 0.12);  --color-amber-100: rgb(245 158 11 / 0.18);  --color-amber-200: rgb(245 158 11 / 0.32);
+  --color-fuchsia-50: rgb(217 70 239 / 0.12);--color-fuchsia-100: rgb(217 70 239 / 0.18);--color-fuchsia-200: rgb(217 70 239 / 0.32);
+  --color-violet-50: rgb(139 92 246 / 0.14); --color-violet-100: rgb(139 92 246 / 0.2);  --color-violet-200: rgb(139 92 246 / 0.34);
+  --color-blue-50: rgb(59 130 246 / 0.12);   --color-blue-100: rgb(59 130 246 / 0.18);   --color-blue-200: rgb(59 130 246 / 0.32);
 
   /* shadcn/ui (diálogos, selects, tabs…) */
   --background: oklch(0.16 0.03 295);
@@ -184,9 +157,7 @@
 
 /* Cambio de tema suave (solo colores; respeta "reducir movimiento") */
 @media (prefers-reduced-motion: no-preference) {
-  html {
-    transition: background-color 0.4s ease;
-  }
+  html { transition: background-color 0.4s ease; }
 }
 
 @layer base {
@@ -228,29 +199,19 @@
    ACCESOS — entrada suave del detalle
    ============================================= */
 @keyframes acc-rise {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.985);
-  }
-
-  to {
-    opacity: 1;
-    transform: none;
-  }
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to   { opacity: 1; transform: none; }
 }
-
-.acc-rise {
-  animation: acc-rise 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
+.acc-rise { animation: acc-rise 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
 @media (prefers-reduced-motion: reduce) {
-  .acc-rise {
-    animation: none;
-  }
+  .acc-rise { animation: none; }
+}
+
+/* Desde 768px el sidebar es un riel fijo; por debajo es un menú lateral que se abre con la hamburguesa. */
+@media (min-width: 768px) {
+  :root { --rail-w: 4.5rem; --topbar-h: 0rem; }
 }
 
 @media (min-width: 1024px) {
-  :root {
-    --rail-w: 6rem;
-  }
+  :root { --rail-w: 6rem; }
 }

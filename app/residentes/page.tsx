@@ -127,7 +127,7 @@ export default function ResidentesPage() {
     return (
         <div className="min-h-dvh bg-app">
             <Sidebar />
-            <div className="flex flex-col min-h-dvh ml-[var(--rail-w)]">
+            <div className="flex flex-col min-h-dvh ml-[var(--rail-w)] pt-[var(--topbar-h)]">
                 <main className="p-3 sm:p-5 lg:p-8 space-y-4 sm:space-y-6 pb-24 lg:pb-8 fade-in">
 
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">

@@ -404,7 +404,7 @@ export default function ReportesPage() {
     return (
         <div className="min-h-dvh bg-app">
             <Sidebar />
-            <div className="flex flex-col min-h-dvh ml-[var(--rail-w)]">
+            <div className="flex flex-col min-h-dvh ml-[var(--rail-w)] pt-[var(--topbar-h)]">
 
                 <main className="p-3 sm:p-5 lg:p-8 pb-24 lg:pb-8 space-y-5 fade-in">
 

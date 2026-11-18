@@ -1140,7 +1140,7 @@ export default function VisitantesPage() {
 
       <div className="flex flex-col h-dvh bg-app">
         <Sidebar />
-        <div className="flex flex-col flex-1 min-h-0 ml-[var(--rail-w)]">
+        <div className="flex flex-col flex-1 min-h-0 ml-[var(--rail-w)] pt-[var(--topbar-h)]">
 
           <div className="flex flex-1 min-h-0 overflow-hidden lg:gap-4 lg:p-4">
 
