@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useCallback, useTransition } from 'react'
 import { Sidebar } from '@/components/sidebar'
-import { TopBar } from '@/components/top-bar'
 import { createClient } from '@/lib/supabase/client'
 import { getHistorialAccesosQR } from '@/app/acceso-qr/actions'
 import { fmtCol, hoyCol, fmtFechaTextoCol } from '@/lib/utils'
@@ -90,7 +89,7 @@ function ChipVehiculo({ carro, compacto = false }: { carro: boolean; compacto?: 
   return (
     <span className={`inline-flex items-center gap-1.5 rounded-lg font-bold whitespace-nowrap
       ${compacto ? 'px-2 py-0.5 text-[10px]' : 'px-2 py-1 text-xs'}
-      ${carro ? 'bg-[#fff3df] text-[#a35400]' : 'bg-fuchsia-50 text-fuchsia-700'}`}>
+      ${carro ? 'bg-tint-amber text-ember' : 'bg-fuchsia-50 text-fuchsia-700 dark:text-fuchsia-300'}`}>
       {carro ? <CarFront size={compacto ? 10 : 11} /> : <Bike size={compacto ? 10 : 11} />}
       {carro ? 'Carro' : 'Moto'}
     </span>
@@ -102,33 +101,33 @@ function FilaAcceso({ a, mostrarFecha }: { a: Acceso; mostrarFecha: boolean }) {
   const entrada = a.tipo_acceso === 'entrada'
   const carro = (a.tipo_vehiculo || '').toLowerCase() === 'carro'
   return (
-    <tr className="hover:bg-[#faf8fd]/80 transition-colors">
+    <tr className="hover:bg-surface-2/80 transition-colors">
       <td className="px-4 py-3"><PillAcceso entrada={entrada} /></td>
-      <td className="px-4 py-3 font-black text-[#1c1630] tracking-widest text-sm whitespace-nowrap">{a.placa || <span className="text-[#c3bbd9] font-bold tracking-normal">Sin placa</span>}</td>
+      <td className="px-4 py-3 font-black text-ink tracking-widest text-sm whitespace-nowrap">{a.placa || <span className="text-fainter font-bold tracking-normal">Sin placa</span>}</td>
       <td className="px-4 py-3"><ChipVehiculo carro={carro} /></td>
-      <td className="px-4 py-3 text-sm font-bold text-[#1c1630] whitespace-nowrap">
+      <td className="px-4 py-3 text-sm font-bold text-ink whitespace-nowrap">
         T{a.apartamento_torre || '—'} · Apto {a.apartamento_numero || '—'}
       </td>
-      <td className="px-4 py-3 text-xs font-semibold uppercase text-[#5b4a8a] max-w-[200px] hidden lg:table-cell">
-        <span className="block truncate" title={a.titular_o_arrendatario || ''}>{a.titular_o_arrendatario || <span className="text-[#c3bbd9]">—</span>}</span>
+      <td className="px-4 py-3 text-xs font-semibold uppercase text-ink-2 max-w-[200px] hidden lg:table-cell">
+        <span className="block truncate" title={a.titular_o_arrendatario || ''}>{a.titular_o_arrendatario || <span className="text-fainter">—</span>}</span>
       </td>
       {mostrarFecha && (
-        <td className="px-4 py-3 text-xs text-[#5b4a8a] whitespace-nowrap">{fmtDia(a.fecha_acceso)}</td>
+        <td className="px-4 py-3 text-xs text-ink-2 whitespace-nowrap">{fmtDia(a.fecha_acceso)}</td>
       )}
-      <td className="px-4 py-3 text-xs text-[#5b4a8a] whitespace-nowrap">
+      <td className="px-4 py-3 text-xs text-ink-2 whitespace-nowrap">
         <span className="inline-flex items-center gap-1.5">
-          <Clock size={11} className="text-[#8a80a6]" />{fmtHora(a.fecha_acceso)}
+          <Clock size={11} className="text-muted-ink" />{fmtHora(a.fecha_acceso)}
         </span>
       </td>
       <td className="px-4 py-3 hidden md:table-cell">
-        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#8a80a6] whitespace-nowrap">
+        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-muted-ink whitespace-nowrap">
           {a.metodo === 'camara' ? <Camera size={12} /> : <Keyboard size={12} />}
           {a.metodo === 'camara' ? 'QR' : 'Manual'}
         </span>
       </td>
       <td className="px-4 py-3 hidden xl:table-cell">
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-[#1c1630] whitespace-nowrap">
-          <ShieldCheck size={13} className="text-[#8a80a6] shrink-0" />{a.vigilante_nombre || '—'}
+        <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-ink whitespace-nowrap">
+          <ShieldCheck size={13} className="text-muted-ink shrink-0" />{a.vigilante_nombre || '—'}
         </span>
       </td>
     </tr>
@@ -140,23 +139,23 @@ function TarjetaAccesoMobile({ a }: { a: Acceso }) {
   const entrada = a.tipo_acceso === 'entrada'
   const carro = (a.tipo_vehiculo || '').toLowerCase() === 'carro'
   return (
-    <div className="relative overflow-hidden bg-white rounded-2xl border border-[#e8e3f2] pl-4 pr-3.5 py-3">
+    <div className="relative overflow-hidden bg-surface rounded-2xl border border-line pl-4 pr-3.5 py-3">
       <span aria-hidden className={`absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b ${entrada ? 'from-[#ffb020] to-[#ff7a2f]' : 'from-[#9333ea] to-[#4c1d95]'}`} />
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <PillAcceso entrada={entrada} compacto />
-          <span className="font-black text-[#1c1630] tracking-widest text-sm truncate">{a.placa || 'Sin placa'}</span>
+          <span className="font-black text-ink tracking-widest text-sm truncate">{a.placa || 'Sin placa'}</span>
         </div>
         <ChipVehiculo carro={carro} compacto />
       </div>
       <div className="flex items-center justify-between gap-2 mt-2">
-        <p className="text-xs font-bold text-[#1c1630] truncate min-w-0">
+        <p className="text-xs font-bold text-ink truncate min-w-0">
           T{a.apartamento_torre || '—'} · Apto {a.apartamento_numero || '—'}
-          {a.titular_o_arrendatario && <span className="font-semibold uppercase text-[#8a80a6]"> · {a.titular_o_arrendatario}</span>}
+          {a.titular_o_arrendatario && <span className="font-semibold uppercase text-muted-ink"> · {a.titular_o_arrendatario}</span>}
         </p>
-        <p className="flex items-center gap-1 text-[11px] font-semibold text-[#8a80a6] shrink-0 whitespace-nowrap">
+        <p className="flex items-center gap-1 text-[11px] font-semibold text-muted-ink shrink-0 whitespace-nowrap">
           <Clock size={11} />{fmtHora(a.fecha_acceso)}
-          {a.metodo === 'camara' ? <Camera size={10} className="text-[#b3aac8]" /> : <Keyboard size={10} className="text-[#b3aac8]" />}
+          {a.metodo === 'camara' ? <Camera size={10} className="text-faint" /> : <Keyboard size={10} className="text-faint" />}
         </p>
       </div>
     </div>
@@ -167,14 +166,14 @@ function TarjetaAccesoMobile({ a }: { a: Acceso }) {
 function CabeceraDia({ fecha, total, esHoy }: { fecha: string; total: number; esHoy: boolean }) {
   return (
     <div className="flex items-center gap-2 px-1 pt-1">
-      <CalendarDays size={13} className={esHoy ? 'text-[#c2600a]' : 'text-[#8a80a6]'} />
-      <span className="text-xs font-black text-[#1c1630] capitalize">
+      <CalendarDays size={13} className={esHoy ? 'text-ember' : 'text-muted-ink'} />
+      <span className="text-xs font-black text-ink capitalize">
         {fmtFechaTextoCol(fecha, { weekday: 'long', day: 'numeric', month: 'long' })}
       </span>
       {esHoy && (
         <span className="px-2 py-0.5 rounded-md bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] text-[#2a1600] text-[9px] font-black uppercase tracking-wider">Hoy</span>
       )}
-      <span className="text-[11px] font-semibold text-[#8a80a6] ml-auto">{total} acceso{total !== 1 ? 's' : ''}</span>
+      <span className="text-[11px] font-semibold text-muted-ink ml-auto">{total} acceso{total !== 1 ? 's' : ''}</span>
     </div>
   )
 }
@@ -255,10 +254,9 @@ export default function AccesosQRPage() {
   const diasVisibles = Object.keys(grupos).sort((x, y) => y.localeCompare(x))
 
   return (
-    <div className="min-h-dvh bg-[#f4f1f9]">
+    <div className="min-h-dvh bg-app">
       <Sidebar />
-      <div className="flex flex-col min-h-dvh lg:ml-64">
-        <TopBar titulo="Accesos QR" />
+      <div className="flex flex-col min-h-dvh ml-[var(--rail-w)]">
 
         <main className="p-3 sm:p-5 lg:p-8 pb-24 lg:pb-8 space-y-4 fade-in">
           {/* Cabecera */}
@@ -268,36 +266,36 @@ export default function AccesosQRPage() {
                 <QrCode size={20} className="text-[#2a1600]" strokeWidth={2.4} />
               </span>
               <div className="min-w-0">
-                <h1 className="text-lg sm:text-xl lg:text-2xl font-black text-[#1c1630] leading-tight">Accesos QR</h1>
-                <p className="text-xs sm:text-sm text-[#8a80a6] mt-0.5 capitalize">Entradas y salidas de propietarios · {textoPeriodo}</p>
+                <h1 className="text-lg sm:text-xl lg:text-2xl font-black text-ink leading-tight">Accesos QR</h1>
+                <p className="text-xs sm:text-sm text-muted-ink mt-0.5 capitalize">Entradas y salidas de propietarios · {textoPeriodo}</p>
               </div>
             </div>
-            <button onClick={cargar} className="p-2.5 rounded-xl border border-[#e8e3f2] text-[#8a80a6] hover:text-[#1c1630] hover:bg-white transition-colors shrink-0">
+            <button onClick={cargar} className="p-2.5 rounded-xl border border-line text-muted-ink hover:text-ink hover:bg-white transition-colors shrink-0">
               <RefreshCw size={16} className={isPending ? 'animate-spin' : ''} />
             </button>
           </div>
 
           {/* Filtros */}
-          <div className="bg-white rounded-2xl border border-[#e8e3f2] shadow-[0_18px_36px_-28px_rgba(28,22,48,0.3)] p-3 sm:p-4 space-y-3">
+          <div className="bg-surface rounded-2xl border border-line shadow-[0_18px_36px_-28px_rgba(28,22,48,0.3)] p-3 sm:p-4 space-y-3">
             {/* Búsqueda por torre / placa */}
             <div className="flex flex-wrap gap-2 items-center">
               <div className="relative flex-1 min-w-[140px]">
-                <Building2 size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#b3aac8]" />
+                <Building2 size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
                 <input
                   value={torre} onChange={e => setTorre(e.target.value)}
                   placeholder="Torre (ej. 5)"
-                  className="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl border border-[#e8e3f2] focus:outline-none focus:border-[#ffb020] focus:ring-2 focus:ring-[#ffb020]/25 text-[#1c1630] placeholder:text-[#b3aac8] transition-all"
+                  className="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl border border-line focus:outline-none focus:border-[#ffb020] focus:ring-2 focus:ring-[#ffb020]/25 text-ink placeholder:text-faint transition-all"
                 />
               </div>
               <div className="relative flex-1 min-w-[140px]">
-                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#b3aac8]" />
+                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
                 <input
                   value={placa} onChange={e => setPlaca(e.target.value.toUpperCase())}
                   placeholder="Placa"
-                  className="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl border border-[#e8e3f2] focus:outline-none focus:border-[#ffb020] focus:ring-2 focus:ring-[#ffb020]/25 text-[#1c1630] placeholder:text-[#b3aac8] uppercase transition-all"
+                  className="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl border border-line focus:outline-none focus:border-[#ffb020] focus:ring-2 focus:ring-[#ffb020]/25 text-ink placeholder:text-faint uppercase transition-all"
                 />
               </div>
-              <div className="flex items-center gap-1 bg-[#f4f1f9] rounded-xl p-1">
+              <div className="flex items-center gap-1 bg-app rounded-xl p-1">
                 {(['todos', 'entrada', 'salida'] as const).map(t => (
                   <button key={t} onClick={() => setTipoAcceso(t)}
                     className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold capitalize transition-all
@@ -305,7 +303,7 @@ export default function AccesosQRPage() {
                         ? t === 'entrada' ? 'bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] text-[#2a1600] shadow-sm'
                           : t === 'salida' ? 'bg-gradient-to-r from-[#9333ea] to-[#4c1d95] text-white shadow-sm'
                             : 'bg-[#161027] text-white shadow-sm'
-                        : 'text-[#8a80a6] hover:text-[#1c1630]'}`}>
+                        : 'text-muted-ink hover:text-ink'}`}>
                     {t === 'entrada' && <LogIn size={12} />}
                     {t === 'salida' && <LogOut size={12} />}
                     {t}
@@ -315,19 +313,19 @@ export default function AccesosQRPage() {
             </div>
 
             {/* Filtro por periodo */}
-            <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-[#f4f1f9]">
-              <span className="text-[11px] font-bold text-[#b3aac8] uppercase tracking-wide shrink-0 mr-0.5">Periodo</span>
-              <div className="flex items-center gap-1 bg-[#f4f1f9] rounded-xl p-1 flex-wrap">
+            <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-app">
+              <span className="text-[11px] font-bold text-faint uppercase tracking-wide shrink-0 mr-0.5">Periodo</span>
+              <div className="flex items-center gap-1 bg-app rounded-xl p-1 flex-wrap">
                 {RANGOS.map(r => (
                   <button key={r.v} onClick={() => setRango(r.v)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all
-                      ${rango === r.v ? 'bg-[#161027] text-white shadow-sm' : 'text-[#8a80a6] hover:text-[#1c1630]'}`}>
+                      ${rango === r.v ? 'bg-[#161027] text-white shadow-sm' : 'text-muted-ink hover:text-ink'}`}>
                     {r.label}
                   </button>
                 ))}
                 <button onClick={elegirPersonalizado}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all
-                    ${rango === 'personalizado' ? 'bg-[#161027] text-white shadow-sm' : 'text-[#8a80a6] hover:text-[#1c1630]'}`}>
+                    ${rango === 'personalizado' ? 'bg-[#161027] text-white shadow-sm' : 'text-muted-ink hover:text-ink'}`}>
                   <CalendarDays size={12} />Personalizado
                 </button>
               </div>
@@ -336,20 +334,20 @@ export default function AccesosQRPage() {
             {rango === 'personalizado' && (
               <div className="flex flex-wrap items-center gap-2">
                 <div className="flex items-center gap-1.5">
-                  <label className="text-[11px] font-bold text-[#8a80a6]">Desde</label>
+                  <label className="text-[11px] font-bold text-muted-ink">Desde</label>
                   <input type="date" value={desdeCustom} onChange={e => setDesdeCustom(e.target.value)}
                     max={hastaCustom || hoy}
-                    className="px-2.5 py-1.5 text-xs rounded-lg border border-[#e8e3f2] focus:outline-none focus:border-[#ffb020] text-[#5b4a8a] bg-white" />
+                    className="px-2.5 py-1.5 text-xs rounded-lg border border-line focus:outline-none focus:border-[#ffb020] text-ink-2 bg-surface" />
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <label className="text-[11px] font-bold text-[#8a80a6]">Hasta</label>
+                  <label className="text-[11px] font-bold text-muted-ink">Hasta</label>
                   <input type="date" value={hastaCustom} onChange={e => setHastaCustom(e.target.value)}
                     min={desdeCustom} max={hoy}
-                    className="px-2.5 py-1.5 text-xs rounded-lg border border-[#e8e3f2] focus:outline-none focus:border-[#ffb020] text-[#5b4a8a] bg-white" />
+                    className="px-2.5 py-1.5 text-xs rounded-lg border border-line focus:outline-none focus:border-[#ffb020] text-ink-2 bg-surface" />
                 </div>
                 {(desdeCustom || hastaCustom) && (
                   <button onClick={() => { setDesdeCustom(hoy); setHastaCustom(hoy) }}
-                    className="flex items-center gap-1 text-[11px] font-bold text-[#8a80a6] hover:text-red-500 transition-colors">
+                    className="flex items-center gap-1 text-[11px] font-bold text-muted-ink hover:text-red-500 transition-colors">
                     <X size={11} />Restablecer
                   </button>
                 )}
@@ -359,7 +357,7 @@ export default function AccesosQRPage() {
 
           {/* Aviso de límite de consulta */}
           {!cargando && accesos.length >= LIMITE_CONSULTA && (
-            <p className="text-xs font-semibold text-[#a35400] bg-[#fff3df] border border-[#ffe4b3] rounded-xl px-3 py-2">
+            <p className="text-xs font-semibold text-ember bg-tint-amber border border-tint-amber-line rounded-xl px-3 py-2">
               Se muestran los {LIMITE_CONSULTA} accesos más recientes del periodo. Acorta el rango para ver los demás.
             </p>
           )}
@@ -368,18 +366,18 @@ export default function AccesosQRPage() {
           {!cargando && accesos.length > 0 && (
             <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
               {[
-                { label: 'Total', value: accesos.length, icon: <QrCode size={11} />, iconBg: 'bg-[#f4f1f9]', iconText: 'text-[#8a80a6]' },
-                { label: 'Entradas', value: totalEntradas, icon: <LogIn size={11} />, iconBg: 'bg-[#fff3df]', iconText: 'text-[#c2600a]' },
-                { label: 'Salidas', value: totalSalidas, icon: <LogOut size={11} />, iconBg: 'bg-violet-50', iconText: 'text-violet-600' },
+                { label: 'Total', value: accesos.length, icon: <QrCode size={11} />, iconBg: 'bg-app', iconText: 'text-muted-ink' },
+                { label: 'Entradas', value: totalEntradas, icon: <LogIn size={11} />, iconBg: 'bg-tint-amber', iconText: 'text-ember' },
+                { label: 'Salidas', value: totalSalidas, icon: <LogOut size={11} />, iconBg: 'bg-violet-50', iconText: 'text-violet-600 dark:text-violet-300' },
               ].map(({ label, value, icon, iconBg, iconText }) => (
-                <div key={label} className="bg-white rounded-xl sm:rounded-2xl border border-[#e8e3f2] px-3 py-2.5 sm:py-3 min-w-0">
+                <div key={label} className="bg-surface rounded-xl sm:rounded-2xl border border-line px-3 py-2.5 sm:py-3 min-w-0">
                   <div className="flex items-center gap-1.5 mb-1.5">
                     <div className={`w-6 h-6 rounded-md ${iconBg} flex items-center justify-center shrink-0`}>
                       <span className={iconText}>{icon}</span>
                     </div>
-                    <p className="text-[9px] sm:text-[10px] font-bold text-[#8a80a6] uppercase tracking-wide leading-none truncate">{label}</p>
+                    <p className="text-[9px] sm:text-[10px] font-bold text-muted-ink uppercase tracking-wide leading-none truncate">{label}</p>
                   </div>
-                  <p className="text-xl sm:text-2xl font-black text-[#1c1630] leading-none tabular-nums">{value}</p>
+                  <p className="text-xl sm:text-2xl font-black text-ink leading-none tabular-nums">{value}</p>
                 </div>
               ))}
             </div>
@@ -388,35 +386,35 @@ export default function AccesosQRPage() {
           {/* Lista */}
           {cargando ? (
             <div className="flex items-center justify-center py-16">
-              <div className="w-8 h-8 rounded-full border-2 border-[#eee9f6] border-t-[#ffb020] animate-spin" />
+              <div className="w-8 h-8 rounded-full border-2 border-line-soft border-t-[#ffb020] animate-spin" />
             </div>
           ) : accesos.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 gap-3 bg-white rounded-2xl border border-[#e8e3f2]">
-              <div className="w-16 h-16 rounded-2xl bg-[#faf8fd] border border-[#eee9f6] flex items-center justify-center">
+            <div className="flex flex-col items-center justify-center py-16 gap-3 bg-surface rounded-2xl border border-line">
+              <div className="w-16 h-16 rounded-2xl bg-surface-2 border border-line-soft flex items-center justify-center">
                 <Inbox size={26} strokeWidth={1.5} className="text-[#d3cbe6]" />
               </div>
-              <p className="text-sm font-bold text-[#8a80a6]">Sin accesos {textoVacio}</p>
-              <p className="text-xs text-[#b3aac8] text-center px-6">{rango === 'hoy'
+              <p className="text-sm font-bold text-muted-ink">Sin accesos {textoVacio}</p>
+              <p className="text-xs text-faint text-center px-6">{rango === 'hoy'
                 ? 'Cuando se escanee un QR de propietario en "Accesos" aparecerá aquí'
                 : 'Prueba con otro periodo'}</p>
             </div>
           ) : (
             <>
               {/* Tabla — tablet y escritorio */}
-              <div className="hidden sm:block bg-white rounded-2xl border border-[#e8e3f2] shadow-[0_18px_36px_-28px_rgba(28,22,48,0.3)] overflow-hidden">
+              <div className="hidden sm:block bg-surface rounded-2xl border border-line shadow-[0_18px_36px_-28px_rgba(28,22,48,0.3)] overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm min-w-[620px]">
                     <thead>
-                      <tr className="bg-[#faf8fd] border-b border-[#efeaf7]">
+                      <tr className="bg-surface-2 border-b border-line-soft">
                         {['Acceso', 'Placa', 'Vehículo', 'Apartamento', 'Propietario', ...(variosDias ? ['Fecha'] : []), 'Hora', 'Método', 'Registrado por'].map(h => (
-                          <th key={h} className={`px-4 py-3 text-left text-xs font-bold text-[#8a80a6] uppercase tracking-wider whitespace-nowrap
+                          <th key={h} className={`px-4 py-3 text-left text-xs font-bold text-muted-ink uppercase tracking-wider whitespace-nowrap
                             ${h === 'Propietario' ? 'hidden lg:table-cell' : ''}
                             ${h === 'Método' ? 'hidden md:table-cell' : ''}
                             ${h === 'Registrado por' ? 'hidden xl:table-cell' : ''}`}>{h}</th>
                         ))}
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#f0ecf8]">
+                    <tbody className="divide-y divide-line-soft">
                       {visibles.map(a => <FilaAcceso key={a.id} a={a} mostrarFecha={variosDias} />)}
                     </tbody>
                   </table>
@@ -437,7 +435,7 @@ export default function AccesosQRPage() {
 
               {accesos.length > visibleN && (
                 <button onClick={() => setVisibleN(n => n + POR_PAGINA)}
-                  className="w-full py-3 rounded-xl border border-[#e8e3f2] bg-white text-sm font-bold text-[#5b4a8a] hover:bg-[#faf8fd] active:scale-[0.99] transition-all">
+                  className="w-full py-3 rounded-xl border border-line bg-surface text-sm font-bold text-ink-2 hover:bg-surface-2 active:scale-[0.99] transition-all">
                   Mostrar más ({accesos.length - visibleN} restantes)
                 </button>
               )}

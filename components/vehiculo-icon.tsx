@@ -46,7 +46,7 @@ export function VehiculoContador({ tipo, count }: { tipo: Tipo; count: number })
   const carro = esCarro(tipo)
   return (
     <span className={`inline-flex items-center gap-1 pl-0.5 pr-2 py-0.5 rounded-md text-[11px] font-bold
-      ${carro ? 'bg-blue-50 text-blue-600' : 'bg-violet-50 text-violet-600'}`}>
+      ${carro ? 'bg-blue-50 text-blue-600 dark:text-blue-300' : 'bg-violet-50 text-violet-600 dark:text-violet-300'}`}>
       <VehiculoIcon tipo={tipo} size="xs" />
       {count}
     </span>

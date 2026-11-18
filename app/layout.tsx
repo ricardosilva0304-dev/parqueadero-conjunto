@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next"
 import { Plus_Jakarta_Sans, Geist_Mono } from "next/font/google"
 import "./globals.css"
 import { SWRegister } from "@/components/sw-register"
+import { ThemeSync } from "@/components/theme-sync"
+import { SCRIPT_TEMA_INICIAL } from "@/lib/theme"
 
 const geistSans = Plus_Jakarta_Sans({ variable: "--font-geist-sans", subsets: ["latin"] })
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] })
@@ -37,9 +39,15 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="min-h-full bg-[#f5f5f5]">
+    // suppressHydrationWarning: el script de <head> y ThemeSync agregan la clase `dark` antes/después de hidratar.
+    <html lang="es" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+      <head>
+        {/* Aplica el tema antes de pintar para evitar el destello claro → oscuro */}
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA_INICIAL }} />
+      </head>
+      <body className="min-h-full bg-app text-ink">
         {children}
+        <ThemeSync />
         <SWRegister />
       </body>
     </html>

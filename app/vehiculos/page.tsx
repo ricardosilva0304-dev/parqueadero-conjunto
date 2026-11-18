@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
-import { TopBar } from '@/components/top-bar'
 import { createClient } from '@/lib/supabase/client'
 import { guardarVehiculo, eliminarVehiculo, getVehiculos, getApartamentosTitulares, getHistorialVehiculo, type VehiculoPayload } from './actions'
 import { fmtHoraCol, fmtFechaTextoCol, hoyCol } from '@/lib/utils'
@@ -20,10 +19,10 @@ const TORRES = ['5', '6', '7', '8', '1']
 // La torre 1 solo tiene los apartamentos 101 a 105
 const APTOS_TORRE_1 = ['101', '102', '103', '104', '105']
 
-const inputClass = `w-full px-3 py-2.5 text-sm rounded-xl border border-[#e8e3f2]
+const inputClass = `w-full px-3 py-2.5 text-sm rounded-xl border border-line
   focus:outline-none focus:ring-2 focus:ring-[#ffb020]/25 focus:border-[#ffb020]
-  bg-white placeholder:text-[#b3aac8] text-[#1c1630] transition-all`
-const labelClass = 'block text-xs font-bold text-[#8a80a6] uppercase tracking-widest mb-1.5'
+  bg-surface placeholder:text-faint text-ink transition-all`
+const labelClass = 'block text-xs font-bold text-muted-ink uppercase tracking-widest mb-1.5'
 
 // ── Parser apartamento: acepta "5101" o "5-101" ────────────────
 function parsearApto(txt: string): { torre: string; numero: string } | null {
@@ -53,9 +52,9 @@ function TipoIcon({ tipo, size = 16, className = '' }: { tipo: string; size?: nu
 // Paleta de colores por tipo de vehículo — la misma que ya usamos en
 // Accesos (azul = carro, violeta = moto); acá se suma ámbar para bici.
 const TIPO_CFG: Record<string, { chip: string; accent: string; label: string; soft: string; text: string }> = {
-    carro: { chip: 'bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] text-[#2a1600]', accent: 'bg-gradient-to-br from-[#ffb020] to-[#ff7a2f]', label: 'Carro', soft: 'bg-[#fff3df]', text: 'text-[#c2600a]' },
-    moto: { chip: 'bg-gradient-to-br from-fuchsia-500 to-fuchsia-600 text-white', accent: 'bg-gradient-to-br from-fuchsia-500 to-fuchsia-600', label: 'Moto', soft: 'bg-fuchsia-50', text: 'text-fuchsia-600' },
-    bicicleta: { chip: 'bg-gradient-to-br from-violet-500 to-violet-600 text-white', accent: 'bg-gradient-to-br from-violet-500 to-violet-600', label: 'Bicicleta', soft: 'bg-violet-50', text: 'text-violet-600' },
+    carro: { chip: 'bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] text-[#2a1600]', accent: 'bg-gradient-to-br from-[#ffb020] to-[#ff7a2f]', label: 'Carro', soft: 'bg-tint-amber', text: 'text-ember' },
+    moto: { chip: 'bg-gradient-to-br from-fuchsia-500 to-fuchsia-600 text-white', accent: 'bg-gradient-to-br from-fuchsia-500 to-fuchsia-600', label: 'Moto', soft: 'bg-fuchsia-50', text: 'text-fuchsia-600 dark:text-fuchsia-300' },
+    bicicleta: { chip: 'bg-gradient-to-br from-violet-500 to-violet-600 text-white', accent: 'bg-gradient-to-br from-violet-500 to-violet-600', label: 'Bicicleta', soft: 'bg-violet-50', text: 'text-violet-600 dark:text-violet-300' },
 }
 
 // ── Imagen QR (canvas), se ve de una vez, sin botón ────────────
@@ -87,21 +86,21 @@ const CARD_CFG: Record<string, {
 }> = {
     carro: {
         grad: 'linear-gradient(120deg,#d97706 0%,#7c2d12 55%,#1c1630 100%)', iconBox: 'bg-gradient-to-br from-[#ffb020] to-[#ff7a2f]',
-        badgeBg: 'bg-[#fff3df]', badgeText: 'text-[#a35400]', badgeIcon: 'bg-gradient-to-br from-[#ffb020] to-[#ff7a2f]',
-        avatarBg: 'bg-[#fff3df]', avatarIcon: 'text-[#c2600a]',
-        stripBg: 'bg-[#fff8ec]', stripDivide: 'divide-[#ffe4b3]', stripIcon: 'bg-[#ffe4b3] text-[#a35400]',
+        badgeBg: 'bg-tint-amber', badgeText: 'text-ember', badgeIcon: 'bg-gradient-to-br from-[#ffb020] to-[#ff7a2f]',
+        avatarBg: 'bg-tint-amber', avatarIcon: 'text-ember',
+        stripBg: 'bg-tint-amber', stripDivide: 'divide-tint-amber-line', stripIcon: 'bg-tint-amber-2 text-ember',
     },
     moto: {
         grad: 'linear-gradient(120deg,#c026d3 0%,#701a75 55%,#1c1630 100%)', iconBox: 'bg-gradient-to-br from-fuchsia-500 to-fuchsia-600',
-        badgeBg: 'bg-fuchsia-50', badgeText: 'text-fuchsia-700', badgeIcon: 'bg-gradient-to-br from-fuchsia-500 to-fuchsia-600',
+        badgeBg: 'bg-fuchsia-50', badgeText: 'text-fuchsia-700 dark:text-fuchsia-300', badgeIcon: 'bg-gradient-to-br from-fuchsia-500 to-fuchsia-600',
         avatarBg: 'bg-fuchsia-50', avatarIcon: 'text-fuchsia-500',
-        stripBg: 'bg-fuchsia-50/70', stripDivide: 'divide-fuchsia-100', stripIcon: 'bg-fuchsia-100 text-fuchsia-600',
+        stripBg: 'bg-fuchsia-50/70', stripDivide: 'divide-fuchsia-100', stripIcon: 'bg-fuchsia-100 text-fuchsia-600 dark:text-fuchsia-300',
     },
     bicicleta: {
         grad: 'linear-gradient(120deg,#7c3aed 0%,#4c1d95 55%,#1c1630 100%)', iconBox: 'bg-gradient-to-br from-violet-500 to-violet-600',
-        badgeBg: 'bg-violet-50', badgeText: 'text-violet-700', badgeIcon: 'bg-gradient-to-br from-violet-500 to-violet-600',
+        badgeBg: 'bg-violet-50', badgeText: 'text-violet-700 dark:text-violet-300', badgeIcon: 'bg-gradient-to-br from-violet-500 to-violet-600',
         avatarBg: 'bg-violet-50', avatarIcon: 'text-violet-500',
-        stripBg: 'bg-violet-50/70', stripDivide: 'divide-violet-100', stripIcon: 'bg-violet-100 text-violet-600',
+        stripBg: 'bg-violet-50/70', stripDivide: 'divide-violet-100', stripIcon: 'bg-violet-100 text-violet-600 dark:text-violet-300',
     },
 }
 
@@ -168,7 +167,7 @@ function HistorialVehiculoModal({ v, onClose }: { v: Vehiculo | null; onClose: (
 
     return (
         <Dialog open={!!v} onOpenChange={o => { if (!o) onClose() }}>
-            <DialogContent closeTone="light" className="sm:max-w-lg rounded-2xl border-[#e8e3f2] p-0 overflow-hidden w-[calc(100vw-2rem)] sm:w-full max-h-[90dvh] flex flex-col gap-0">
+            <DialogContent closeTone="light" className="sm:max-w-lg rounded-2xl border-line p-0 overflow-hidden w-[calc(100vw-2rem)] sm:w-full max-h-[90dvh] flex flex-col gap-0">
                 <DialogHeader className="px-5 pt-5 pb-4 pr-14 bg-[#161027] shrink-0">
                     <DialogTitle className="text-base font-black text-white flex items-center gap-2">
                         <History size={16} className="text-[#ffb020]" /> Historial de accesos
@@ -181,65 +180,65 @@ function HistorialVehiculoModal({ v, onClose }: { v: Vehiculo | null; onClose: (
                     )}
                 </DialogHeader>
 
-                <div className="flex-1 overflow-y-auto bg-[#f4f1f9] p-3 sm:p-4 space-y-2.5 min-h-[200px]">
+                <div className="flex-1 overflow-y-auto bg-app p-3 sm:p-4 space-y-2.5 min-h-[200px]">
                     {cargando ? (
                         <div className="flex items-center justify-center py-14">
-                            <div className="w-8 h-8 rounded-full border-2 border-[#e8e3f2] border-t-[#ff7a2f] animate-spin" />
+                            <div className="w-8 h-8 rounded-full border-2 border-line border-t-[#ff7a2f] animate-spin" />
                         </div>
                     ) : error ? (
-                        <p className="text-sm text-red-600 text-center py-10">{error}</p>
+                        <p className="text-sm text-red-600 dark:text-red-400 text-center py-10">{error}</p>
                     ) : dias.length === 0 ? (
                         <div className="flex flex-col items-center py-12 gap-2 text-center">
-                            <div className="w-14 h-14 rounded-2xl bg-white border border-[#eee9f6] flex items-center justify-center">
+                            <div className="w-14 h-14 rounded-2xl bg-surface border border-line-soft flex items-center justify-center">
                                 <Inbox size={24} strokeWidth={1.5} className="text-[#d3cbe6]" />
                             </div>
-                            <p className="text-sm font-bold text-[#8a80a6]">Sin entradas ni salidas registradas</p>
-                            <p className="text-xs text-[#b3aac8] px-6">Aparecerán aquí cuando se escanee el QR de este vehículo.</p>
+                            <p className="text-sm font-bold text-muted-ink">Sin entradas ni salidas registradas</p>
+                            <p className="text-xs text-faint px-6">Aparecerán aquí cuando se escanee el QR de este vehículo.</p>
                         </div>
                     ) : dias.map(({ dia, items }, i) => {
                         const abierto = cerrados[dia] === undefined ? (i === 0 || dia === hoy) : !cerrados[dia]
                         const esHoy = dia === hoy
                         const ent = items.filter(a => a.tipo_acceso === 'entrada').length
                         return (
-                            <div key={dia} className={`rounded-2xl border overflow-hidden bg-white ${esHoy ? 'border-[#161027]/25 shadow-sm' : 'border-[#eee9f6]'}`}>
+                            <div key={dia} className={`rounded-2xl border overflow-hidden bg-surface ${esHoy ? 'border-[#161027]/25 shadow-sm' : 'border-line-soft'}`}>
                                 <button type="button" onClick={() => setCerrados(c => ({ ...c, [dia]: abierto }))}
-                                    className={`w-full flex items-center gap-3 px-3.5 py-3 text-left transition-colors ${esHoy ? 'bg-[#161027]' : 'hover:bg-[#faf8fd]'}`}>
-                                    <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${esHoy ? 'bg-white/15' : 'bg-[#f4f1f9]'}`}>
-                                        <CalendarDays size={15} className={esHoy ? 'text-white' : 'text-[#8a80a6]'} />
+                                    className={`w-full flex items-center gap-3 px-3.5 py-3 text-left transition-colors ${esHoy ? 'bg-[#161027]' : 'hover:bg-surface-2'}`}>
+                                    <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${esHoy ? 'bg-white/15' : 'bg-app'}`}>
+                                        <CalendarDays size={15} className={esHoy ? 'text-white' : 'text-muted-ink'} />
                                     </span>
                                     <span className="flex-1 min-w-0">
-                                        <span className={`block text-sm font-bold capitalize truncate ${esHoy ? 'text-white' : 'text-[#1c1630]'}`}>
+                                        <span className={`block text-sm font-bold capitalize truncate ${esHoy ? 'text-white' : 'text-ink'}`}>
                                             {fmtFechaTextoCol(dia, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
                                             {esHoy && <span className="ml-2 align-middle px-2 py-0.5 rounded-md bg-white/20 text-[10px] font-bold uppercase tracking-wider">Hoy</span>}
                                         </span>
-                                        <span className={`block text-[11px] mt-0.5 ${esHoy ? 'text-white/55' : 'text-[#8a80a6]'}`}>
+                                        <span className={`block text-[11px] mt-0.5 ${esHoy ? 'text-white/55' : 'text-muted-ink'}`}>
                                             {ent} entrada{ent !== 1 ? 's' : ''} · {items.length - ent} salida{items.length - ent !== 1 ? 's' : ''}
                                         </span>
                                     </span>
-                                    <ChevronDown size={16} className={`shrink-0 transition-transform ${abierto ? 'rotate-180' : ''} ${esHoy ? 'text-white/60' : 'text-[#b3aac8]'}`} />
+                                    <ChevronDown size={16} className={`shrink-0 transition-transform ${abierto ? 'rotate-180' : ''} ${esHoy ? 'text-white/60' : 'text-faint'}`} />
                                 </button>
 
                                 {abierto && (
-                                    <ul className="divide-y divide-[#f1edf8] border-t border-[#eee9f6]">
+                                    <ul className="divide-y divide-line-soft border-t border-line-soft">
                                         {items.map(a => {
                                             const entrada = a.tipo_acceso === 'entrada'
                                             return (
                                                 <li key={a.id} className="flex items-center gap-3 px-3.5 py-2.5">
-                                                    <span className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${entrada ? 'bg-emerald-50 text-emerald-600' : 'bg-[#f4f1f9] text-[#6a5a96]'}`}>
+                                                    <span className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${entrada ? 'bg-emerald-50 text-emerald-600 dark:text-emerald-400' : 'bg-app text-ink-2'}`}>
                                                         {entrada ? <LogIn size={16} strokeWidth={2.4} /> : <LogOut size={16} strokeWidth={2.4} />}
                                                     </span>
                                                     <div className="flex-1 min-w-0">
-                                                        <p className="text-sm font-black text-[#1c1630] uppercase tracking-wide">{entrada ? 'Entrada' : 'Salida'}</p>
-                                                        <p className="text-[11px] text-[#8a80a6] truncate flex items-center gap-1">
+                                                        <p className="text-sm font-black text-ink uppercase tracking-wide">{entrada ? 'Entrada' : 'Salida'}</p>
+                                                        <p className="text-[11px] text-muted-ink truncate flex items-center gap-1">
                                                             <ShieldCheck size={11} className="shrink-0" />
                                                             <span className="truncate uppercase">{a.vigilante_nombre}</span>
                                                         </p>
                                                     </div>
                                                     <div className="text-right shrink-0">
-                                                        <p className="text-sm font-bold text-[#1c1630] tabular-nums flex items-center gap-1 justify-end">
-                                                            <Clock size={12} className="text-[#b3aac8]" />{fmtHoraCol(a.fecha_acceso)}
+                                                        <p className="text-sm font-bold text-ink tabular-nums flex items-center gap-1 justify-end">
+                                                            <Clock size={12} className="text-faint" />{fmtHoraCol(a.fecha_acceso)}
                                                         </p>
-                                                        <p className="text-[10px] font-semibold text-[#b3aac8] flex items-center gap-1 justify-end">
+                                                        <p className="text-[10px] font-semibold text-faint flex items-center gap-1 justify-end">
                                                             {a.metodo === 'camara' ? <Camera size={10} /> : <Keyboard size={10} />}
                                                             {a.metodo === 'camara' ? 'QR' : 'Manual'}
                                                         </p>
@@ -285,7 +284,7 @@ function VehiculoCard({ v, titular, isAdmin, onEdit, onDelete, onHistorial }: {
     ]
 
     return (
-        <div className="group relative bg-white rounded-2xl border border-[#e8e3f2] shadow-[0_1px_2px_rgba(28,22,48,0.04)] hover:shadow-[0_20px_40px_-24px_rgba(28,22,48,0.45)] transition-all duration-200 overflow-hidden">
+        <div className="group relative bg-surface rounded-2xl border border-line shadow-[0_1px_2px_rgba(28,22,48,0.04)] hover:shadow-[0_20px_40px_-24px_rgba(28,22,48,0.45)] transition-all duration-200 overflow-hidden">
             {/* ── Encabezado con degradado ── */}
             <div className="relative overflow-hidden px-4 pt-4 pb-9" style={{ background: c.grad }}>
                 <div className="pointer-events-none absolute -right-16 -bottom-24 w-64 h-64 rounded-full bg-white/10" />
@@ -324,7 +323,7 @@ function VehiculoCard({ v, titular, isAdmin, onEdit, onDelete, onHistorial }: {
             </div>
 
             {/* ── Cuerpo: propietario + QR + datos ── */}
-            <div className="relative -mt-5 rounded-t-3xl bg-white p-4 space-y-3.5">
+            <div className="relative -mt-5 rounded-t-3xl bg-surface p-4 space-y-3.5">
                 <div className="flex gap-3">
                     <div className="flex-1 min-w-0 space-y-2.5">
                         <div className="flex items-center gap-2.5">
@@ -332,11 +331,11 @@ function VehiculoCard({ v, titular, isAdmin, onEdit, onDelete, onHistorial }: {
                                 <UserRound size={19} className={c.avatarIcon} />
                             </div>
                             <div className="min-w-0">
-                                <p className="text-[15px] font-black uppercase text-[#1c1630] leading-tight break-words">
-                                    {titular?.titular_nombre || <span className="text-[#c3bbd9] font-normal normal-case">Sin propietario registrado</span>}
+                                <p className="text-[15px] font-black uppercase text-ink leading-tight break-words">
+                                    {titular?.titular_nombre || <span className="text-fainter font-normal normal-case">Sin propietario registrado</span>}
                                 </p>
                                 {v.descripcion && (
-                                    <p className="text-xs font-semibold uppercase tracking-wide text-[#8a80a6] truncate mt-0.5">{v.descripcion}</p>
+                                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-ink truncate mt-0.5">{v.descripcion}</p>
                                 )}
                             </div>
                         </div>
@@ -348,7 +347,7 @@ function VehiculoCard({ v, titular, isAdmin, onEdit, onDelete, onHistorial }: {
                                 </span>
                                 {v.relacion}
                             </span>
-                            <span className="inline-flex items-center px-2 py-1 rounded-lg text-[11px] font-bold bg-[#f4f1f9] text-[#5b4a8a]">
+                            <span className="inline-flex items-center px-2 py-1 rounded-lg text-[11px] font-bold bg-app text-ink-2">
                                 T{v.torre} · {v.numero}
                             </span>
                         </div>
@@ -356,20 +355,20 @@ function VehiculoCard({ v, titular, isAdmin, onEdit, onDelete, onHistorial }: {
 
                     {/* QR — visible de una vez */}
                     <div className="shrink-0 flex flex-col items-center gap-1.5">
-                        <div id={`qr-veh-${v.id}`} className="relative p-2 bg-white border border-[#eee9f6] rounded-2xl shadow-sm">
+                        <div id={`qr-veh-${v.id}`} className="relative p-2 bg-surface border border-line-soft rounded-2xl shadow-sm">
                             {qr ? <QRImage codigo={qr.codigo} size={88} /> : (
-                                <div className="w-[88px] h-[88px] rounded-lg bg-[#faf8fd] flex items-center justify-center">
+                                <div className="w-[88px] h-[88px] rounded-lg bg-surface-2 flex items-center justify-center">
                                     <QrCode size={20} className="text-[#d3cbe6]" />
                                 </div>
                             )}
                             {qr && (
                                 <button onClick={descargar} title="Descargar QR"
-                                    className="absolute -top-2 -right-2 w-6 h-6 rounded-md bg-white border border-[#e8e3f2] shadow flex items-center justify-center text-[#5b4a8a] hover:text-[#e8790f] transition-colors">
+                                    className="absolute -top-2 -right-2 w-6 h-6 rounded-md bg-surface border border-line shadow flex items-center justify-center text-ink-2 hover:text-ember transition-colors">
                                     <Download size={11} />
                                 </button>
                             )}
                         </div>
-                        <p className="flex items-center gap-1 text-[10px] font-semibold text-[#8a80a6]">
+                        <p className="flex items-center gap-1 text-[10px] font-semibold text-muted-ink">
                             <ScanLine size={11} /> Escanea aquí
                         </p>
                     </div>
@@ -380,8 +379,8 @@ function VehiculoCard({ v, titular, isAdmin, onEdit, onDelete, onHistorial }: {
                     {datos.map(d => (
                         <div key={d.label} className="px-2.5 min-w-0">
                             <span className={`w-7 h-7 rounded-lg flex items-center justify-center mb-1.5 ${c.stripIcon}`}>{d.icon}</span>
-                            <p className="text-[9px] font-bold tracking-widest uppercase text-[#8a80a6] leading-none mb-1">{d.label}</p>
-                            <p className="text-[13px] font-black uppercase text-[#1c1630] truncate leading-tight">
+                            <p className="text-[9px] font-bold tracking-widest uppercase text-muted-ink leading-none mb-1">{d.label}</p>
+                            <p className="text-[13px] font-black uppercase text-ink truncate leading-tight">
                                 {d.dot && (
                                     <span className="inline-block w-2.5 h-2.5 rounded-full border border-black/10 mr-1.5 align-[-1px]" style={{ background: d.dot }} />
                                 )}
@@ -393,18 +392,18 @@ function VehiculoCard({ v, titular, isAdmin, onEdit, onDelete, onHistorial }: {
             </div>
 
             <button onClick={() => onHistorial(v)}
-                className="w-full flex items-center justify-center gap-1.5 py-2.5 border-t border-[#eee9f6] text-xs font-bold text-[#5b4a8a] hover:text-[#e8790f] hover:bg-[#faf8fd] transition-colors">
+                className="w-full flex items-center justify-center gap-1.5 py-2.5 border-t border-line-soft text-xs font-bold text-ink-2 hover:text-ember hover:bg-surface-2 transition-colors">
                 <History size={13} /> Ver entradas y salidas
             </button>
 
             {isAdmin && (
-                <div className="border-t border-[#eee9f6] grid grid-cols-2">
+                <div className="border-t border-line-soft grid grid-cols-2">
                     <button onClick={() => onEdit(v)}
-                        className="flex items-center justify-center gap-1.5 py-2.5 text-xs font-bold text-[#5b4a8a] hover:text-[#e8790f] hover:bg-[#faf8fd] transition-colors border-r border-[#eee9f6]">
+                        className="flex items-center justify-center gap-1.5 py-2.5 text-xs font-bold text-ink-2 hover:text-ember hover:bg-surface-2 transition-colors border-r border-line-soft">
                         <Pencil size={12} /> Editar
                     </button>
                     <button onClick={() => onDelete(v)}
-                        className="flex items-center justify-center gap-1.5 py-2.5 text-xs font-bold text-[#5b4a8a] hover:text-red-600 hover:bg-red-50 transition-colors">
+                        className="flex items-center justify-center gap-1.5 py-2.5 text-xs font-bold text-ink-2 hover:text-red-600 hover:bg-red-50 transition-colors">
                         <Trash2 size={12} /> Eliminar
                     </button>
                 </div>
@@ -551,10 +550,9 @@ export default function VehiculosPage() {
     }
 
     return (
-        <div className="min-h-dvh bg-[#f4f1f9]">
+        <div className="min-h-dvh bg-app">
             <Sidebar />
-            <div className="flex flex-col min-h-dvh lg:ml-64">
-                <TopBar titulo="Vehículos" />
+            <div className="flex flex-col min-h-dvh ml-[var(--rail-w)]">
 
                 <main className="p-3 sm:p-5 lg:p-8 pb-24 lg:pb-8 space-y-4 sm:space-y-5 fade-in">
 
@@ -564,14 +562,14 @@ export default function VehiculosPage() {
                                 <Car size={20} className="text-[#2a1600]" strokeWidth={2.4} />
                             </span>
                             <div className="min-w-0">
-                                <h1 className="text-xl sm:text-2xl font-black text-[#1c1630] tracking-tight">Vehículos</h1>
-                                <p className="text-sm text-[#8a80a6] mt-0.5">
+                                <h1 className="text-xl sm:text-2xl font-black text-ink tracking-tight">Vehículos</h1>
+                                <p className="text-sm text-muted-ink mt-0.5">
                                     {isAdmin ? 'Cada vehículo genera su código QR automáticamente' : 'Consulta los vehículos registrados'}
                                 </p>
                             </div>
                         </div>
                         {perfilListo && !isAdmin && (
-                            <span className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#f4f1f9] border border-[#e8e3f2] text-xs font-bold text-[#5b4a8a] shrink-0">
+                            <span className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-app border border-line text-xs font-bold text-ink-2 shrink-0">
                                 <Eye size={12} /> Solo lectura
                             </span>
                         )}
@@ -580,36 +578,36 @@ export default function VehiculosPage() {
                     {/* ── STATS ──────────────────────────────────────────── */}
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
                         {[
-                            { label: 'Total', value: resumen.total, icon: <SlidersHorizontal size={11} />, iconBg: 'bg-[#f4f1f9]', iconText: 'text-[#8a80a6]' },
-                            { label: 'Carros', value: resumen.carros, icon: <Car size={11} />, iconBg: 'bg-[#fff3df]', iconText: 'text-[#c2600a]' },
+                            { label: 'Total', value: resumen.total, icon: <SlidersHorizontal size={11} />, iconBg: 'bg-app', iconText: 'text-muted-ink' },
+                            { label: 'Carros', value: resumen.carros, icon: <Car size={11} />, iconBg: 'bg-tint-amber', iconText: 'text-ember' },
                             { label: 'Motos', value: resumen.motos, icon: <Bike size={11} />, iconBg: 'bg-fuchsia-50', iconText: 'text-fuchsia-500' },
                             { label: 'Bicicletas', value: resumen.bicis, icon: <Bike size={11} strokeWidth={2.4} />, iconBg: 'bg-violet-50', iconText: 'text-violet-500' },
                         ].map(({ label, value, icon, iconBg, iconText }) => (
-                            <div key={label} className="bg-white rounded-xl sm:rounded-2xl border border-[#e8e3f2] px-3 py-2.5 sm:py-3 min-w-0">
+                            <div key={label} className="bg-surface rounded-xl sm:rounded-2xl border border-line px-3 py-2.5 sm:py-3 min-w-0">
                                 <div className="flex items-center gap-1.5 mb-1.5">
                                     <div className={`w-6 h-6 rounded-md ${iconBg} flex items-center justify-center shrink-0`}>
                                         <span className={iconText}>{icon}</span>
                                     </div>
-                                    <p className="text-[9px] sm:text-[10px] font-bold text-[#8a80a6] uppercase tracking-wide leading-none truncate">{label}</p>
+                                    <p className="text-[9px] sm:text-[10px] font-bold text-muted-ink uppercase tracking-wide leading-none truncate">{label}</p>
                                 </div>
-                                <p className="text-xl sm:text-2xl font-black text-[#1c1630] leading-none tabular-nums">{value}</p>
+                                <p className="text-xl sm:text-2xl font-black text-ink leading-none tabular-nums">{value}</p>
                             </div>
                         ))}
                     </div>
 
                     {/* ── BÚSQUEDA UNIFICADA ──────────────────────────────── */}
-                    <div className="bg-white rounded-2xl border border-[#e8e3f2] shadow-[0_18px_36px_-28px_rgba(28,22,48,0.3)] p-3 sm:p-4 space-y-3">
+                    <div className="bg-surface rounded-2xl border border-line shadow-[0_18px_36px_-28px_rgba(28,22,48,0.3)] p-3 sm:p-4 space-y-3">
                         <div className="flex flex-col sm:flex-row gap-2.5">
                             <div className="relative flex-1">
-                                <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#b3aac8]" />
+                                <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-faint" />
                                 <input
                                     value={busqueda}
                                     onChange={e => setBusqueda(e.target.value)}
                                     placeholder="Buscar por apto (5-101), placa o propietario…"
-                                    className="w-full pl-10 pr-9 py-3 text-sm rounded-xl border border-[#e8e3f2] focus:outline-none focus:border-[#ffb020] focus:ring-2 focus:ring-[#ffb020]/25 bg-white text-[#1c1630] placeholder:text-[#b3aac8] transition-all"
+                                    className="w-full pl-10 pr-9 py-3 text-sm rounded-xl border border-line focus:outline-none focus:border-[#ffb020] focus:ring-2 focus:ring-[#ffb020]/25 bg-surface text-ink placeholder:text-faint transition-all"
                                 />
                                 {busqueda && (
-                                    <button onClick={() => setBusqueda('')} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#b3aac8] hover:text-[#1c1630]">
+                                    <button onClick={() => setBusqueda('')} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-faint hover:text-ink">
                                         <X size={14} />
                                     </button>
                                 )}
@@ -625,7 +623,7 @@ export default function VehiculosPage() {
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2">
-                            <div className="flex items-center gap-1 bg-[#f4f1f9] rounded-xl p-1">
+                            <div className="flex items-center gap-1 bg-app rounded-xl p-1">
                                 {([
                                     ['todos', 'Todos', null],
                                     ['carro', 'Carros', <Car key="c" size={13} />],
@@ -634,30 +632,30 @@ export default function VehiculosPage() {
                                 ] as const).map(([val, label, icon]) => (
                                     <button key={val} onClick={() => setFiltroTipo(val)}
                                         className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all
-                                            ${filtroTipo === val ? 'bg-[#161027] text-white shadow-sm' : 'text-[#8a80a6] hover:text-[#1c1630]'}`}>
+                                            ${filtroTipo === val ? 'bg-[#161027] text-white shadow-sm' : 'text-muted-ink hover:text-ink'}`}>
                                         {icon}{label}
                                     </button>
                                 ))}
                             </div>
                             <button onClick={() => setMasFiltros(v => !v)}
                                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all border
-                                    ${masFiltros || filtroRelacion !== 'todos' ? 'bg-[#161027] text-white border-[#161027]' : 'border-[#e8e3f2] text-[#5b4a8a] hover:bg-[#faf8fd]'}`}>
+                                    ${masFiltros || filtroRelacion !== 'todos' ? 'bg-[#161027] text-white border-[#161027]' : 'border-line text-ink-2 hover:bg-surface-2'}`}>
                                 <SlidersHorizontal size={12} />Relación
                                 <ChevronDown size={12} className={`transition-transform ${masFiltros ? 'rotate-180' : ''}`} />
                             </button>
                             {hayFiltros && (
-                                <button onClick={limpiarFiltros} className="text-xs text-[#8a80a6] hover:text-red-500 flex items-center gap-1 transition-colors ml-auto">
+                                <button onClick={limpiarFiltros} className="text-xs text-muted-ink hover:text-red-500 flex items-center gap-1 transition-colors ml-auto">
                                     <X size={12} /> Limpiar
                                 </button>
                             )}
                         </div>
 
                         {masFiltros && (
-                            <div className="flex items-center gap-1 bg-[#f4f1f9] rounded-xl p-1 w-fit">
+                            <div className="flex items-center gap-1 bg-app rounded-xl p-1 w-fit">
                                 {([['todos', 'Todas'], ['propietario', 'Propietario'], ['arrendatario', 'Arrendatario']] as const).map(([val, label]) => (
                                     <button key={val} onClick={() => setFiltroRelacion(val)}
                                         className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all
-                                            ${filtroRelacion === val ? 'bg-white text-[#1c1630] shadow-sm' : 'text-[#8a80a6] hover:text-[#1c1630]'}`}>
+                                            ${filtroRelacion === val ? 'bg-surface text-ink shadow-sm' : 'text-muted-ink hover:text-ink'}`}>
                                         {label}
                                     </button>
                                 ))}
@@ -665,7 +663,7 @@ export default function VehiculosPage() {
                         )}
                     </div>
 
-                    <p className="text-xs font-bold text-[#8a80a6] px-1">
+                    <p className="text-xs font-bold text-muted-ink px-1">
                         {cargando ? <span className="animate-pulse">Cargando…</span>
                             : vehiculosFiltrados.length === 0 ? 'Sin resultados'
                                 : `${vehiculosFiltrados.length} vehículo${vehiculosFiltrados.length !== 1 ? 's' : ''} encontrado${vehiculosFiltrados.length !== 1 ? 's' : ''}`}
@@ -680,8 +678,8 @@ export default function VehiculosPage() {
                                         <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] flex items-center justify-center shrink-0">
                                             <Building size={12} className="text-[#2a1600]" />
                                         </div>
-                                        <h3 className="text-sm font-bold text-[#1c1630]">Torre {torre}</h3>
-                                        <span className="text-xs text-[#8a80a6] bg-[#f4f1f9] px-2 py-0.5 rounded-md">{items.length}</span>
+                                        <h3 className="text-sm font-bold text-ink">Torre {torre}</h3>
+                                        <span className="text-xs text-muted-ink bg-app px-2 py-0.5 rounded-md">{items.length}</span>
                                     </div>
                                     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
                                         {items.map(v => (
@@ -696,14 +694,14 @@ export default function VehiculosPage() {
 
                     {/* Estado vacío */}
                     {!cargando && vehiculosFiltrados.length === 0 && (
-                        <div className="bg-white rounded-2xl border border-[#e8e3f2] py-16 flex flex-col items-center text-center px-4">
-                            <div className="w-16 h-16 rounded-2xl bg-[#faf8fd] border border-[#eee9f6] flex items-center justify-center mb-4">
+                        <div className="bg-surface rounded-2xl border border-line py-16 flex flex-col items-center text-center px-4">
+                            <div className="w-16 h-16 rounded-2xl bg-surface-2 border border-line-soft flex items-center justify-center mb-4">
                                 <Car size={32} strokeWidth={1.2} className="text-[#d3cbe6]" />
                             </div>
-                            <p className="font-bold text-[#1c1630] mb-1">Sin resultados</p>
-                            <p className="text-sm text-[#8a80a6] mb-5">Prueba cambiando la búsqueda o los filtros</p>
+                            <p className="font-bold text-ink mb-1">Sin resultados</p>
+                            <p className="text-sm text-muted-ink mb-5">Prueba cambiando la búsqueda o los filtros</p>
                             <button onClick={limpiarFiltros}
-                                className="px-4 py-2 rounded-xl border border-[#e8e3f2] text-sm text-[#5b4a8a] hover:bg-[#faf8fd] transition-colors mb-3">
+                                className="px-4 py-2 rounded-xl border border-line text-sm text-ink-2 hover:bg-surface-2 transition-colors mb-3">
                                 Ver todos
                             </button>
                             {isAdmin && (
@@ -722,7 +720,7 @@ export default function VehiculosPage() {
 
             {/* ── MODAL CRUD VEHÍCULO ─────────────────────────────────── */}
             <Dialog open={modalOpen} onOpenChange={setModalOpen}>
-                <DialogContent closeTone="light" className="sm:max-w-md rounded-2xl border-[#e8e3f2] p-0 overflow-hidden w-[calc(100vw-2rem)] sm:w-full max-h-[92dvh] overflow-y-auto">
+                <DialogContent closeTone="light" className="sm:max-w-md rounded-2xl border-line p-0 overflow-hidden w-[calc(100vw-2rem)] sm:w-full max-h-[92dvh] overflow-y-auto">
                     <DialogHeader className="px-5 pt-5 pb-4 pr-14 border-b border-white/10 bg-[#161027]">
                         <DialogTitle className="text-base font-black text-white">{editando ? 'Editar vehículo' : 'Registrar vehículo'}</DialogTitle>
                         {editando
@@ -740,7 +738,7 @@ export default function VehiculosPage() {
                                 ].map(({ value, label, icon, active }) => (
                                     <button key={value} type="button" onClick={() => setForm(f => ({ ...f, tipo_vehiculo: value }))}
                                         className={`flex flex-col items-center gap-1.5 py-3 px-2 rounded-xl border-2 text-xs font-bold transition-all
-                                            ${form.tipo_vehiculo === value ? active : 'border-[#e8e3f2] text-[#b3aac8] hover:border-[#ffcf7a]'}`}>
+                                            ${form.tipo_vehiculo === value ? active : 'border-line text-faint hover:border-tint-amber-line'}`}>
                                         {icon}{label}
                                     </button>
                                 ))}
@@ -759,12 +757,12 @@ export default function VehiculosPage() {
                                     onBlur={resolverApto} placeholder="5101 ó 5-101" className={`${inputClass} flex-1`} required />
                                 {form.torre && form.numero && (
                                     <div className="flex items-center px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 shrink-0">
-                                        <span className="text-xs font-black text-emerald-700 font-mono">T{form.torre}·{form.numero}</span>
+                                        <span className="text-xs font-black text-emerald-700 dark:text-emerald-300 font-mono">T{form.torre}·{form.numero}</span>
                                     </div>
                                 )}
                             </div>
                             {aptoError ? <p className="text-xs text-red-500 mt-1">{aptoError}</p>
-                                : <p className="text-xs text-[#8a80a6] mt-1">Torre + apto: <span className="font-mono">5101</span> o <span className="font-mono">5-101</span></p>}
+                                : <p className="text-xs text-muted-ink mt-1">Torre + apto: <span className="font-mono">5101</span> o <span className="font-mono">5-101</span></p>}
                         </div>
                         <div>
                             <label className={labelClass}>Relación con el apto <span className="text-red-400">*</span></label>
@@ -775,20 +773,20 @@ export default function VehiculosPage() {
                                 ].map(({ value, label, active }) => (
                                     <button key={value} type="button" onClick={() => setForm(f => ({ ...f, relacion: value }))}
                                         className={`py-2.5 rounded-xl border-2 text-sm font-bold transition-all
-                                            ${form.relacion === value ? active : 'border-[#e8e3f2] text-[#8a80a6] hover:border-[#ffcf7a]'}`}>
+                                            ${form.relacion === value ? active : 'border-line text-muted-ink hover:border-tint-amber-line'}`}>
                                         {label}
                                     </button>
                                 ))}
                             </div>
                         </div>
                         <div>
-                            <label className={labelClass}>Descripción <span className="text-[#c3bbd9] font-normal normal-case tracking-normal">(opcional)</span></label>
+                            <label className={labelClass}>Descripción <span className="text-fainter font-normal normal-case tracking-normal">(opcional)</span></label>
                             <input value={form.descripcion || ''} onChange={e => setForm(f => ({ ...f, descripcion: e.target.value }))}
                                 placeholder="Color, marca, modelo…" className={inputClass} />
                         </div>
                         <div className="flex gap-3 pt-1">
                             <button type="button" onClick={() => setModalOpen(false)}
-                                className="flex-1 py-3 rounded-xl border border-[#e8e3f2] text-sm font-bold text-[#5b4a8a] hover:bg-[#faf8fd] transition-colors">Cancelar</button>
+                                className="flex-1 py-3 rounded-xl border border-line text-sm font-bold text-ink-2 hover:bg-surface-2 transition-colors">Cancelar</button>
                             <button type="submit" disabled={guardando}
                                 className="flex-1 py-3 rounded-xl bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] text-[#2a1600] text-sm font-black shadow-[0_12px_24px_-12px_rgba(255,122,47,0.85)] hover:brightness-105 active:scale-[0.97] transition-all disabled:opacity-50 disabled:shadow-none">
                                 {guardando ? 'Guardando…' : editando ? 'Guardar cambios' : 'Registrar'}
@@ -800,17 +798,17 @@ export default function VehiculosPage() {
 
             {/* ── MODAL CONFIRMAR ELIMINAR ────────────────────────────── */}
             <Dialog open={!!confirmEliminar} onOpenChange={() => setConfirmEliminar(null)}>
-                <DialogContent className="sm:max-w-sm rounded-2xl border-[#e8e3f2] p-0 overflow-hidden w-[calc(100vw-2rem)] sm:w-full">
+                <DialogContent className="sm:max-w-sm rounded-2xl border-line p-0 overflow-hidden w-[calc(100vw-2rem)] sm:w-full">
                     <div className="px-6 py-6 text-center">
                         <div className="w-12 h-12 rounded-lg bg-red-50 flex items-center justify-center mx-auto mb-4">
                             <AlertTriangle size={22} className="text-red-500" />
                         </div>
-                        <h3 className="font-bold text-[#1c1630] mb-1">¿Eliminar vehículo?</h3>
-                        <p className="text-sm text-[#5b4a8a] mb-1 font-mono font-bold">{confirmEliminar?.placa}</p>
-                        <p className="text-xs text-[#8a80a6] mb-6">{confirmEliminar && labelApto(confirmEliminar.torre, confirmEliminar.numero)} · su código QR también se eliminará</p>
+                        <h3 className="font-bold text-ink mb-1">¿Eliminar vehículo?</h3>
+                        <p className="text-sm text-ink-2 mb-1 font-mono font-bold">{confirmEliminar?.placa}</p>
+                        <p className="text-xs text-muted-ink mb-6">{confirmEliminar && labelApto(confirmEliminar.torre, confirmEliminar.numero)} · su código QR también se eliminará</p>
                         <div className="flex gap-3">
                             <button onClick={() => setConfirmEliminar(null)}
-                                className="flex-1 py-3 rounded-xl border border-[#e8e3f2] text-sm font-bold text-[#5b4a8a] hover:bg-[#faf8fd] transition-colors">Cancelar</button>
+                                className="flex-1 py-3 rounded-xl border border-line text-sm font-bold text-ink-2 hover:bg-surface-2 transition-colors">Cancelar</button>
                             <button onClick={handleEliminar}
                                 className="flex-1 py-3 rounded-xl bg-red-600 text-white text-sm font-bold hover:bg-red-700 active:scale-[0.97] transition-all">Eliminar</button>
                         </div>

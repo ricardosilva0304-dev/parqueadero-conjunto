@@ -8,14 +8,14 @@ import {
   Building2, ShieldCheck, UserPlus
 } from 'lucide-react'
 
-const inputClass = `w-full px-4 h-12 text-sm rounded-xl border border-[#e4e6f0] font-medium
-  focus:outline-none focus:border-[#ff7a2f] focus:ring-2 focus:ring-[#ff7a2f]/15 bg-white placeholder:text-gray-300 text-[#161027] transition-colors`
-const labelClass = "flex items-center gap-2 text-[11px] font-extrabold text-[#4a4a68] uppercase tracking-widest mb-2"
+const inputClass = `w-full px-4 h-12 text-sm rounded-xl border border-line font-medium
+  focus:outline-none focus:border-[#ff7a2f] focus:ring-2 focus:ring-[#ff7a2f]/15 bg-surface placeholder:text-gray-300 text-ink transition-colors`
+const labelClass = "flex items-center gap-2 text-[11px] font-extrabold text-ink-2 uppercase tracking-widest mb-2"
 
 /** Ícono cuadrado con fondo suave que acompaña cada título de campo. */
 function LabelIcon({ icon: Icon }: { icon: any }) {
   return (
-    <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-[#eceef7] text-[#2a2a4a] shrink-0">
+    <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-surface-3 text-ink shrink-0">
       <Icon size={13} />
     </span>
   )
@@ -159,14 +159,14 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
         </button>
       </DialogTrigger>
 
-      <DialogContent closeTone="light" className="rounded-2xl border-gray-100 p-0 overflow-hidden w-[calc(100vw-1.5rem)] sm:w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto bg-[#f6f7fb]">
+      <DialogContent closeTone="light" className="rounded-2xl border-gray-100 p-0 overflow-hidden w-[calc(100vw-1.5rem)] sm:w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto bg-surface-3">
         <DialogHeader className="px-5 py-4 bg-[#1c1c33]">
           <div className="flex items-center justify-between gap-3 pr-10">
             <div className="flex items-center gap-3 min-w-0">
               <UserPlus size={26} className="text-white shrink-0" />
               <div className="min-w-0">
                 <DialogTitle className="text-lg font-extrabold text-white leading-tight">Registrar Visitante</DialogTitle>
-                <p className="text-xs text-[#aeb3d6] mt-0.5">Rellena todos los campos obligatorios</p>
+                <p className="text-xs text-faint mt-0.5">Rellena todos los campos obligatorios</p>
               </div>
             </div>
             <div className="flex items-center gap-1.5 bg-white/10 rounded-xl px-3 py-2 shrink-0">
@@ -182,7 +182,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
           </div>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="px-5 pt-5 pb-5 space-y-5 bg-white">
+        <form onSubmit={handleSubmit} className="px-5 pt-5 pb-5 space-y-5 bg-surface">
 
           {/* ── Toggle: visita al salón comunal (sin residente) ── */}
           <button
@@ -190,17 +190,17 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
             onClick={toggleSalonComunal}
             className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-xl border transition-all text-left
               ${salonComunal
-                ? 'border-[#ff7a2f] bg-[#fff3ea]'
-                : 'border-[#eceef5] bg-[#f6f7fb] hover:border-[#dcdfee]'}`}
+                ? 'border-[#ff7a2f] bg-tint-amber'
+                : 'border-line-soft bg-surface-3 hover:border-line'}`}
           >
             <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-colors
-              ${salonComunal ? 'bg-[#ff7a2f] border-[#ff7a2f]' : 'border-[#b9bdd0] bg-white'}`}>
+              ${salonComunal ? 'bg-[#ff7a2f] border-[#ff7a2f]' : 'border-line bg-surface'}`}>
               {salonComunal && <CheckCircle2 size={14} className="text-white" strokeWidth={3} />}
             </div>
             <PartyPopper size={20} className={salonComunal ? 'text-[#ff7a2f]' : 'text-[#f59e0b]'} />
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-extrabold text-[#161027]">Visita al salón comunal</p>
-              <p className="text-xs text-[#7c7f98]">Evento o alquiler sin residente asociado</p>
+              <p className="text-sm font-extrabold text-ink">Visita al salón comunal</p>
+              <p className="text-xs text-muted-ink">Evento o alquiler sin residente asociado</p>
             </div>
           </button>
 
@@ -215,9 +215,9 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
               </label>
               {salonComunal ? (
                 <>
-                  <div className="flex items-center gap-2.5 px-4 rounded-xl bg-[#fff3ea] border border-[#ffd2b3] h-12">
+                  <div className="flex items-center gap-2.5 px-4 rounded-xl bg-tint-amber border border-tint-amber-line h-12">
                     <PartyPopper size={16} className="text-[#ff7a2f] shrink-0" />
-                    <span className="text-sm font-extrabold text-[#161027] truncate">Salón comunal</span>
+                    <span className="text-sm font-extrabold text-ink truncate">Salón comunal</span>
                   </div>
                   <input type="hidden" name="visita_a" value="Salón comunal" />
                 </>
@@ -237,7 +237,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
                   />
                   {propietario ? (
                     <button type="button" onClick={limpiarPropietario}
-                      className="w-12 h-12 flex items-center justify-center rounded-xl border border-[#e4e6f0] text-gray-400 hover:text-gray-700 hover:bg-gray-50 transition-colors shrink-0">
+                      className="w-12 h-12 flex items-center justify-center rounded-xl border border-line text-gray-400 hover:text-gray-700 hover:bg-gray-50 transition-colors shrink-0">
                       <X size={16} />
                     </button>
                   ) : (
@@ -250,8 +250,8 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
                 </div>
               )}
               {!salonComunal && (
-                <p className="mt-1.5 text-[11px] text-[#7c7f98] ml-0.5">
-                  Torre+nro: <span className="font-extrabold text-[#4a4a68]">5101</span> o <span className="font-extrabold text-[#4a4a68]">5-101</span>
+                <p className="mt-1.5 text-[11px] text-muted-ink ml-0.5">
+                  Torre+nro: <span className="font-extrabold text-ink-2">5101</span> o <span className="font-extrabold text-ink-2">5-101</span>
                 </p>
               )}
               {!salonComunal && errorBusqueda && <p className="mt-1 text-xs text-red-500 font-medium">{errorBusqueda}</p>}
@@ -279,21 +279,21 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
                 {errorPlaca ? (
                   <p className="text-[11px] text-red-500 font-semibold">{errorPlaca}</p>
                 ) : placaValida ? (
-                  <p className="text-[11px] text-emerald-600 font-semibold">
+                  <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
                     ✓ {placaInfo?.tipo === 'carro' ? 'Carro' : placaInfo?.tipo === 'electrica' ? 'Moto eléctrica' : 'Moto'} detectado
                   </p>
                 ) : (
                   <div className="flex flex-wrap gap-1.5">
                     <button type="button" onClick={() => handlePlacaChange('ABC-123')}
-                      className="text-[10px] text-[#5b5e7a] bg-[#eceef7] hover:bg-[#e0e3f1] px-2.5 py-1 rounded-md font-bold transition-colors">
+                      className="text-[10px] text-ink-2 bg-surface-3 hover:bg-surface-3 px-2.5 py-1 rounded-md font-bold transition-colors">
                       ABC-123
                     </button>
                     <button type="button" onClick={() => handlePlacaChange('ABC-12A')}
-                      className="text-[10px] text-[#5b5e7a] bg-[#eceef7] hover:bg-[#e0e3f1] px-2.5 py-1 rounded-md font-bold transition-colors">
+                      className="text-[10px] text-ink-2 bg-surface-3 hover:bg-surface-3 px-2.5 py-1 rounded-md font-bold transition-colors">
                       ABC-12A
                     </button>
                     <button type="button" onClick={() => handlePlacaChange('ELECTRICA')}
-                      className="inline-flex items-center gap-1 text-[10px] text-violet-600 bg-violet-50 hover:bg-violet-100 px-2.5 py-1 rounded-md font-bold transition-colors">
+                      className="inline-flex items-center gap-1 text-[10px] text-violet-600 dark:text-violet-300 bg-violet-50 hover:bg-violet-100 px-2.5 py-1 rounded-md font-bold transition-colors">
                       <Zap size={10} />ELÉCTRICA
                     </button>
                   </div>
@@ -306,11 +306,11 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
           {propietario && (
             <div className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
               <div className="w-7 h-7 rounded-lg bg-emerald-100 flex items-center justify-center shrink-0">
-                <User size={13} className="text-emerald-600" />
+                <User size={13} className="text-emerald-600 dark:text-emerald-400" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-extrabold text-emerald-800 truncate">{propietario.nombre}</p>
-                <p className="text-xs text-emerald-600">Torre {propietario.torre} · Apto {propietario.numero}</p>
+                <p className="text-sm font-extrabold text-emerald-800 dark:text-emerald-200 truncate">{propietario.nombre}</p>
+                <p className="text-xs text-emerald-600 dark:text-emerald-400">Torre {propietario.torre} · Apto {propietario.numero}</p>
               </div>
               <CheckCircle2 size={15} className="text-emerald-500 shrink-0" />
             </div>
@@ -336,7 +336,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
                         flex flex-col items-center justify-center gap-1.5 h-[72px] rounded-xl border font-bold text-xs transition-all
                         ${esEfectivo
                           ? 'border-transparent bg-gradient-to-br from-[#ff8a2a] to-[#ff6a13] text-white shadow-[0_10px_18px_-10px_rgba(255,106,19,0.85)]'
-                          : 'border-[#eceef5] bg-[#f6f7fb] text-[#a3a6bd] hover:border-[#dcdfee]'}
+                          : 'border-line-soft bg-surface-3 text-faint hover:border-line'}
                         ${bloqueadoPorPlaca ? 'cursor-default' : 'cursor-pointer'}
                       `}
                     >
@@ -347,7 +347,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
                 })}
               </div>
               {placaInfo?.tipo && (
-                <p className="text-[11px] text-[#7c7f98] mt-1.5 ml-0.5">Detectado por la placa</p>
+                <p className="text-[11px] text-muted-ink mt-1.5 ml-0.5">Detectado por la placa</p>
               )}
             </div>
 
@@ -358,7 +358,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
                 value={vigilanteId}
                 onChange={e => setVigilanteId(e.target.value)}
                 className={`${inputClass} cursor-pointer font-bold sm:h-[72px]
-                  ${!vigilanteId ? 'border-[#ff7a2f] text-[#161027]' : 'border-emerald-300'}`}
+                  ${!vigilanteId ? 'border-[#ff7a2f] text-ink' : 'border-emerald-300'}`}
               >
                 <option value="">— Tu nombre —</option>
                 {vigilantes.map(v => <option key={v.id} value={v.id}>{v.nombre}</option>)}
@@ -367,7 +367,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
                 <p className="mt-1.5 text-[11px] text-red-500 font-semibold">Obligatorio</p>
               )}
               {vigilanteId && (
-                <p className="mt-1.5 text-[11px] text-emerald-600 font-semibold">
+                <p className="mt-1.5 text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
                   ✓ {vigilantes.find(v => v.id === vigilanteId)?.nombre}
                 </p>
               )}
@@ -378,7 +378,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
           {errorSubmit && (
             <div className="flex items-center gap-2.5 px-4 py-3 bg-red-50 border border-red-100 rounded-xl">
               <AlertCircle size={14} className="text-red-400 shrink-0" />
-              <p className="text-xs text-red-600 font-medium">{errorSubmit}</p>
+              <p className="text-xs text-red-600 dark:text-red-400 font-medium">{errorSubmit}</p>
             </div>
           )}
 

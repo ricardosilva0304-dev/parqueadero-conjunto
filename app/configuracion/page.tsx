@@ -1,23 +1,23 @@
 'use client'
 
 import { useEffect, useState, useRef, useCallback } from 'react'
-import { TopBar } from '@/components/top-bar'
 import { createClient } from '@/lib/supabase/client'
-import { guardarTarifas, crearVigilante, editarVigilante, eliminarVigilante } from './actions'
+import { guardarTarifas, guardarTema, crearVigilante, editarVigilante, eliminarVigilante } from './actions'
 import { Sidebar } from '@/components/sidebar'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Settings, Clock, ShieldCheck, UserPlus, Car, Pencil, Trash2, AlertTriangle } from 'lucide-react'
+import { Settings, Clock, ShieldCheck, UserPlus, Car, Pencil, Trash2, AlertTriangle, Moon } from 'lucide-react'
 import { fmtFechaCol } from '@/lib/utils'
+import { hhmmAMinutos, minutosAHhmm, minutosATexto12h, esTemaOscuro, HORARIO_POR_DEFECTO } from '@/lib/theme'
 
 // ── Paleta compartida con el Sidebar y el resto del panel ──────
 // tinta violeta #1c1630 / #161027 · caléndula #ffb020 → #ff7a2f.
-const inputClass = `w-full px-3 py-3 text-sm rounded-xl border border-[#e8e3f2]
-  focus:outline-none focus:border-[#ffb020] focus:ring-2 focus:ring-[#ffb020]/25 bg-white text-[#1c1630] transition-all`
-const labelClass = "block text-xs font-bold text-[#8a80a6] uppercase tracking-widest mb-1.5"
+const inputClass = `w-full px-3 py-3 text-sm rounded-xl border border-line
+  focus:outline-none focus:border-[#ffb020] focus:ring-2 focus:ring-[#ffb020]/25 bg-surface text-ink transition-all`
+const labelClass = "block text-xs font-bold text-muted-ink uppercase tracking-widest mb-1.5"
 
 // Ahora apunta a la tabla vigilantes, no a perfiles
 type Vigilante = { id: string; nombre: string; cedula: string; created_at: string }
-type Config = { tarifa_carro: number; tarifa_moto: number }
+type Config = { tarifa_carro: number; tarifa_moto: number; tema_oscuro_desde?: string | null; tema_claro_desde?: string | null }
 
 export default function ConfiguracionPage() {
     const [config, setConfig] = useState<Config | null>(null)
@@ -27,6 +27,8 @@ export default function ConfiguracionPage() {
     const [loadingEdit, setLoadingEdit] = useState(false)
     const [loadingDel, setLoadingDel] = useState(false)
     const [error, setError] = useState('')
+    const [loadingTema, setLoadingTema] = useState(false)
+    const [temaMsg, setTemaMsg] = useState<{ ok: boolean; texto: string } | null>(null)
     const [loadingCrear, setLoadingCrear] = useState(false)
     const [errorCrear, setErrorCrear] = useState('')
     const supabaseRef = useRef(createClient())
@@ -83,6 +85,18 @@ export default function ConfiguracionPage() {
         setLoadingDel(false)
     }
 
+    // Horas del tema oscuro automático (valen para todos los usuarios)
+    const handleGuardarTema = async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault()
+        setLoadingTema(true); setTemaMsg(null)
+        const res = await guardarTema(new FormData(e.currentTarget))
+        setTemaMsg(res?.error ? { ok: false, texto: res.error } : { ok: true, texto: 'Guardado. Todos los usuarios conectados ya recibieron el cambio.' })
+        setLoadingTema(false)
+    }
+
+    const oscuroDesde = hhmmAMinutos(config?.tema_oscuro_desde, HORARIO_POR_DEFECTO.oscuroDesde)
+    const claroDesde = hhmmAMinutos(config?.tema_claro_desde, HORARIO_POR_DEFECTO.claroDesde)
+
     // Crear vigilante
     const handleCrear = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault()
@@ -95,10 +109,9 @@ export default function ConfiguracionPage() {
     }
 
     return (
-        <div className="min-h-dvh bg-[#f4f1f9]">
+        <div className="min-h-dvh bg-app">
             <Sidebar />
-            <div className="flex flex-col min-h-dvh lg:ml-64">
-                <TopBar titulo="Configuración" />
+            <div className="flex flex-col min-h-dvh ml-[var(--rail-w)]">
                 <main className="p-3 sm:p-5 lg:p-8 pb-24 lg:pb-8 space-y-4 sm:space-y-6 fade-in">
 
                     <div className="flex items-center gap-3 min-w-0">
@@ -106,25 +119,25 @@ export default function ConfiguracionPage() {
                             <Settings size={20} className="text-[#2a1600]" strokeWidth={2.4} />
                         </span>
                         <div className="min-w-0">
-                            <h1 className="text-lg sm:text-xl lg:text-2xl font-black text-[#1c1630] leading-tight">Configuración</h1>
-                            <p className="text-xs sm:text-sm text-[#8a80a6] mt-0.5">Tarifas y gestión de vigilantes</p>
+                            <h1 className="text-lg sm:text-xl lg:text-2xl font-black text-ink leading-tight">Configuración</h1>
+                            <p className="text-xs sm:text-sm text-muted-ink mt-0.5">Tarifas y gestión de vigilantes</p>
                         </div>
                     </div>
 
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
 
                         {/* TARIFAS */}
-                        <div className="bg-white rounded-2xl sm:rounded-2xl border border-[#e8e3f2] shadow-[0_18px_36px_-28px_rgba(28,22,48,0.3)] p-4 sm:p-6">
+                        <div className="bg-surface rounded-2xl sm:rounded-2xl border border-line shadow-[0_18px_36px_-28px_rgba(28,22,48,0.3)] p-4 sm:p-6">
                             <div className="flex items-center gap-2.5 mb-4">
-                                <span className="w-8 h-8 rounded-xl bg-[#fff3df] flex items-center justify-center shrink-0">
-                                    <Car size={15} className="text-[#c2600a]" />
+                                <span className="w-8 h-8 rounded-xl bg-tint-amber flex items-center justify-center shrink-0">
+                                    <Car size={15} className="text-ember" />
                                 </span>
-                                <h2 className="font-black text-[#1c1630] text-sm sm:text-base">Tarifas de visitantes</h2>
+                                <h2 className="font-black text-ink text-sm sm:text-base">Tarifas de visitantes</h2>
                             </div>
-                            <div className="flex items-start gap-3 p-3 rounded-xl bg-[#faf8fd] border border-[#eee9f6] mb-4">
-                                <Clock size={15} className="text-[#8a80a6] mt-0.5 shrink-0" />
-                                <p className="text-xs text-[#5b4a8a] leading-relaxed">
-                                    Las primeras <strong className="text-[#1c1630]">2 horas son gratuitas</strong>. Luego se cobra 1 tarifa por cada <strong className="text-[#1c1630]">12 horas</strong> o fracción.
+                            <div className="flex items-start gap-3 p-3 rounded-xl bg-surface-2 border border-line-soft mb-4">
+                                <Clock size={15} className="text-muted-ink mt-0.5 shrink-0" />
+                                <p className="text-xs text-ink-2 leading-relaxed">
+                                    Las primeras <strong className="text-ink">2 horas son gratuitas</strong>. Luego se cobra 1 tarifa por cada <strong className="text-ink">12 horas</strong> o fracción.
                                 </p>
                             </div>
                             <form action={guardarTarifas} className="space-y-3">
@@ -148,12 +161,12 @@ export default function ConfiguracionPage() {
                         </div>
 
                         {/* CREAR VIGILANTE */}
-                        <div className="bg-white rounded-2xl sm:rounded-2xl border border-[#e8e3f2] shadow-[0_18px_36px_-28px_rgba(28,22,48,0.3)] p-4 sm:p-6">
+                        <div className="bg-surface rounded-2xl sm:rounded-2xl border border-line shadow-[0_18px_36px_-28px_rgba(28,22,48,0.3)] p-4 sm:p-6">
                             <div className="flex items-center gap-2.5 mb-4">
-                                <span className="w-8 h-8 rounded-xl bg-[#fff3df] flex items-center justify-center shrink-0">
-                                    <UserPlus size={15} className="text-[#c2600a]" />
+                                <span className="w-8 h-8 rounded-xl bg-tint-amber flex items-center justify-center shrink-0">
+                                    <UserPlus size={15} className="text-ember" />
                                 </span>
-                                <h2 className="font-black text-[#1c1630] text-sm sm:text-base">Crear vigilante</h2>
+                                <h2 className="font-black text-ink text-sm sm:text-base">Crear vigilante</h2>
                             </div>
                             <form onSubmit={handleCrear} className="space-y-3">
                                 <div>
@@ -173,49 +186,93 @@ export default function ConfiguracionPage() {
                                 </button>
                             </form>
                         </div>
+
+                        {/* TEMA OSCURO AUTOMÁTICO */}
+                        <div className="lg:col-span-2 bg-surface rounded-2xl border border-line shadow-[0_18px_36px_-28px_rgba(28,22,48,0.3)] p-4 sm:p-6">
+                            <div className="flex items-center gap-2.5 mb-4">
+                                <span className="w-8 h-8 rounded-xl bg-tint-amber flex items-center justify-center shrink-0">
+                                    <Moon size={15} className="text-ember" />
+                                </span>
+                                <h2 className="font-black text-ink text-sm sm:text-base">Tema oscuro automático</h2>
+                            </div>
+                            <div className="flex items-start gap-3 p-3 rounded-xl bg-surface-2 border border-line-soft mb-4">
+                                <Clock size={15} className="text-muted-ink mt-0.5 shrink-0" />
+                                <p className="text-xs text-ink-2 leading-relaxed">
+                                    La aplicación pasa sola a tema oscuro a las <strong className="text-ink">{minutosATexto12h(oscuroDesde)}</strong> y
+                                    vuelve a tema claro a las <strong className="text-ink">{minutosATexto12h(claroDesde)}</strong> (hora de Colombia).
+                                    Aplica a todos los usuarios y roles, y cambia en tiempo real sin recargar la página.
+                                    Ahora mismo se muestra el tema <strong className="text-ink">{esTemaOscuro({ oscuroDesde, claroDesde }) ? 'oscuro' : 'claro'}</strong>.
+                                </p>
+                            </div>
+                            <form onSubmit={handleGuardarTema} className="space-y-3">
+                                <div className="grid grid-cols-2 gap-3 max-w-md">
+                                    <div>
+                                        <label htmlFor="tema_oscuro_desde" className={labelClass}>Oscuro desde</label>
+                                        <input id="tema_oscuro_desde" name="tema_oscuro_desde" type="time" required
+                                            key={`o-${minutosAHhmm(oscuroDesde)}`} defaultValue={minutosAHhmm(oscuroDesde)}
+                                            className={`${inputClass} text-base font-bold`} />
+                                    </div>
+                                    <div>
+                                        <label htmlFor="tema_claro_desde" className={labelClass}>Claro desde</label>
+                                        <input id="tema_claro_desde" name="tema_claro_desde" type="time" required
+                                            key={`c-${minutosAHhmm(claroDesde)}`} defaultValue={minutosAHhmm(claroDesde)}
+                                            className={`${inputClass} text-base font-bold`} />
+                                    </div>
+                                </div>
+                                {temaMsg && (
+                                    <p role="status" className={`text-xs rounded-lg px-3 py-2 border ${temaMsg.ok
+                                        ? 'text-emerald-700 dark:text-emerald-300 bg-emerald-50 border-emerald-100'
+                                        : 'text-red-500 bg-red-50 border-red-100'}`}>{temaMsg.texto}</p>
+                                )}
+                                <button type="submit" disabled={loadingTema}
+                                    className="w-full sm:w-auto sm:px-8 py-3 rounded-xl bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] text-[#2a1600] text-sm font-black shadow-[0_12px_24px_-12px_rgba(255,122,47,0.85)] hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50 disabled:shadow-none">
+                                    {loadingTema ? 'Guardando...' : 'Guardar horario'}
+                                </button>
+                            </form>
+                        </div>
                     </div>
 
                     {/* LISTA VIGILANTES */}
-                    <div className="bg-white rounded-2xl sm:rounded-2xl border border-[#e8e3f2] shadow-[0_18px_36px_-28px_rgba(28,22,48,0.3)] overflow-hidden">
-                        <div className="flex items-center gap-2.5 px-4 sm:px-6 py-4 border-b border-[#efeaf7]">
-                            <span className="w-8 h-8 rounded-xl bg-[#fff3df] flex items-center justify-center shrink-0">
-                                <ShieldCheck size={15} className="text-[#c2600a]" />
+                    <div className="bg-surface rounded-2xl sm:rounded-2xl border border-line shadow-[0_18px_36px_-28px_rgba(28,22,48,0.3)] overflow-hidden">
+                        <div className="flex items-center gap-2.5 px-4 sm:px-6 py-4 border-b border-line-soft">
+                            <span className="w-8 h-8 rounded-xl bg-tint-amber flex items-center justify-center shrink-0">
+                                <ShieldCheck size={15} className="text-ember" />
                             </span>
-                            <h2 className="font-black text-[#1c1630] text-sm sm:text-base">Personal activo</h2>
-                            <span className="ml-auto text-xs font-bold text-[#8a80a6] bg-[#f4f1f9] px-2.5 py-1 rounded-md">
+                            <h2 className="font-black text-ink text-sm sm:text-base">Personal activo</h2>
+                            <span className="ml-auto text-xs font-bold text-muted-ink bg-app px-2.5 py-1 rounded-md">
                                 {vigilantes.length} vigilante{vigilantes.length !== 1 ? 's' : ''}
                             </span>
                         </div>
 
                         {vigilantes.length === 0 ? (
                             <div className="flex flex-col items-center justify-center py-12 gap-3">
-                                <div className="w-14 h-14 rounded-2xl bg-[#faf8fd] border border-[#eee9f6] flex items-center justify-center">
+                                <div className="w-14 h-14 rounded-2xl bg-surface-2 border border-line-soft flex items-center justify-center">
                                     <ShieldCheck size={24} strokeWidth={1.5} className="text-[#d3cbe6]" />
                                 </div>
-                                <p className="text-sm font-bold text-[#8a80a6]">Sin vigilantes registrados</p>
+                                <p className="text-sm font-bold text-muted-ink">Sin vigilantes registrados</p>
                             </div>
                         ) : (
-                            <div className="divide-y divide-[#f0ecf8]">
+                            <div className="divide-y divide-line-soft">
                                 {vigilantes.map(v => (
-                                    <div key={v.id} className="flex items-center gap-3 px-4 sm:px-6 py-3.5 hover:bg-[#faf8fd]/70 transition-colors">
+                                    <div key={v.id} className="flex items-center gap-3 px-4 sm:px-6 py-3.5 hover:bg-surface-2/70 transition-colors">
                                         <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] flex items-center justify-center shrink-0">
                                             <span className="text-xs font-black text-[#2a1600]">{v.nombre?.charAt(0)?.toUpperCase()}</span>
                                         </div>
                                         <div className="flex-1 min-w-0">
-                                            <p className="text-sm font-bold text-[#1c1630] truncate">{v.nombre}</p>
-                                            <p className="text-xs text-[#8a80a6] font-mono">{v.cedula}</p>
+                                            <p className="text-sm font-bold text-ink truncate">{v.nombre}</p>
+                                            <p className="text-xs text-muted-ink font-mono">{v.cedula}</p>
                                         </div>
-                                        <p className="text-xs text-[#b3aac8] hidden sm:block shrink-0">
+                                        <p className="text-xs text-faint hidden sm:block shrink-0">
                                             {fmtFechaCol(v.created_at)}
                                         </p>
                                         <div className="flex items-center gap-1 shrink-0">
                                             <button onClick={() => { setEditando(v); setError('') }}
-                                                className="p-2 rounded-lg text-[#8a80a6] hover:text-[#c2600a] hover:bg-[#fff3df] transition-colors"
+                                                className="p-2 rounded-lg text-muted-ink hover:text-ember hover:bg-tint-amber transition-colors"
                                                 title="Editar">
                                                 <Pencil size={15} />
                                             </button>
                                             <button onClick={() => { setEliminando(v); setError('') }}
-                                                className="p-2 rounded-lg text-[#8a80a6] hover:text-red-500 hover:bg-red-50 transition-colors"
+                                                className="p-2 rounded-lg text-muted-ink hover:text-red-500 hover:bg-red-50 transition-colors"
                                                 title="Eliminar">
                                                 <Trash2 size={15} />
                                             </button>
@@ -231,7 +288,7 @@ export default function ConfiguracionPage() {
 
             {/* MODAL EDITAR */}
             <Dialog open={!!editando} onOpenChange={o => { if (!o) setEditando(null) }}>
-                <DialogContent closeTone="light" className="sm:max-w-md rounded-2xl border-[#e8e3f2] p-0 overflow-hidden w-[calc(100vw-2rem)] sm:w-full">
+                <DialogContent closeTone="light" className="sm:max-w-md rounded-2xl border-line p-0 overflow-hidden w-[calc(100vw-2rem)] sm:w-full">
                     <DialogHeader className="px-5 pt-5 pb-4 pr-14 border-b border-white/10 bg-[#161027]">
                         <DialogTitle className="text-base font-black text-white">Editar vigilante</DialogTitle>
                     </DialogHeader>
@@ -251,7 +308,7 @@ export default function ConfiguracionPage() {
                         </div>
                         <div className="flex gap-3 pt-1">
                             <button type="button" onClick={() => setEditando(null)}
-                                className="flex-1 py-3 rounded-xl border border-[#e8e3f2] text-sm font-bold text-[#5b4a8a] hover:bg-[#faf8fd] transition-colors">
+                                className="flex-1 py-3 rounded-xl border border-line text-sm font-bold text-ink-2 hover:bg-surface-2 transition-colors">
                                 Cancelar
                             </button>
                             <button type="submit" disabled={loadingEdit}
@@ -265,16 +322,16 @@ export default function ConfiguracionPage() {
 
             {/* MODAL CONFIRMAR ELIMINACIÓN */}
             <Dialog open={!!eliminando} onOpenChange={o => { if (!o) setEliminando(null) }}>
-                <DialogContent className="sm:max-w-sm rounded-2xl border-[#e8e3f2] p-0 overflow-hidden w-[calc(100vw-2rem)] sm:w-full">
+                <DialogContent className="sm:max-w-sm rounded-2xl border-line p-0 overflow-hidden w-[calc(100vw-2rem)] sm:w-full">
                     <DialogTitle className="sr-only">Confirmar eliminación de vigilante</DialogTitle>
                     <div className="px-5 py-6 space-y-4">
                         <div className="w-10 h-10 rounded-lg bg-red-50 flex items-center justify-center">
                             <AlertTriangle size={18} className="text-red-500" />
                         </div>
                         <div>
-                            <h3 className="font-black text-[#1c1630] text-base">¿Eliminar vigilante?</h3>
-                            <p className="text-sm text-[#8a80a6] mt-1">
-                                Se eliminará permanentemente a <strong className="text-[#1c1630]">{eliminando?.nombre}</strong> y su nombre dejará de aparecer en los registros.
+                            <h3 className="font-black text-ink text-base">¿Eliminar vigilante?</h3>
+                            <p className="text-sm text-muted-ink mt-1">
+                                Se eliminará permanentemente a <strong className="text-ink">{eliminando?.nombre}</strong> y su nombre dejará de aparecer en los registros.
                             </p>
                         </div>
                         {error && (
@@ -282,7 +339,7 @@ export default function ConfiguracionPage() {
                         )}
                         <div className="flex gap-3">
                             <button onClick={() => setEliminando(null)}
-                                className="flex-1 py-3 rounded-xl border border-[#e8e3f2] text-sm font-bold text-[#5b4a8a] hover:bg-[#faf8fd] transition-colors">
+                                className="flex-1 py-3 rounded-xl border border-line text-sm font-bold text-ink-2 hover:bg-surface-2 transition-colors">
                                 Cancelar
                             </button>
                             <button onClick={handleEliminar} disabled={loadingDel}

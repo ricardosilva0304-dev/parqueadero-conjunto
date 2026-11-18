@@ -183,3 +183,35 @@ export async function eliminarVigilante(vigilanteId: string): Promise<{ error?: 
         return { error: err.message ?? 'Error inesperado al eliminar vigilante' }
     }
 }
+
+// Tema oscuro automático: horas (hora Colombia) en que cambia el tema para TODOS los usuarios.
+// Los clientes conectados reciben el cambio al instante por Supabase Realtime (ver components/theme-sync.tsx).
+export async function guardarTema(formData: FormData): Promise<{ error?: string }> {
+    try {
+        const { supabase, user } = await verificarAdmin()
+
+        const oscuro = (formData.get('tema_oscuro_desde') as string)?.trim()
+        const claro = (formData.get('tema_claro_desde') as string)?.trim()
+        const hhmm = /^([01]\d|2[0-3]):[0-5]\d$/
+
+        if (!hhmm.test(oscuro ?? '') || !hhmm.test(claro ?? '')) return { error: 'Elige horas válidas.' }
+        if (oscuro === claro) return { error: 'Las dos horas no pueden ser iguales.' }
+
+        const { error } = await supabase
+            .from('configuracion')
+            .upsert({ id: 1, tema_oscuro_desde: oscuro, tema_claro_desde: claro }, { onConflict: 'id' })
+        if (error) return { error: error.message }
+
+        await supabase.from('audit_log').insert({
+            usuario_id: user.id,
+            accion: 'config_tema',
+            tabla: 'configuracion',
+            detalle: { tema_oscuro_desde: oscuro, tema_claro_desde: claro },
+        })
+
+        revalidatePath('/configuracion')
+        return {}
+    } catch (err: any) {
+        return { error: err.message ?? 'No se pudo guardar el tema' }
+    }
+}

@@ -1,40 +1,97 @@
 // ── Tema claro/oscuro automático según la hora de Colombia ────
-// Regla de negocio: 6:00am–5:59pm = tema claro, 6:00pm–5:59am = tema oscuro.
-// Colombia es UTC-5 fijo (no observa horario de verano), así que
-// calculamos el offset manualmente para no depender de la zona
-// horaria del navegador ni del servidor (Vercel corre en UTC).
+// Las horas de cambio las define el admin en Configuración (tabla `configuracion`,
+// columnas tema_oscuro_desde / tema_claro_desde) y valen para todos los usuarios.
+// Colombia es UTC-5 fijo (no observa horario de verano), así que calculamos el
+// offset a mano y no dependemos de la zona horaria del navegador ni del servidor.
 
-const COL_OFFSET_MS = -5 * 60 * 60 * 1000
-const HORA_INICIO_CLARO = 6   // 6:00 am
-const HORA_INICIO_OSCURO = 18 // 6:00 pm
+export const COL_OFFSET_MS = -5 * 60 * 60 * 1000
+export const TEMA_STORAGE_KEY = 'tema-horario'
+const DIA_MS = 24 * 60 * 60 * 1000
 
-/** Hora actual en Colombia (0-23), calculada con offset fijo UTC-5. */
-export function horaActualColombia(): number {
-  const ahora = new Date(Date.now() + COL_OFFSET_MS)
-  return ahora.getUTCHours()
+/** Horas de cambio, en minutos desde la medianoche (hora Colombia). */
+export type HorarioTema = { oscuroDesde: number; claroDesde: number }
+
+export const HORARIO_POR_DEFECTO: HorarioTema = { oscuroDesde: 18 * 60, claroDesde: 6 * 60 }
+
+/** Minutos transcurridos del día actual en Colombia (0–1439). */
+export function minutosActualesColombia(ahora: number = Date.now()): number {
+  const d = new Date(ahora + COL_OFFSET_MS)
+  return d.getUTCHours() * 60 + d.getUTCMinutes()
 }
 
-/** true = tema claro (6am–6pm), false = tema oscuro (6pm–6am). Hora Colombia. */
-export function esHorarioDiurnoColombia(hora: number = horaActualColombia()): boolean {
-  return hora >= HORA_INICIO_CLARO && hora < HORA_INICIO_OSCURO
+/** "18:30" o "18:30:00" → 1110. Devuelve `defecto` si el texto no es válido. */
+export function hhmmAMinutos(valor: string | null | undefined, defecto: number): number {
+  const m = /^(\d{1,2}):(\d{2})/.exec(valor ?? '')
+  if (!m) return defecto
+  const h = Number(m[1]), min = Number(m[2])
+  return h > 23 || min > 59 ? defecto : h * 60 + min
+}
+
+/** 1110 → "18:30" (formato que usa <input type="time">). */
+export function minutosAHhmm(minutos: number): string {
+  const h = Math.floor(minutos / 60), m = minutos % 60
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
+}
+
+/** "6:00 p. m." para mostrar al usuario. */
+export function minutosATexto12h(minutos: number): string {
+  const h = Math.floor(minutos / 60), m = minutos % 60
+  const h12 = h % 12 || 12
+  return `${h12}:${String(m).padStart(2, '0')} ${h >= 12 ? 'p. m.' : 'a. m.'}`
+}
+
+/** true = tema oscuro. Soporta rangos que cruzan la medianoche (18:00 → 06:00). */
+export function esTemaOscuro(h: HorarioTema, minutos: number = minutosActualesColombia()): boolean {
+  const { oscuroDesde: o, claroDesde: c } = h
+  if (o === c) return false // sin rango: siempre claro
+  return o > c ? (minutos >= o || minutos < c) : (minutos >= o && minutos < c)
+}
+
+/** Milisegundos hasta el próximo cambio de tema (la próxima hora límite configurada). */
+export function msHastaProximoCambio(h: HorarioTema, ahora: number = Date.now()): number {
+  const d = new Date(ahora + COL_OFFSET_MS)
+  const msDelDia =
+    ((d.getUTCHours() * 60 + d.getUTCMinutes()) * 60 + d.getUTCSeconds()) * 1000 + d.getUTCMilliseconds()
+  const faltan = [h.oscuroDesde, h.claroDesde].map(min => {
+    const diff = min * 60_000 - msDelDia
+    return diff <= 0 ? diff + DIA_MS : diff
+  })
+  return Math.min(...faltan)
+}
+
+/** Lee el último horario conocido (así no hay parpadeo antes de consultar Supabase). */
+export function leerHorarioGuardado(): HorarioTema {
+  try {
+    const raw = localStorage.getItem(TEMA_STORAGE_KEY)
+    if (raw) {
+      const j = JSON.parse(raw)
+      if (Number.isFinite(j?.o) && Number.isFinite(j?.c)) return { oscuroDesde: j.o, claroDesde: j.c }
+    }
+  } catch { /* localStorage no disponible */ }
+  return HORARIO_POR_DEFECTO
+}
+
+export function guardarHorario(h: HorarioTema) {
+  try { localStorage.setItem(TEMA_STORAGE_KEY, JSON.stringify({ o: h.oscuroDesde, c: h.claroDesde })) } catch { /* noop */ }
+}
+
+/** Aplica el tema en <html>: clase `dark`, color-scheme y color de la barra del navegador. */
+export function aplicarTema(oscuro: boolean) {
+  const el = document.documentElement
+  el.classList.toggle('dark', oscuro)
+  el.style.colorScheme = oscuro ? 'dark' : 'light'
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', oscuro ? '#0f0b1a' : '#f4f1f9')
 }
 
 /**
- * Milisegundos hasta el próximo cambio de tema (el siguiente 6:00am
- * o 6:00pm hora Colombia). Útil para programar el siguiente chequeo
- * con precisión en vez de sondear cada pocos segundos.
+ * Script que corre en <head> antes de pintar (evita el destello de tema claro).
+ * Misma lógica que arriba, en JS plano.
  */
-export function msHastaProximoCambioTema(): number {
-  const ahoraColombia = new Date(Date.now() + COL_OFFSET_MS)
-  const proximaHora = esHorarioDiurnoColombia(ahoraColombia.getUTCHours())
-    ? HORA_INICIO_OSCURO
-    : HORA_INICIO_CLARO
-
-  const proximoCambio = new Date(ahoraColombia)
-  proximoCambio.setUTCHours(proximaHora, 0, 0, 0)
-  if (proximoCambio.getTime() <= ahoraColombia.getTime()) {
-    proximoCambio.setUTCDate(proximoCambio.getUTCDate() + 1)
-  }
-  // Restamos el offset para volver a un instante real (epoch) comparable con Date.now()
-  return (proximoCambio.getTime() - COL_OFFSET_MS) - Date.now()
-}
+export const SCRIPT_TEMA_INICIAL = `(function(){try{
+var o=1080,c=360;
+var s=localStorage.getItem('${TEMA_STORAGE_KEY}');
+if(s){var j=JSON.parse(s);if(isFinite(j.o)&&isFinite(j.c)){o=j.o;c=j.c}}
+var d=new Date(Date.now()-18000000),m=d.getUTCHours()*60+d.getUTCMinutes();
+var k=o===c?false:(o>c?(m>=o||m<c):(m>=o&&m<c));
+var e=document.documentElement;e.classList.toggle('dark',k);e.style.colorScheme=k?'dark':'light';
+}catch(x){}})();`

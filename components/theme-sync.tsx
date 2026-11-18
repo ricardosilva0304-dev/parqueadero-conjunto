@@ -1,47 +1,70 @@
 'use client'
 
 import { useEffect } from 'react'
-import { esHorarioDiurnoColombia, msHastaProximoCambioTema } from '@/lib/theme'
+import { createClient } from '@/lib/supabase/client'
+import {
+  aplicarTema, esTemaOscuro, guardarHorario, hhmmAMinutos, leerHorarioGuardado,
+  msHastaProximoCambio, HORARIO_POR_DEFECTO, type HorarioTema,
+} from '@/lib/theme'
 
 /**
- * Mantiene la clase `dark` en <html> sincronizada con la hora de
- * Colombia, en tiempo real, sin intervención del usuario:
- *   - 6:00am → 5:59pm  = tema claro
- *   - 6:00pm → 5:59am  = tema oscuro
- *
- * No pinta nada: solo alterna la clase. El valor inicial ya lo pone
- * el script inline en <head> (ver layout.tsx) para evitar parpadeo
- * (FOUC) antes de la hidratación.
+ * Mantiene el tema (clase `dark` en <html>) sincronizado, en tiempo real y sin recargar:
+ *  - Cambia solo cuando llega la hora configurada en Configuración (hora Colombia).
+ *  - Si el admin cambia las horas, todos los usuarios conectados lo reciben al instante
+ *    (Supabase Realtime sobre la tabla `configuracion`).
+ * No pinta nada; el valor inicial lo pone el script de <head> (ver layout.tsx).
  */
 export function ThemeSync() {
   useEffect(() => {
-    let timeoutId: ReturnType<typeof setTimeout>
+    const supabase = createClient()
+    let horario: HorarioTema = leerHorarioGuardado()
+    let timer: ReturnType<typeof setTimeout> | undefined
 
-    const aplicarTema = () => {
-      const claro = esHorarioDiurnoColombia()
-      document.documentElement.classList.toggle('dark', !claro)
+    const aplicar = () => aplicarTema(esTemaOscuro(horario))
+
+    const programar = () => {
+      clearTimeout(timer)
+      aplicar()
+      // Despierta justo en la próxima hora límite (+0.5 s de margen). Máximo ~24 h < límite de setTimeout.
+      timer = setTimeout(programar, msHastaProximoCambio(horario) + 500)
     }
 
-    const programarSiguienteChequeo = () => {
-      aplicarTema()
-      // Programamos el chequeo justo para el próximo cruce de 6am/6pm,
-      // con un pequeño margen para asegurarnos de que ya cruzamos el minuto.
-      const espera = Math.max(msHastaProximoCambioTema(), 1000) + 1000
-      timeoutId = setTimeout(programarSiguienteChequeo, espera)
+    const recibirHorario = (fila: { tema_oscuro_desde?: string | null; tema_claro_desde?: string | null } | null) => {
+      if (!fila) return
+      horario = {
+        oscuroDesde: hhmmAMinutos(fila.tema_oscuro_desde, HORARIO_POR_DEFECTO.oscuroDesde),
+        claroDesde: hhmmAMinutos(fila.tema_claro_desde, HORARIO_POR_DEFECTO.claroDesde),
+      }
+      guardarHorario(horario)
+      programar()
     }
 
-    programarSiguienteChequeo()
+    const consultar = () =>
+      supabase.from('configuracion').select('tema_oscuro_desde, tema_claro_desde').eq('id', 1).maybeSingle()
+        .then(({ data }) => recibirHorario(data))
 
-    // Red de seguridad: si el dispositivo estuvo en reposo/segundo plano
-    // y el setTimeout no se disparó a tiempo, revisamos al recuperar foco.
-    const alVolverFoco = () => aplicarTema()
-    document.addEventListener('visibilitychange', alVolverFoco)
-    window.addEventListener('focus', alVolverFoco)
+    programar()
+    consultar()
+
+    // Tiempo real: el admin cambia las horas → todos se actualizan sin recargar.
+    const canal = supabase
+      .channel('tema_horario')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'configuracion' },
+        (payload) => recibirHorario(payload.new as any))
+      .subscribe()
+
+    // Red de seguridad: si el equipo estuvo en reposo o la pestaña en segundo plano.
+    const alVolver = () => { if (document.visibilityState === 'visible') { programar(); consultar() } }
+    document.addEventListener('visibilitychange', alVolver)
+    window.addEventListener('focus', alVolver)
+    const repaso = setInterval(aplicar, 30_000)
 
     return () => {
-      clearTimeout(timeoutId)
-      document.removeEventListener('visibilitychange', alVolverFoco)
-      window.removeEventListener('focus', alVolverFoco)
+      clearTimeout(timer)
+      clearInterval(repaso)
+      document.removeEventListener('visibilitychange', alVolver)
+      window.removeEventListener('focus', alVolver)
+      supabase.removeChannel(canal)
     }
   }, [])
 

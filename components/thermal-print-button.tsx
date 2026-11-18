@@ -96,8 +96,8 @@ export default function ThermalPrintButton({
     text-sm transition-all active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed`
 
     const estilos: Record<Estado, string> = {
-        idle: 'bg-gray-900 text-white hover:bg-gray-800',
-        imprimiendo: 'bg-gray-700 text-white cursor-wait',
+        idle: 'bg-strong text-white hover:bg-strong-2',
+        imprimiendo: 'bg-strong-2 text-white cursor-wait',
         ok: 'bg-emerald-600 text-white',
         error: 'bg-red-600 text-white',
         fallback: 'bg-amber-500 text-white',
@@ -133,8 +133,8 @@ export default function ThermalPrintButton({
             {mensaje && (
                 <p className={`text-xs text-center px-2 leading-snug
                     ${estado === 'error' ? 'text-red-500'
-                        : estado === 'ok' ? 'text-emerald-600'
-                            : 'text-amber-600'}`}>
+                        : estado === 'ok' ? 'text-emerald-600 dark:text-emerald-400'
+                            : 'text-amber-600 dark:text-amber-400'}`}>
                     {mensaje}
                 </p>
             )}

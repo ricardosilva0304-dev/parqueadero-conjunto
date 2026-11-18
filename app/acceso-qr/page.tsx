@@ -4,7 +4,6 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { Sidebar } from '@/components/sidebar'
-import { TopBar } from '@/components/top-bar'
 import {
     QrCode, Camera, CheckCircle2, XCircle, AlertTriangle, Clock,
     Car, ShieldOff, RefreshCw, LogIn, LogOut,
@@ -49,11 +48,11 @@ function QRImage({ codigo, size = 200 }: { codigo: string; size?: number }) {
 // ── InfoChip ─────────────────────────────────────────────────
 function InfoChip({ icon, label, color }: { icon: React.ReactNode; label: string; color?: 'red' | 'amber' | 'gray' | 'blue' | 'emerald' }) {
     const cls = {
-        red: 'bg-red-50 text-red-700',
-        amber: 'bg-amber-50 text-amber-700',
+        red: 'bg-red-50 text-red-700 dark:text-red-300',
+        amber: 'bg-amber-50 text-amber-700 dark:text-amber-300',
         gray: 'bg-gray-100 text-gray-600',
-        blue: 'bg-blue-50 text-blue-700',
-        emerald: 'bg-emerald-50 text-emerald-700',
+        blue: 'bg-blue-50 text-blue-700 dark:text-blue-300',
+        emerald: 'bg-emerald-50 text-emerald-700 dark:text-emerald-300',
     }
     return (
         <span className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium ${cls[color || 'gray']}`}>
@@ -89,15 +88,14 @@ export default function AccesoQRPage() {
     const isAdmin = perfil?.rol === 'admin'
 
     return (
-        <div className="min-h-dvh bg-[#f0f2f5]">
+        <div className="min-h-dvh bg-surface-3">
             <Sidebar />
-            <div className="flex flex-col min-h-dvh lg:ml-64">
-                <TopBar titulo="Gestionar QR" />
+            <div className="flex flex-col min-h-dvh ml-[var(--rail-w)]">
                 <main className="w-full p-3 sm:p-5 lg:p-8 space-y-4 fade-in">
 
                     <div>
                         <h1 className="text-lg sm:text-xl lg:text-2xl font-black text-gray-900 flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-xl bg-gray-900 flex items-center justify-center shrink-0">
+                            <div className="w-8 h-8 rounded-xl bg-strong flex items-center justify-center shrink-0">
                                 <QrCode size={16} className="text-white" />
                             </div>
                             Gestionar QR
@@ -117,7 +115,7 @@ export default function AccesoQRPage() {
 
 function AccesoDenegado() {
     return (
-        <div className="bg-white rounded-2xl border border-gray-100 p-10 flex flex-col items-center gap-3">
+        <div className="bg-surface rounded-2xl border border-gray-100 p-10 flex flex-col items-center gap-3">
             <div className="w-12 h-12 rounded-lg bg-red-50 flex items-center justify-center">
                 <Lock size={20} className="text-red-400" />
             </div>
@@ -264,7 +262,7 @@ function PanelEscaneo({ perfil }: { perfil: any }) {
             {errorAcceso && (
                 <div className="flex items-center gap-3 px-4 py-3 bg-red-50 border border-red-100 rounded-2xl">
                     <AlertCircle size={15} className="text-red-400 shrink-0" />
-                    <p className="text-sm text-red-600 flex-1">{errorAcceso}</p>
+                    <p className="text-sm text-red-600 dark:text-red-400 flex-1">{errorAcceso}</p>
                     <button onClick={() => setErrorAcceso('')} className="text-red-300 hover:text-red-500 transition-colors"><X size={14} /></button>
                 </div>
             )}
@@ -292,7 +290,7 @@ function PanelEscaneo({ perfil }: { perfil: any }) {
 
                 {/* Columna cámara */}
                 <div className="space-y-3">
-                    <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm">
+                    <div className="bg-surface rounded-2xl border border-gray-100 overflow-hidden shadow-sm">
                         {/* Cabecera */}
                         <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
                             <div className="flex items-center gap-2">
@@ -312,7 +310,7 @@ function PanelEscaneo({ perfil }: { perfil: any }) {
                             {modo === 'idle' && (
                                 <div className="flex flex-col items-center gap-5 py-8">
                                     <div className="relative">
-                                        <div className="w-28 h-28 rounded-2xl bg-gray-900 flex items-center justify-center shadow-lg">
+                                        <div className="w-28 h-28 rounded-2xl bg-strong flex items-center justify-center shadow-lg">
                                             <QrCode size={52} className="text-white" />
                                         </div>
                                         <div className="absolute -bottom-1 -right-1 w-8 h-8 rounded-xl bg-emerald-500 flex items-center justify-center shadow-md">
@@ -325,8 +323,8 @@ function PanelEscaneo({ perfil }: { perfil: any }) {
                                     </div>
                                     <button
                                         onClick={abrirCamara}
-                                        className="flex items-center gap-2.5 px-6 py-3.5 bg-gray-900 text-white rounded-2xl
-                                            text-sm font-bold hover:bg-gray-800 transition-colors shadow-sm
+                                        className="flex items-center gap-2.5 px-6 py-3.5 bg-strong text-white rounded-2xl
+                                            text-sm font-bold hover:bg-strong-2 transition-colors shadow-sm
                                             active:scale-[0.97]"
                                     >
                                         <Camera size={18} /> Abrir cámara
@@ -381,9 +379,9 @@ function PanelEscaneo({ perfil }: { perfil: any }) {
                     {modo === 'idle' && (
                         <div className="flex items-center gap-2.5 px-4 py-3 bg-blue-50 border border-blue-100 rounded-2xl">
                             <div className="w-7 h-7 rounded-lg bg-blue-100 flex items-center justify-center shrink-0">
-                                <Scan size={13} className="text-blue-600" />
+                                <Scan size={13} className="text-blue-600 dark:text-blue-300" />
                             </div>
-                            <p className="text-xs text-blue-700 leading-relaxed">
+                            <p className="text-xs text-blue-700 dark:text-blue-300 leading-relaxed">
                                 <span className="font-semibold">¿Cómo funciona?</span> El sistema detecta el QR automáticamente al apuntar la cámara. No necesitas tocar nada.
                             </p>
                         </div>
@@ -437,7 +435,7 @@ function PanelResultado({ resultado, procesando, accionHecha, placaSelec, onPlac
     // Cargando
     if (procesando && !resultado) {
         return (
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-10 flex flex-col items-center gap-4">
+            <div className="bg-surface rounded-2xl border border-gray-100 shadow-sm p-10 flex flex-col items-center gap-4">
                 <div className="w-12 h-12 rounded-full border-2 border-gray-200 border-t-gray-700 animate-spin" />
                 <p className="text-sm text-gray-500 font-medium">Validando código QR…</p>
             </div>
@@ -461,7 +459,7 @@ function PanelResultado({ resultado, procesando, accionHecha, placaSelec, onPlac
         const codigo = resultado.codigo_error || 'ERROR'
         return (
             <div className={`rounded-2xl border p-6 flex flex-col items-center gap-4 ${colores[codigo] || colores.ERROR}`}>
-                <div className="w-16 h-16 rounded-lg bg-white flex items-center justify-center shadow-sm">
+                <div className="w-16 h-16 rounded-lg bg-surface flex items-center justify-center shadow-sm">
                     {iconos[codigo] || iconos.ERROR}
                 </div>
                 <div className="text-center">
@@ -484,13 +482,13 @@ function PanelResultado({ resultado, procesando, accionHecha, placaSelec, onPlac
             <div className={`rounded-2xl border p-8 flex flex-col items-center gap-4
                 ${esEntrada ? 'bg-emerald-50 border-emerald-100' : 'bg-gray-50 border-gray-200'}`}>
                 <div className={`w-20 h-20 rounded-lg flex items-center justify-center shadow-md
-                    ${esEntrada ? 'bg-emerald-500' : 'bg-gray-800'}`}>
+                    ${esEntrada ? 'bg-emerald-500' : 'bg-strong-2'}`}>
                     {esEntrada
                         ? <LogIn size={36} className="text-white" />
                         : <LogOut size={36} className="text-white" />}
                 </div>
                 <div className="text-center">
-                    <p className={`font-black text-2xl ${esEntrada ? 'text-emerald-700' : 'text-gray-800'}`}>
+                    <p className={`font-black text-2xl ${esEntrada ? 'text-emerald-700 dark:text-emerald-300' : 'text-gray-800'}`}>
                         {esEntrada ? '¡Entrada!' : '¡Salida!'}
                     </p>
                     <p className="text-sm text-gray-600 mt-1 font-medium">
@@ -501,8 +499,8 @@ function PanelResultado({ resultado, procesando, accionHecha, placaSelec, onPlac
                     <p className="text-xs text-gray-400 mt-0.5">Acceso registrado exitosamente</p>
                 </div>
                 <button onClick={onReset}
-                    className="mt-2 flex items-center gap-2 px-5 py-3 rounded-2xl bg-gray-900
-                        text-white text-sm font-bold hover:bg-gray-800 transition-colors active:scale-[0.97]">
+                    className="mt-2 flex items-center gap-2 px-5 py-3 rounded-2xl bg-strong
+                        text-white text-sm font-bold hover:bg-strong-2 transition-colors active:scale-[0.97]">
                     <Camera size={16} /> Escanear otro
                 </button>
             </div>
@@ -512,7 +510,7 @@ function PanelResultado({ resultado, procesando, accionHecha, placaSelec, onPlac
     // Esperando — sin resultado aún
     if (!resultado) {
         return (
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-10 flex flex-col items-center gap-3 text-center">
+            <div className="bg-surface rounded-2xl border border-gray-100 shadow-sm p-10 flex flex-col items-center gap-3 text-center">
                 <div className="w-16 h-16 rounded-2xl bg-gray-50 flex items-center justify-center">
                     <Scan size={28} className="text-gray-200" />
                 </div>
@@ -527,7 +525,7 @@ function PanelResultado({ resultado, procesando, accionHecha, placaSelec, onPlac
     const ultimoTipo = resultado.ultimoAcceso?.tipo_acceso
 
     return (
-        <div className="bg-white rounded-2xl border border-emerald-100 shadow-sm overflow-hidden">
+        <div className="bg-surface rounded-2xl border border-emerald-100 shadow-sm overflow-hidden">
             {/* Cabecera de identidad */}
             <div className={`px-5 py-4 flex items-center gap-3
                 ${esPropietario ? 'bg-blue-600' : 'bg-violet-600'}`}>
@@ -560,7 +558,7 @@ function PanelResultado({ resultado, procesando, accionHecha, placaSelec, onPlac
                         {resultado.qr.visitante_nombre && (
                             <div className="flex items-center gap-2 px-3 py-2 bg-amber-50 border border-amber-100 rounded-xl">
                                 <User size={12} className="text-amber-500 shrink-0" />
-                                <p className="text-xs text-amber-700"><span className="font-semibold">Arrendatario:</span> {resultado.qr.visitante_nombre}</p>
+                                <p className="text-xs text-amber-700 dark:text-amber-300"><span className="font-semibold">Arrendatario:</span> {resultado.qr.visitante_nombre}</p>
                             </div>
                         )}
                         {resultado.vehiculos.length > 0 && (
@@ -576,8 +574,8 @@ function PanelResultado({ resultado, procesando, accionHecha, placaSelec, onPlac
                                                     ? 'border-blue-400 bg-blue-50'
                                                     : 'border-gray-100 bg-gray-50 hover:border-gray-200'}`}>
                                             {v.tipo_vehiculo === 'moto'
-                                                ? <Bike size={16} className={placaSelec === v.placa ? 'text-blue-600' : 'text-gray-400'} />
-                                                : <Car size={16} className={placaSelec === v.placa ? 'text-blue-600' : 'text-gray-400'} />}
+                                                ? <Bike size={16} className={placaSelec === v.placa ? 'text-blue-600 dark:text-blue-300' : 'text-gray-400'} />
+                                                : <Car size={16} className={placaSelec === v.placa ? 'text-blue-600 dark:text-blue-300' : 'text-gray-400'} />}
                                             <div className="flex-1">
                                                 <p className="font-bold text-sm text-gray-900">{v.placa}</p>
                                                 <p className="text-[10px] text-gray-400 capitalize">{v.tipo_vehiculo} · {v.relacion}</p>
@@ -587,7 +585,7 @@ function PanelResultado({ resultado, procesando, accionHecha, placaSelec, onPlac
                                     ))}
                                 </div>
                                 {resultado.vehiculos.length > 1 && !placaSelec && (
-                                    <p className="text-[10px] text-amber-600 mt-1.5 font-medium">↑ Selecciona el vehículo que ingresa o sale</p>
+                                    <p className="text-[10px] text-amber-600 dark:text-amber-400 mt-1.5 font-medium">↑ Selecciona el vehículo que ingresa o sale</p>
                                 )}
                             </div>
                         )}
@@ -628,7 +626,7 @@ function PanelResultado({ resultado, procesando, accionHecha, placaSelec, onPlac
                     <select
                         value={vigilanteId}
                         onChange={e => onVigilanteChange(e.target.value)}
-                        className={`w-full px-3 py-3 text-sm rounded-xl border-2 focus:outline-none bg-white text-gray-900 transition-colors font-medium
+                        className={`w-full px-3 py-3 text-sm rounded-xl border-2 focus:outline-none bg-surface text-gray-900 transition-colors font-medium
                             ${!vigilanteId ? 'border-red-200 bg-red-50' : 'border-gray-200'}`}
                     >
                         <option value="">— Selecciona tu nombre —</option>
@@ -645,7 +643,7 @@ function PanelResultado({ resultado, procesando, accionHecha, placaSelec, onPlac
                     <button
                         onClick={() => onRegistrar('salida')}
                         disabled={procesando || !vigilanteId || (esPropietario && resultado.vehiculos.length > 1 && !placaSelec)}
-                        className="flex items-center justify-center gap-2 py-3.5 rounded-2xl text-sm font-bold transition-all active:scale-[0.97] bg-gray-900 text-white hover:bg-gray-800 shadow-md disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="flex items-center justify-center gap-2 py-3.5 rounded-2xl text-sm font-bold transition-all active:scale-[0.97] bg-strong text-white hover:bg-strong-2 shadow-md disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                         <LogOut size={16} /> Salida
                     </button>
@@ -695,14 +693,14 @@ function ModalCobroQR({ snap, config, ultimaEntrada, onConfirm, onClose }: {
     return (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
             <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
-            <div className="relative w-full sm:max-w-md bg-white sm:rounded-2xl rounded-t-2xl overflow-hidden shadow-2xl">
+            <div className="relative w-full sm:max-w-md bg-surface sm:rounded-2xl rounded-t-2xl overflow-hidden shadow-2xl">
                 <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-gray-100">
                     <div>
                         <h2 className="font-bold text-gray-900">Registrar salida</h2>
                         <p className="text-xs text-gray-400 mt-0.5">
                             {snap.visitante_nombre} · <span className="font-bold text-gray-700">{snap.placa}</span>
-                            {valor > 0 && <> · <span className="font-bold text-emerald-700">{fmtPesos(valor)}</span></>}
-                            {valor === 0 && <> · <span className="text-emerald-600 font-semibold">Gratis</span></>}
+                            {valor > 0 && <> · <span className="font-bold text-emerald-700 dark:text-emerald-300">{fmtPesos(valor)}</span></>}
+                            {valor === 0 && <> · <span className="text-emerald-600 dark:text-emerald-400 font-semibold">Gratis</span></>}
                         </p>
                     </div>
                     <button onClick={onClose} className="p-2 text-gray-400 hover:text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">
@@ -715,15 +713,15 @@ function ModalCobroQR({ snap, config, ultimaEntrada, onConfirm, onClose }: {
                             className={`w-full flex items-center gap-4 p-4 rounded-xl border-2 transition-all text-left
                                 ${opcion === op
                                     ? op === 'pagado' ? 'border-emerald-400 bg-emerald-50' : 'border-amber-400 bg-amber-50'
-                                    : 'border-gray-100 bg-white hover:border-gray-200'}`}>
+                                    : 'border-gray-100 bg-surface hover:border-gray-200'}`}>
                             <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0
                                 ${opcion === op ? op === 'pagado' ? 'bg-emerald-100' : 'bg-amber-100' : 'bg-gray-100'}`}>
                                 {op === 'pagado'
-                                    ? <CheckCircle2 size={20} className={opcion === op ? 'text-emerald-600' : 'text-gray-400'} />
-                                    : <AlertCircle size={20} className={opcion === op ? 'text-amber-600' : 'text-gray-400'} />}
+                                    ? <CheckCircle2 size={20} className={opcion === op ? 'text-emerald-600 dark:text-emerald-400' : 'text-gray-400'} />
+                                    : <AlertCircle size={20} className={opcion === op ? 'text-amber-600 dark:text-amber-400' : 'text-gray-400'} />}
                             </div>
                             <div>
-                                <p className={`font-semibold text-sm ${opcion === op ? op === 'pagado' ? 'text-emerald-800' : 'text-amber-800' : 'text-gray-800'}`}>
+                                <p className={`font-semibold text-sm ${opcion === op ? op === 'pagado' ? 'text-emerald-800 dark:text-emerald-200' : 'text-amber-800 dark:text-amber-200' : 'text-gray-800'}`}>
                                     {op === 'pagado' ? 'Pagó de inmediato' : 'Quedó pendiente'}
                                 </p>
                                 <p className="text-xs text-gray-400 mt-0.5">
@@ -740,7 +738,7 @@ function ModalCobroQR({ snap, config, ultimaEntrada, onConfirm, onClose }: {
                     )}
                     <button onClick={handleConfirm}
                         disabled={!opcion || loading || (opcion === 'pendiente' && !motivo.trim())}
-                        className="w-full py-3.5 bg-gray-900 text-white rounded-xl text-sm font-bold hover:bg-gray-800 transition-colors disabled:opacity-40 flex items-center justify-center gap-2">
+                        className="w-full py-3.5 bg-strong text-white rounded-xl text-sm font-bold hover:bg-strong-2 transition-colors disabled:opacity-40 flex items-center justify-center gap-2">
                         {loading
                             ? <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />Registrando…</>
                             : 'Confirmar salida'}
@@ -825,15 +823,15 @@ function PanelAdminQR() {
             <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
                 <div className="flex flex-wrap gap-2">
                     <button onClick={() => setPanel('nuevo-propietario')}
-                        className="flex items-center gap-2 px-4 py-2.5 bg-gray-900 text-white rounded-xl text-sm font-bold hover:bg-gray-800 transition-colors shadow-sm">
+                        className="flex items-center gap-2 px-4 py-2.5 bg-strong text-white rounded-xl text-sm font-bold hover:bg-strong-2 transition-colors shadow-sm">
                         <Plus size={15} /> QR Propietario
                     </button>
                     <button onClick={() => setPanel('nuevo-visitante')}
-                        className="flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 text-gray-700 rounded-xl text-sm font-bold hover:bg-gray-50 transition-colors shadow-sm">
+                        className="flex items-center gap-2 px-4 py-2.5 bg-surface border border-gray-200 text-gray-700 rounded-xl text-sm font-bold hover:bg-gray-50 transition-colors shadow-sm">
                         <Plus size={15} /> QR Visitante
                     </button>
                     <button onClick={cargar}
-                        className="flex items-center gap-2 px-3 py-2.5 bg-white border border-gray-200 text-gray-500 rounded-xl text-sm hover:bg-gray-50 transition-colors">
+                        className="flex items-center gap-2 px-3 py-2.5 bg-surface border border-gray-200 text-gray-500 rounded-xl text-sm hover:bg-gray-50 transition-colors">
                         <RefreshCw size={14} />
                     </button>
                 </div>
@@ -847,7 +845,7 @@ function PanelAdminQR() {
             </div>
 
             {/* Filtros */}
-            <div className="bg-white rounded-2xl border border-gray-100 p-3 sm:p-4 flex flex-col sm:flex-row gap-3">
+            <div className="bg-surface rounded-2xl border border-gray-100 p-3 sm:p-4 flex flex-col sm:flex-row gap-3">
                 <div className="relative flex-1">
                     <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                     <input
@@ -861,7 +859,7 @@ function PanelAdminQR() {
                     {([['todos', 'Todos'], ['propietario', 'Prop.'], ['visitante', 'Vis.']] as const).map(([val, label]) => (
                         <button key={val} onClick={() => setFiltroTipo(val)}
                             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all
-                                ${filtroTipo === val ? 'bg-white text-gray-900 shadow-sm border border-gray-200' : 'text-gray-400 hover:text-gray-600'}`}>
+                                ${filtroTipo === val ? 'bg-surface text-gray-900 shadow-sm border border-gray-200' : 'text-gray-400 hover:text-gray-600'}`}>
                             {label}
                         </button>
                     ))}
@@ -870,7 +868,7 @@ function PanelAdminQR() {
                     {([['todos', 'Todos'], ['activo', 'Activos'], ['inactivo', 'Inactivos']] as const).map(([val, label]) => (
                         <button key={val} onClick={() => setFiltroEstado(val)}
                             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all
-                                ${filtroEstado === val ? 'bg-white text-gray-900 shadow-sm border border-gray-200' : 'text-gray-400 hover:text-gray-600'}`}>
+                                ${filtroEstado === val ? 'bg-surface text-gray-900 shadow-sm border border-gray-200' : 'text-gray-400 hover:text-gray-600'}`}>
                             {label}
                         </button>
                     ))}
@@ -881,11 +879,11 @@ function PanelAdminQR() {
             {cargando ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     {[1, 2, 3, 4, 5, 6].map(i => (
-                        <div key={i} className="bg-white rounded-2xl border border-gray-100 h-40 animate-pulse" />
+                        <div key={i} className="bg-surface rounded-2xl border border-gray-100 h-40 animate-pulse" />
                     ))}
                 </div>
             ) : qrsFiltrados.length === 0 ? (
-                <div className="bg-white rounded-2xl border border-gray-100 p-12 flex flex-col items-center gap-3">
+                <div className="bg-surface rounded-2xl border border-gray-100 p-12 flex flex-col items-center gap-3">
                     <QrCode size={36} className="text-gray-200" />
                     <p className="text-sm font-semibold text-gray-400">
                         {qrs.length === 0 ? 'No hay QRs generados' : 'Sin resultados para los filtros'}
@@ -897,7 +895,7 @@ function PanelAdminQR() {
                         <div>
                             <div className="flex items-center gap-2 mb-3 px-1">
                                 <div className="w-5 h-5 rounded-md bg-blue-100 flex items-center justify-center">
-                                    <Building2 size={11} className="text-blue-600" />
+                                    <Building2 size={11} className="text-blue-600 dark:text-blue-300" />
                                 </div>
                                 <h3 className="text-sm font-bold text-gray-700">Propietarios</h3>
                                 <span className="text-xs text-gray-400 bg-gray-100 px-2 py-0.5 rounded-md">{propietarios.length}</span>
@@ -914,7 +912,7 @@ function PanelAdminQR() {
                         <div>
                             <div className="flex items-center gap-2 mb-3 px-1">
                                 <div className="w-5 h-5 rounded-md bg-violet-100 flex items-center justify-center">
-                                    <User size={11} className="text-violet-600" />
+                                    <User size={11} className="text-violet-600 dark:text-violet-300" />
                                 </div>
                                 <h3 className="text-sm font-bold text-gray-700">Visitantes</h3>
                                 <span className="text-xs text-gray-400 bg-gray-100 px-2 py-0.5 rounded-md">{visitantes.length}</span>
@@ -937,7 +935,7 @@ function PanelAdminQR() {
             {confirmElim && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
                     <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setConfirmElim(null)} />
-                    <div className="relative bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl space-y-4">
+                    <div className="relative bg-surface rounded-2xl p-6 w-full max-w-sm shadow-2xl space-y-4">
                         <div className="flex items-center gap-3">
                             <div className="w-11 h-11 rounded-xl bg-red-50 flex items-center justify-center">
                                 <Trash2 size={18} className="text-red-500" />
@@ -979,7 +977,7 @@ function TarjetaQR({ qr, onToggle, toggling, onVer, onEliminar }: {
     return (
         <div className={`
             rounded-2xl border overflow-hidden transition-all duration-150 hover:shadow-md hover:-translate-y-0.5
-            ${!activo ? 'bg-gray-50 border-gray-200 opacity-75' : esPropietario ? 'bg-white border-blue-100' : 'bg-white border-violet-100'}
+            ${!activo ? 'bg-gray-50 border-gray-200 opacity-75' : esPropietario ? 'bg-surface border-blue-100' : 'bg-surface border-violet-100'}
         `}>
             {/* Franja top */}
             <div className={`h-1 w-full ${!activo ? 'bg-gray-200' : esPropietario ? 'bg-blue-500' : 'bg-violet-500'}`} />
@@ -999,7 +997,7 @@ function TarjetaQR({ qr, onToggle, toggling, onVer, onEliminar }: {
                             </p>
                         </div>
                         {esPropietario && qr.visitante_nombre && (
-                            <p className="text-xs text-amber-600 font-medium ml-4">
+                            <p className="text-xs text-amber-600 dark:text-amber-400 font-medium ml-4">
                                 Arrendatario: {qr.visitante_nombre}
                             </p>
                         )}
@@ -1009,11 +1007,11 @@ function TarjetaQR({ qr, onToggle, toggling, onVer, onEliminar }: {
                     </div>
                     {/* Badge estado */}
                     {vencido ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-700 shrink-0">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-700 dark:text-amber-300 shrink-0">
                             <Clock size={9} />Vencido
                         </span>
                     ) : activo ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-700 shrink-0">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:text-emerald-300 shrink-0">
                             <BadgeCheck size={9} />Activo
                         </span>
                     ) : (
@@ -1045,7 +1043,7 @@ function TarjetaQR({ qr, onToggle, toggling, onVer, onEliminar }: {
                         title={qr.activo ? 'Desactivar' : 'Activar'}
                         className={`flex items-center justify-center w-9 h-9 rounded-xl border transition-colors disabled:opacity-40
                             ${qr.activo
-                                ? 'bg-emerald-50 border-emerald-200 text-emerald-600 hover:bg-emerald-100'
+                                ? 'bg-emerald-50 border-emerald-200 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100'
                                 : 'bg-gray-100 border-gray-200 text-gray-400 hover:bg-gray-200'}`}>
                         {qr.activo ? <ToggleRight size={17} /> : <ToggleLeft size={17} />}
                     </button>
@@ -1054,7 +1052,7 @@ function TarjetaQR({ qr, onToggle, toggling, onVer, onEliminar }: {
                     <button onClick={() => onEliminar(qr.id)}
                         title="Eliminar QR"
                         className="flex items-center justify-center w-9 h-9 rounded-xl border border-gray-200
-                            bg-white text-gray-400 hover:bg-red-50 hover:text-red-500 hover:border-red-200 transition-colors">
+                            bg-surface text-gray-400 hover:bg-red-50 hover:text-red-500 hover:border-red-200 transition-colors">
                         <Trash2 size={14} />
                     </button>
                 </div>
@@ -1069,7 +1067,7 @@ function ModalVerQR({ qr, onClose }: { qr: any; onClose: () => void }) {
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
             <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-            <div className="relative bg-white rounded-2xl p-6 w-full max-w-xs shadow-2xl flex flex-col items-center gap-5">
+            <div className="relative bg-surface rounded-2xl p-6 w-full max-w-xs shadow-2xl flex flex-col items-center gap-5">
                 <button onClick={onClose} className="absolute top-4 right-4 p-1.5 text-gray-400 hover:text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">
                     <X size={16} />
                 </button>
@@ -1085,9 +1083,9 @@ function ModalVerQR({ qr, onClose }: { qr: any; onClose: () => void }) {
                     <QRImage codigo={qr.codigo} size={200} />
                 </div>
                 {vencido
-                    ? <span className="inline-flex items-center gap-1 px-3 py-1 rounded-md text-xs font-bold bg-amber-100 text-amber-700"><Clock size={11} />Vencido</span>
+                    ? <span className="inline-flex items-center gap-1 px-3 py-1 rounded-md text-xs font-bold bg-amber-100 text-amber-700 dark:text-amber-300"><Clock size={11} />Vencido</span>
                     : qr.activo
-                        ? <span className="inline-flex items-center gap-1 px-3 py-1 rounded-md text-xs font-bold bg-emerald-100 text-emerald-700"><BadgeCheck size={11} />Activo</span>
+                        ? <span className="inline-flex items-center gap-1 px-3 py-1 rounded-md text-xs font-bold bg-emerald-100 text-emerald-700 dark:text-emerald-300"><BadgeCheck size={11} />Activo</span>
                         : <span className="inline-flex items-center gap-1 px-3 py-1 rounded-md text-xs font-bold bg-gray-100 text-gray-500"><ShieldOff size={11} />Inactivo</span>}
                 <button
                     onClick={() => {
@@ -1099,7 +1097,7 @@ function ModalVerQR({ qr, onClose }: { qr: any; onClose: () => void }) {
                             a.click()
                         }
                     }}
-                    className="w-full py-3 bg-gray-900 text-white rounded-xl text-sm font-bold hover:bg-gray-800 transition-colors flex items-center justify-center gap-2">
+                    className="w-full py-3 bg-strong text-white rounded-xl text-sm font-bold hover:bg-strong-2 transition-colors flex items-center justify-center gap-2">
                     <Download size={15} /> Descargar QR
                 </button>
             </div>
@@ -1158,7 +1156,7 @@ function FormNuevoQRPropietario({ onBack }: { onBack: () => void }) {
     }
 
     if (qrGenerado) return (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 flex flex-col items-center gap-5 max-w-sm mx-auto">
+        <div className="bg-surface rounded-2xl border border-gray-100 shadow-sm p-8 flex flex-col items-center gap-5 max-w-sm mx-auto">
             <div className="w-14 h-14 rounded-lg bg-emerald-50 flex items-center justify-center">
                 <CheckCircle2 size={26} className="text-emerald-500" />
             </div>
@@ -1166,13 +1164,13 @@ function FormNuevoQRPropietario({ onBack }: { onBack: () => void }) {
                 <p className="font-bold text-gray-900 text-base">¡QR generado!</p>
                 <p className="text-xs text-gray-500 mt-1">Torre {torre} · Apto {numero}</p>
                 {aptoSelec?.titular_nombre && <p className="text-xs text-gray-400">{aptoSelec.titular_nombre}</p>}
-                {nombreArrendatario && <p className="text-xs text-amber-600">Arrendatario: {nombreArrendatario}</p>}
+                {nombreArrendatario && <p className="text-xs text-amber-600 dark:text-amber-400">Arrendatario: {nombreArrendatario}</p>}
             </div>
             <div className="p-3 bg-gray-50 rounded-2xl border border-gray-100"><QRImage codigo={qrGenerado.codigo} size={180} /></div>
             <div className="flex gap-2 w-full">
                 <button onClick={onBack} className="flex-1 py-2.5 border border-gray-200 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-50 transition-colors">Ver lista</button>
                 <button onClick={() => { const c = document.querySelector('canvas') as HTMLCanvasElement; if (c) { const a = document.createElement('a'); a.download = `qr-T${torre}-${numero}.png`; a.href = c.toDataURL(); a.click() } }}
-                    className="flex-1 py-2.5 bg-gray-900 text-white rounded-xl text-sm font-bold hover:bg-gray-800 transition-colors flex items-center justify-center gap-2">
+                    className="flex-1 py-2.5 bg-strong text-white rounded-xl text-sm font-bold hover:bg-strong-2 transition-colors flex items-center justify-center gap-2">
                     <Download size={14} /> Descargar
                 </button>
             </div>
@@ -1180,7 +1178,7 @@ function FormNuevoQRPropietario({ onBack }: { onBack: () => void }) {
     )
 
     return (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden max-w-2xl">
+        <div className="bg-surface rounded-2xl border border-gray-100 shadow-sm overflow-hidden max-w-2xl">
             <div className="flex items-center gap-3 px-5 py-4 border-b border-gray-100">
                 <button onClick={onBack} className="p-2 text-gray-400 hover:text-gray-700 rounded-xl hover:bg-gray-100 transition-colors">
                     <ChevronLeft size={16} />
@@ -1196,11 +1194,11 @@ function FormNuevoQRPropietario({ onBack }: { onBack: () => void }) {
                     {aptoSelec ? (
                         <div className="flex items-center gap-3 p-3 bg-emerald-50 border border-emerald-200 rounded-xl">
                             <div className="w-9 h-9 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0">
-                                <Building2 size={16} className="text-emerald-600" />
+                                <Building2 size={16} className="text-emerald-600 dark:text-emerald-400" />
                             </div>
                             <div className="flex-1 min-w-0">
-                                <p className="font-bold text-emerald-800 text-sm">{aptoSelec.titular_nombre}</p>
-                                <p className="text-xs text-emerald-600">Torre {aptoSelec.torre} · Apto {aptoSelec.numero} · {vehiculosDelApto.length} veh.</p>
+                                <p className="font-bold text-emerald-800 dark:text-emerald-200 text-sm">{aptoSelec.titular_nombre}</p>
+                                <p className="text-xs text-emerald-600 dark:text-emerald-400">Torre {aptoSelec.torre} · Apto {aptoSelec.numero} · {vehiculosDelApto.length} veh.</p>
                             </div>
                             <button type="button" onClick={() => { setAptoSelec(null); setTorre(''); setNumero('') }}
                                 className="p-1.5 text-emerald-400 hover:text-emerald-700 rounded-lg hover:bg-emerald-100 transition-colors">
@@ -1213,7 +1211,7 @@ function FormNuevoQRPropietario({ onBack }: { onBack: () => void }) {
                                 <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-300" />
                                 <input value={busquedaApto} onChange={e => setBusquedaApto(e.target.value)}
                                     placeholder="Buscar por nombre o número de apto..."
-                                    className="w-full pl-9 pr-3 py-3 text-sm rounded-xl border border-gray-200 focus:outline-none focus:border-gray-400 bg-white text-gray-900" />
+                                    className="w-full pl-9 pr-3 py-3 text-sm rounded-xl border border-gray-200 focus:outline-none focus:border-gray-400 bg-surface text-gray-900" />
                             </div>
                             {cargandoDatos ? (
                                 <div className="py-4 flex justify-center"><div className="w-5 h-5 border-2 border-gray-200 border-t-gray-500 rounded-full animate-spin" /></div>
@@ -1251,21 +1249,21 @@ function FormNuevoQRPropietario({ onBack }: { onBack: () => void }) {
                 <div>
                     <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Fecha de vencimiento (opcional)</label>
                     <input type="datetime-local" value={vencimiento} onChange={e => setVencimiento(e.target.value)}
-                        className="w-full px-3 py-3 text-sm rounded-xl border border-gray-200 focus:outline-none focus:border-gray-400 bg-white text-gray-900" />
+                        className="w-full px-3 py-3 text-sm rounded-xl border border-gray-200 focus:outline-none focus:border-gray-400 bg-surface text-gray-900" />
                 </div>
                 <div>
                     <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Notas internas (opcional)</label>
                     <input value={notas} onChange={e => setNotas(e.target.value)} placeholder="Observaciones…"
-                        className="w-full px-3 py-3 text-sm rounded-xl border border-gray-200 focus:outline-none focus:border-gray-400 bg-white placeholder:text-gray-300 text-gray-900" />
+                        className="w-full px-3 py-3 text-sm rounded-xl border border-gray-200 focus:outline-none focus:border-gray-400 bg-surface placeholder:text-gray-300 text-gray-900" />
                 </div>
                 {error && (
                     <div className="flex items-center gap-2 p-3 bg-red-50 rounded-xl">
                         <XCircle size={14} className="text-red-400 shrink-0" />
-                        <p className="text-xs text-red-600">{error}</p>
+                        <p className="text-xs text-red-600 dark:text-red-400">{error}</p>
                     </div>
                 )}
                 <button type="submit" disabled={loading || !aptoSelec}
-                    className="w-full py-3.5 bg-gray-900 text-white rounded-xl text-sm font-bold hover:bg-gray-800 transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
+                    className="w-full py-3.5 bg-strong text-white rounded-xl text-sm font-bold hover:bg-strong-2 transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
                     {loading ? <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />Generando…</> : <><QrCode size={15} />Generar QR</>}
                 </button>
             </form>
@@ -1314,7 +1312,7 @@ function FormNuevoQRVisitante({ onBack }: { onBack: () => void }) {
     }
 
     if (qrGenerado) return (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 flex flex-col items-center gap-5 max-w-sm mx-auto">
+        <div className="bg-surface rounded-2xl border border-gray-100 shadow-sm p-8 flex flex-col items-center gap-5 max-w-sm mx-auto">
             <div className="w-14 h-14 rounded-lg bg-emerald-50 flex items-center justify-center"><CheckCircle2 size={26} className="text-emerald-500" /></div>
             <div className="text-center">
                 <p className="font-bold text-gray-900">¡QR de visitante generado!</p>
@@ -1325,7 +1323,7 @@ function FormNuevoQRVisitante({ onBack }: { onBack: () => void }) {
             <div className="flex gap-2 w-full">
                 <button onClick={onBack} className="flex-1 py-2.5 border border-gray-200 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-50">Ver lista</button>
                 <button onClick={() => { const c = document.querySelector('canvas') as HTMLCanvasElement; if (c) { const a = document.createElement('a'); a.download = `qr-visitante-${nombre}.png`; a.href = c.toDataURL(); a.click() } }}
-                    className="flex-1 py-2.5 bg-gray-900 text-white rounded-xl text-sm font-bold hover:bg-gray-800 flex items-center justify-center gap-2">
+                    className="flex-1 py-2.5 bg-strong text-white rounded-xl text-sm font-bold hover:bg-strong-2 flex items-center justify-center gap-2">
                     <Download size={14} />Descargar
                 </button>
             </div>
@@ -1333,7 +1331,7 @@ function FormNuevoQRVisitante({ onBack }: { onBack: () => void }) {
     )
 
     return (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden max-w-lg">
+        <div className="bg-surface rounded-2xl border border-gray-100 shadow-sm overflow-hidden max-w-lg">
             <div className="flex items-center gap-3 px-5 py-4 border-b border-gray-100">
                 <button onClick={onBack} className="p-2 text-gray-400 hover:text-gray-700 rounded-xl hover:bg-gray-100 transition-colors"><ChevronLeft size={16} /></button>
                 <div>
@@ -1346,10 +1344,10 @@ function FormNuevoQRVisitante({ onBack }: { onBack: () => void }) {
                     <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Apartamento que visita *</label>
                     {aptoSelec ? (
                         <div className="flex items-center gap-3 p-3 bg-emerald-50 border border-emerald-200 rounded-xl">
-                            <div className="w-9 h-9 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0"><Building2 size={15} className="text-emerald-600" /></div>
+                            <div className="w-9 h-9 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0"><Building2 size={15} className="text-emerald-600 dark:text-emerald-400" /></div>
                             <div className="flex-1 min-w-0">
-                                <p className="font-bold text-emerald-800 text-sm">{aptoSelec.titular_nombre}</p>
-                                <p className="text-xs text-emerald-600">T{aptoSelec.torre} · {aptoSelec.numero}</p>
+                                <p className="font-bold text-emerald-800 dark:text-emerald-200 text-sm">{aptoSelec.titular_nombre}</p>
+                                <p className="text-xs text-emerald-600 dark:text-emerald-400">T{aptoSelec.torre} · {aptoSelec.numero}</p>
                             </div>
                             <button type="button" onClick={() => { setAptoSelec(null); setVisitaA('') }} className="p-1.5 text-emerald-400 hover:text-emerald-700 rounded-lg hover:bg-emerald-100">
                                 <X size={14} />
@@ -1360,7 +1358,7 @@ function FormNuevoQRVisitante({ onBack }: { onBack: () => void }) {
                             <div className="relative">
                                 <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-300" />
                                 <input value={busquedaApto} onChange={e => setBusquedaApto(e.target.value)} placeholder="Buscar apartamento..."
-                                    className="w-full pl-9 pr-3 py-3 text-sm rounded-xl border border-gray-200 focus:outline-none focus:border-gray-400 bg-white text-gray-900" />
+                                    className="w-full pl-9 pr-3 py-3 text-sm rounded-xl border border-gray-200 focus:outline-none focus:border-gray-400 bg-surface text-gray-900" />
                             </div>
                             {busquedaApto.trim() && (
                                 <div className="max-h-40 overflow-y-auto border border-gray-100 rounded-xl divide-y divide-gray-50">
@@ -1386,18 +1384,18 @@ function FormNuevoQRVisitante({ onBack }: { onBack: () => void }) {
                 <div>
                     <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Nombre del visitante *</label>
                     <input value={nombre} onChange={e => setNombre(e.target.value)} required placeholder="Nombre completo"
-                        className="w-full px-3 py-3 text-sm rounded-xl border border-gray-200 focus:outline-none focus:border-gray-400 bg-white placeholder:text-gray-300 text-gray-900" />
+                        className="w-full px-3 py-3 text-sm rounded-xl border border-gray-200 focus:outline-none focus:border-gray-400 bg-surface placeholder:text-gray-300 text-gray-900" />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                     <div>
                         <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Placa (opc.)</label>
                         <input value={placa} onChange={e => setPlaca(e.target.value.toUpperCase())} placeholder="ABC-123"
-                            className="w-full px-3 py-3 text-sm rounded-xl border border-gray-200 focus:outline-none focus:border-gray-400 bg-white placeholder:text-gray-300 text-gray-900 uppercase" />
+                            className="w-full px-3 py-3 text-sm rounded-xl border border-gray-200 focus:outline-none focus:border-gray-400 bg-surface placeholder:text-gray-300 text-gray-900 uppercase" />
                     </div>
                     <div>
                         <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Celular (opc.)</label>
                         <input value={celular} onChange={e => setCelular(e.target.value)} placeholder="3XX XXX XXXX" type="tel"
-                            className="w-full px-3 py-3 text-sm rounded-xl border border-gray-200 focus:outline-none focus:border-gray-400 bg-white placeholder:text-gray-300 text-gray-900" />
+                            className="w-full px-3 py-3 text-sm rounded-xl border border-gray-200 focus:outline-none focus:border-gray-400 bg-surface placeholder:text-gray-300 text-gray-900" />
                     </div>
                 </div>
                 <div>
@@ -1406,7 +1404,7 @@ function FormNuevoQRVisitante({ onBack }: { onBack: () => void }) {
                         {(['carro', 'moto', 'bicicleta'] as const).map(tipo => (
                             <button key={tipo} type="button" onClick={() => setTipoVehiculo(tipo)}
                                 className={`flex flex-col items-center justify-center gap-1.5 py-3 rounded-xl border-2 font-bold text-xs transition-all capitalize
-                                    ${tipoVehiculo === tipo ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-200 bg-white text-gray-400 hover:border-gray-300'}`}>
+                                    ${tipoVehiculo === tipo ? 'border-strong bg-strong text-white' : 'border-gray-200 bg-surface text-gray-400 hover:border-gray-300'}`}>
                                 {tipo === 'carro' ? <Car size={18} /> : <Bike size={18} />}
                                 {tipo}
                             </button>
@@ -1416,16 +1414,16 @@ function FormNuevoQRVisitante({ onBack }: { onBack: () => void }) {
                 <div>
                     <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Fecha de vencimiento (opcional)</label>
                     <input type="datetime-local" value={vencimiento} onChange={e => setVencimiento(e.target.value)}
-                        className="w-full px-3 py-3 text-sm rounded-xl border border-gray-200 focus:outline-none focus:border-gray-400 bg-white text-gray-900" />
+                        className="w-full px-3 py-3 text-sm rounded-xl border border-gray-200 focus:outline-none focus:border-gray-400 bg-surface text-gray-900" />
                 </div>
                 {error && (
                     <div className="flex items-center gap-2 p-3 bg-red-50 rounded-xl">
                         <XCircle size={14} className="text-red-400 shrink-0" />
-                        <p className="text-xs text-red-600">{error}</p>
+                        <p className="text-xs text-red-600 dark:text-red-400">{error}</p>
                     </div>
                 )}
                 <button type="submit" disabled={loading}
-                    className="w-full py-3.5 bg-gray-900 text-white rounded-xl text-sm font-bold hover:bg-gray-800 transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
+                    className="w-full py-3.5 bg-strong text-white rounded-xl text-sm font-bold hover:bg-strong-2 transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
                     {loading ? <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />Generando…</> : <><QrCode size={15} />Generar QR</>}
                 </button>
             </form>

@@ -91,7 +91,7 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <p className="text-center lg:text-left text-[#8a80a6] text-xs mt-5 px-2">
+          <p className="text-center lg:text-left text-muted-ink text-xs mt-5 px-2">
             © {new Date().getFullYear()} El Parque de las Flores · Uso interno
           </p>
         </section>

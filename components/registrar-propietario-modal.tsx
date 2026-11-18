@@ -225,9 +225,9 @@ export default function RegistrarPropietarioModal({ onSuccess }: { onSuccess?: (
     <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) detenerCamara() }}>
       <button
         onClick={() => setOpen(true)}
-        className="w-full flex items-center justify-center gap-2 px-3 py-3 rounded-2xl bg-white border-2 border-[#ffb020]/70 text-[#1c1630] text-sm font-black hover:bg-[#fff7e6] hover:border-[#ffb020] transition-colors active:scale-[0.97]"
+        className="w-full flex items-center justify-center gap-2 px-3 py-3 rounded-2xl bg-surface border-2 border-[#ffb020]/70 text-ink text-sm font-black hover:bg-tint-amber hover:border-[#ffb020] transition-colors active:scale-[0.97]"
       >
-        <QrCode size={16} className="text-[#e8790f] shrink-0" /> Propietario
+        <QrCode size={16} className="text-ember shrink-0" /> Propietario
       </button>
 
       <DialogContent closeTone="light" className="rounded-2xl border-gray-100 p-0 overflow-hidden w-[calc(100vw-1.5rem)] sm:w-full sm:max-w-md max-h-[92dvh] overflow-y-auto">
@@ -253,7 +253,7 @@ export default function RegistrarPropietarioModal({ onSuccess }: { onSuccess?: (
           {errorGeneral && (
             <div className="flex items-start gap-2.5 px-4 py-3 bg-red-50 border border-red-100 rounded-2xl">
               <AlertCircle size={15} className="text-red-400 shrink-0 mt-0.5" />
-              <p className="text-sm text-red-600 flex-1">{errorGeneral}</p>
+              <p className="text-sm text-red-600 dark:text-red-400 flex-1">{errorGeneral}</p>
               <button onClick={() => setErrorGeneral('')} className="text-red-300 hover:text-red-500"><X size={14} /></button>
             </div>
           )}
@@ -261,7 +261,7 @@ export default function RegistrarPropietarioModal({ onSuccess }: { onSuccess?: (
           {/* ── Inicio: elegir cámara o manual ───────────────── */}
           {modo === 'inicio' && (
             <div className="flex flex-col items-center gap-4 py-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-600 text-[10px] font-bold uppercase tracking-wider">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold uppercase tracking-wider">
                 <CheckCircle2 size={11} /> Rápido y seguro
               </span>
 
@@ -325,7 +325,7 @@ export default function RegistrarPropietarioModal({ onSuccess }: { onSuccess?: (
           {modo === 'manual' && (
             <div className="space-y-4">
               <div className="rounded-2xl bg-gray-50 border border-gray-100 p-4 flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-white border border-gray-200 flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-surface border border-gray-200 flex items-center justify-center shrink-0">
                   <Building2 size={16} className="text-gray-400" />
                 </div>
                 <div>
@@ -338,7 +338,7 @@ export default function RegistrarPropietarioModal({ onSuccess }: { onSuccess?: (
                 <div>
                   <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Torre</label>
                   <select value={torreSel} onChange={e => { setTorreSel(e.target.value); setNumeroSel('') }}
-                    className="w-full px-3 py-3 text-sm rounded-xl border border-gray-200 bg-white text-gray-900 focus:outline-none focus:border-gray-400">
+                    className="w-full px-3 py-3 text-sm rounded-xl border border-gray-200 bg-surface text-gray-900 focus:outline-none focus:border-gray-400">
                     <option value="">Elegir…</option>
                     {torresDisponibles.map(t => <option key={t} value={t}>Torre {t}</option>)}
                   </select>
@@ -346,7 +346,7 @@ export default function RegistrarPropietarioModal({ onSuccess }: { onSuccess?: (
                 <div>
                   <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Apartamento</label>
                   <select value={numeroSel} onChange={e => setNumeroSel(e.target.value)} disabled={!torreSel}
-                    className="w-full px-3 py-3 text-sm rounded-xl border border-gray-200 bg-white text-gray-900 focus:outline-none focus:border-gray-400 disabled:bg-gray-50 disabled:text-gray-300">
+                    className="w-full px-3 py-3 text-sm rounded-xl border border-gray-200 bg-surface text-gray-900 focus:outline-none focus:border-gray-400 disabled:bg-gray-50 disabled:text-gray-300">
                     <option value="">Elegir…</option>
                     {numerosDisponibles.map(a => <option key={a.numero} value={a.numero}>{a.numero}</option>)}
                   </select>
@@ -360,7 +360,7 @@ export default function RegistrarPropietarioModal({ onSuccess }: { onSuccess?: (
                 <Search size={15} /> {buscandoManual ? 'Buscando…' : 'Buscar apartamento'}
               </button>
 
-              <p className="flex items-center gap-2 text-[11px] text-emerald-600 bg-emerald-50 border border-emerald-100 rounded-xl px-3 py-2.5">
+              <p className="flex items-center gap-2 text-[11px] text-emerald-600 dark:text-emerald-400 bg-emerald-50 border border-emerald-100 rounded-xl px-3 py-2.5">
                 <CheckCircle2 size={13} className="shrink-0" />
                 Una vez selecciones el apartamento, podrás continuar con el registro.
               </p>
@@ -389,7 +389,7 @@ export default function RegistrarPropietarioModal({ onSuccess }: { onSuccess?: (
 
                 {info.ultimoAcceso && (
                   <div className={`flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg w-fit
-                    ${info.ultimoAcceso.tipo_acceso === 'entrada' ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-600'}`}>
+                    ${info.ultimoAcceso.tipo_acceso === 'entrada' ? 'bg-emerald-50 text-emerald-700 dark:text-emerald-300' : 'bg-gray-100 text-gray-600'}`}>
                     {info.ultimoAcceso.tipo_acceso === 'entrada' ? <LogIn size={12} /> : <LogOut size={12} />}
                     Último: {info.ultimoAcceso.tipo_acceso === 'entrada' ? 'Entró' : 'Salió'} · {fmtCol(info.ultimoAcceso.fecha_acceso, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
                   </div>
@@ -426,7 +426,7 @@ export default function RegistrarPropietarioModal({ onSuccess }: { onSuccess?: (
                   value={vigilanteId}
                   onChange={e => setVigilanteId(e.target.value)}
                   className={`w-full px-3 py-3 text-sm rounded-xl border cursor-pointer font-semibold focus:outline-none focus:border-gray-400 transition-colors
-                    ${!vigilanteId ? 'border-red-200 bg-red-50/60 text-gray-400' : 'border-emerald-300 bg-white text-gray-900'}`}
+                    ${!vigilanteId ? 'border-red-200 bg-red-50/60 text-gray-400' : 'border-emerald-300 bg-surface text-gray-900'}`}
                 >
                   <option value="">— Selecciona un vigilante —</option>
                   {vigilantes.map(v => <option key={v.id} value={v.id}>{v.nombre}</option>)}
@@ -435,7 +435,7 @@ export default function RegistrarPropietarioModal({ onSuccess }: { onSuccess?: (
                   <p className="mt-1 text-[11px] text-red-500 font-medium">Obligatorio</p>
                 )}
                 {vigilanteId && (
-                  <p className="mt-1 text-[11px] text-emerald-600 font-semibold">
+                  <p className="mt-1 text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
                     ✓ {vigilantes.find(v => v.id === vigilanteId)?.nombre}
                   </p>
                 )}
