@@ -154,39 +154,29 @@ function Dato({ icon: Icon, label, value, className = '' }: { icon: any; label: 
   )
 }
 
-// Tarjeta de resumen (KPI) de la parte superior.
-function TileKpi({ variante, etiqueta, valor, sub, acciones }: {
-  variante: 'hero' | 'plain' | 'amber'
+// Tarjeta de resumen (KPI) de la parte superior. Todas iguales: mismo estilo y misma altura.
+function TileKpi({ etiqueta, valor, sub, acciones }: {
   etiqueta: string
   valor: string
   sub?: string
   acciones?: React.ReactNode
 }) {
-  const clase = variante === 'hero'
-    ? 'bg-header border-header text-white'
-    : variante === 'amber'
-      ? 'bg-tint-amber border-tint-amber-line text-ink'
-      : 'bg-surface border-line text-ink'
   return (
-    <div className={`relative rounded-2xl border p-3.5 sm:p-4 min-w-0 overflow-hidden ${clase}`}>
-      {variante === 'hero' && (
-        <span aria-hidden className="pointer-events-none absolute -right-8 -top-10 w-32 h-32 rounded-full bg-brand/20 blur-2xl" />
-      )}
-      <div className="relative flex items-start justify-between gap-2 min-h-[1.5rem]">
-        <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] opacity-70 truncate pt-1">{etiqueta}</p>
+    <div className="relative flex flex-col h-full min-h-[7rem] min-w-0 rounded-2xl border border-line bg-surface p-3.5 sm:p-4 text-ink">
+      <div className="flex items-start justify-between gap-2 h-7">
+        <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted-ink truncate pt-1.5">{etiqueta}</p>
         {acciones && <div className="flex items-center gap-1 shrink-0">{acciones}</div>}
       </div>
-      <p className="relative mt-1.5 text-xl sm:text-2xl font-black tabular-nums leading-none truncate">{valor}</p>
-      {sub && <p className="relative mt-2 text-[11px] font-semibold opacity-70 truncate" title={sub}>{sub}</p>}
+      <p className="mt-2 text-xl sm:text-2xl font-black tabular-nums leading-none truncate">{valor}</p>
+      <p className="mt-auto pt-2 text-[11px] font-semibold text-muted-ink truncate min-h-[1.1rem]" title={sub}>{sub || '\u00a0'}</p>
     </div>
   )
 }
 
-function BotonTile({ onClick, titulo, hero, children }: { onClick: () => void; titulo: string; hero?: boolean; children: React.ReactNode }) {
+function BotonTile({ onClick, titulo, children }: { onClick: () => void; titulo: string; children: React.ReactNode }) {
   return (
     <button type="button" onClick={onClick} title={titulo} aria-label={titulo}
-      className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors
-        ${hero ? 'bg-white/10 text-white hover:bg-white/20' : 'bg-surface-3 text-ink-2 hover:bg-tint-amber-2'}`}>
+      className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors bg-surface-3 text-ink-2 hover:bg-tint-amber-2">
       {children}
     </button>
   )
@@ -437,7 +427,6 @@ function FilaVehiculo({ v, activa, calcularCobro, onAbrir, onSalida }: {
   const { total } = calcularCobro(v.fecha_entrada, v.tipo_vehiculo)
   const seg = Math.max(0, Math.floor((ahora - new Date(v.fecha_entrada).getTime()) / 1000))
   const cobrando = total > 0
-  const pct = progresoBloque(seg, !cobrando)
 
   const esCarro = v.tipo_vehiculo?.toLowerCase() === 'carro'
   const esElectrica = v.placa?.toUpperCase() === 'ELECTRICA'
@@ -451,13 +440,10 @@ function FilaVehiculo({ v, activa, calcularCobro, onAbrir, onSalida }: {
       onClick={onAbrir}
       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onAbrir() } }}
       aria-label={`Ver detalle de ${placa}`}
-      className={`relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2.5 pl-5 pr-4 py-3.5 pb-4 cursor-pointer outline-none transition-colors
+      className={`relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2.5 pl-5 pr-4 py-3.5 cursor-pointer outline-none transition-colors
         lg:grid-cols-[12rem_minmax(0,1fr)_9.5rem_7.5rem_6.5rem] lg:gap-x-4
         focus-visible:bg-surface-2 ${activa ? 'bg-tint-amber' : 'hover:bg-surface-2'}`}
     >
-      {/* Riel de estado: ámbar si ya está cobrando */}
-      <span aria-hidden className={`absolute inset-y-0 left-0 w-1 ${cobrando ? 'bg-gradient-to-b from-brand to-brand-2' : 'bg-line'}`} />
-
       {/* Placa */}
       <div className="col-start-1 row-start-1 lg:col-start-auto lg:row-start-auto">
         <PlacaTexto placa={placa} tipo={v.tipo_vehiculo} />
@@ -504,14 +490,6 @@ function FilaVehiculo({ v, activa, calcularCobro, onAbrir, onSalida }: {
       >
         <LogOut size={14} className="text-ember" aria-hidden /> Salida
       </button>
-
-      {/* Avance del bloque vigente */}
-      <span aria-hidden className="absolute inset-x-0 bottom-0 h-[3px] bg-line-soft">
-        <span
-          className="block h-full bg-gradient-to-r from-brand to-brand-2 transition-[width] duration-1000 ease-linear"
-          style={{ width: `${pct * 100}%` }}
-        />
-      </span>
     </div>
   )
 }
@@ -1228,19 +1206,17 @@ export default function VisitantesPage() {
             {/* ══ RESUMEN ══ */}
             <section aria-label="Resumen" className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
               <TileKpi
-                variante="hero"
                 etiqueta={etiquetaHoy}
                 valor={formatPesos(totales.hoy)}
                 sub={subHoy}
                 acciones={<>
                   {rangoHoy && (
-                    <BotonTile hero onClick={() => setRangoHoy(null)} titulo="Volver a hoy"><RotateCcw size={13} /></BotonTile>
+                    <BotonTile onClick={() => setRangoHoy(null)} titulo="Volver a hoy"><RotateCcw size={13} /></BotonTile>
                   )}
-                  <BotonTile hero onClick={() => setModalRango(true)} titulo="Elegir día u horario"><CalendarDays size={13} /></BotonTile>
+                  <BotonTile onClick={() => setModalRango(true)} titulo="Elegir día u horario"><CalendarDays size={13} /></BotonTile>
                 </>}
               />
               <TileKpi
-                variante="plain"
                 etiqueta={etiquetaMes}
                 valor={formatPesos(totales.mes)}
                 sub={mesEsActual ? 'Acumulado del mes' : 'Mes seleccionado'}
@@ -1258,18 +1234,16 @@ export default function VisitantesPage() {
                 </>}
               />
               <TileKpi
-                variante="plain"
                 etiqueta="Adentro ahora"
                 valor={String(visitantes.length)}
                 sub={`${totalCarros} ${totalCarros === 1 ? 'carro' : 'carros'} · ${totalMotos} ${totalMotos === 1 ? 'moto' : 'motos'}`}
                 acciones={<span className="w-7 h-7 rounded-lg bg-surface-3 text-ink-2 flex items-center justify-center"><Car size={14} aria-hidden /></span>}
               />
               <TileKpi
-                variante="amber"
                 etiqueta="Por cobrar ahora"
                 valor={formatPesos(porCobrar)}
                 sub={`${cobrandoN} cobrando · ${visitantes.length - cobrandoN} gratis`}
-                acciones={<span className="w-7 h-7 rounded-lg bg-tint-amber-2 text-ember flex items-center justify-center"><Banknote size={14} aria-hidden /></span>}
+                acciones={<span className="w-7 h-7 rounded-lg bg-surface-3 text-ink-2 flex items-center justify-center"><Banknote size={14} aria-hidden /></span>}
               />
             </section>
             {modalRango && (
