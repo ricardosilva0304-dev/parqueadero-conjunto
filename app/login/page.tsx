@@ -29,7 +29,7 @@ function Diagonal() {
   return (
     <span
       aria-hidden
-      className="pointer-events-none absolute inset-y-0 right-0 w-40 bg-gradient-to-br from-[#ffb020]/20 to-[#ff7a2f]/5
+      className="pointer-events-none absolute inset-y-0 right-0 w-40 bg-gradient-to-br from-brand/20 to-brand-2/5
         [clip-path:polygon(40%_0,100%_0,100%_100%,0_100%)]"
     />
   )
@@ -37,18 +37,18 @@ function Diagonal() {
 
 function Logo({ className = 'w-14 h-14', icono = 26 }: { className?: string; icono?: number }) {
   return (
-    <span className={`${className} rounded-lg bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] flex items-center justify-center shrink-0 shadow-[0_10px_24px_-8px_rgba(255,140,40,0.9)]`}>
-      <Car size={icono} className="text-[#2a1600]" strokeWidth={2.4} />
+    <span className={`${className} rounded-lg bg-gradient-to-br from-brand to-brand-2 flex items-center justify-center shrink-0 shadow-[0_10px_24px_-8px_rgba(255,140,40,0.9)]`}>
+      <Car size={icono} className="text-brand-ink" strokeWidth={2.4} />
     </span>
   )
 }
 
 export default function LoginPage() {
   return (
-    <div className="relative min-h-dvh overflow-hidden bg-gradient-to-b from-[#161027] to-[#0d0a16]
+    <div className="relative min-h-dvh overflow-hidden bg-gradient-to-b from-header to-[#0d0a16]
       pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
       {/* Luces de fondo */}
-      <div className="pointer-events-none absolute -left-32 -top-32 w-[420px] h-[420px] rounded-full bg-[#ffb020]/10 blur-3xl" />
+      <div className="pointer-events-none absolute -left-32 -top-32 w-[420px] h-[420px] rounded-full bg-brand/10 blur-3xl" />
       <div className="pointer-events-none absolute -right-32 bottom-0 w-[420px] h-[420px] rounded-full bg-fuchsia-500/10 blur-3xl" />
 
       <div className="relative min-h-dvh mx-auto w-full max-w-6xl grid lg:grid-cols-[1.1fr_1fr] items-center gap-8 lg:gap-16 px-4 sm:px-8 py-8 lg:py-12">
@@ -57,7 +57,7 @@ export default function LoginPage() {
           <Logo className="w-16 h-16 lg:w-20 lg:h-20" icono={30} />
           <h1 className="mt-5 text-2xl sm:text-3xl lg:text-5xl font-black text-white leading-tight tracking-tight">
             Agrupación Residencial
-            <span className="block text-[#ffc966]">El Parque de las Flores</span>
+            <span className="block text-[#a5f3fc]">El Parque de las Flores</span>
           </h1> 
           <p className="mt-3 text-[#b9b0d0] text-sm sm:text-base max-w-md">
             Sistema de gestión de parqueadero
@@ -68,7 +68,7 @@ export default function LoginPage() {
             {FUNCIONES.map(({ icon: Icon, titulo, texto }) => (
               <li key={titulo} className="flex items-center gap-4 rounded-2xl bg-white/[0.04] border border-white/[0.07] p-3">
                 <span className="w-11 h-11 rounded-xl bg-white/[0.07] flex items-center justify-center shrink-0">
-                  <Icon size={20} className="text-[#ffb020]" />
+                  <Icon size={20} className="text-brand" />
                 </span>
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-white">{titulo}</p>
@@ -105,7 +105,7 @@ const CLASE_INPUT = `
   bg-white/[0.05] border border-white/10
   placeholder:text-white/25
   hover:border-white/20
-  focus:outline-none focus:border-[#ffb020]/70 focus:bg-white/[0.07] focus:ring-4 focus:ring-[#ffb020]/15
+  focus:outline-none focus:border-brand/70 focus:bg-white/[0.07] focus:ring-4 focus:ring-brand/15
   transition-all duration-150
 `
 
@@ -153,7 +153,7 @@ function LoginForm() {
             onClick={() => setVerClave(v => !v)}
             aria-label={verClave ? 'Ocultar contraseña' : 'Mostrar contraseña'}
             className="absolute right-1.5 top-1.5 w-9 h-9 rounded-xl flex items-center justify-center text-[#b9b0d0]
-              hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-2 focus-visible:outline-[#ffb020]"
+              hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-2 focus-visible:outline-brand"
           >
             {verClave ? <EyeOff size={18} /> : <Eye size={18} />}
           </button>
@@ -171,16 +171,16 @@ function LoginForm() {
       <button
         type="submit"
         disabled={pending}
-        className="w-full h-12 mt-2 rounded-2xl text-[15px] font-bold text-[#2a1600]
-          bg-gradient-to-r from-[#ffb020] to-[#ff8a2a]
+        className="w-full h-12 mt-2 rounded-2xl text-[15px] font-bold text-brand-ink
+          bg-gradient-to-r from-brand to-brand
           shadow-[0_12px_28px_-12px_rgba(255,140,40,0.9)]
           hover:brightness-105 active:scale-[0.98]
-          focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffb020]
+          focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand
           transition-all duration-150 disabled:opacity-70 disabled:cursor-not-allowed
           flex items-center justify-center gap-2.5"
       >
         {pending
-          ? <><span className="w-4 h-4 border-2 border-[#2a1600]/25 border-t-[#2a1600] rounded-full animate-spin" /> Entrando...</>
+          ? <><span className="w-4 h-4 border-2 border-brand-ink/25 border-t-brand-ink rounded-full animate-spin" /> Entrando...</>
           : <><LogIn size={18} strokeWidth={2.5} /> Entrar</>}
       </button>
     </form>

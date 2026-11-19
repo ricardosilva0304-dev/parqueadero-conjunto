@@ -20,7 +20,7 @@ const TORRES = ['5', '6', '7', '8', '1']
 const APTOS_TORRE_1 = ['101', '102', '103', '104', '105']
 
 const inputClass = `w-full px-3 py-2.5 text-sm rounded-xl border border-line
-  focus:outline-none focus:ring-2 focus:ring-[#ffb020]/25 focus:border-[#ffb020]
+  focus:outline-none focus:ring-2 focus:ring-brand/25 focus:border-brand
   bg-surface placeholder:text-faint text-ink transition-all`
 const labelClass = 'block text-xs font-bold text-muted-ink uppercase tracking-widest mb-1.5'
 
@@ -52,7 +52,7 @@ function TipoIcon({ tipo, size = 16, className = '' }: { tipo: string; size?: nu
 // Paleta de colores por tipo de vehículo — la misma que ya usamos en
 // Accesos (azul = carro, violeta = moto); acá se suma ámbar para bici.
 const TIPO_CFG: Record<string, { chip: string; accent: string; label: string; soft: string; text: string }> = {
-    carro: { chip: 'bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] text-[#2a1600]', accent: 'bg-gradient-to-br from-[#ffb020] to-[#ff7a2f]', label: 'Carro', soft: 'bg-tint-amber', text: 'text-ember' },
+    carro: { chip: 'bg-gradient-to-br from-brand to-brand-2 text-brand-ink', accent: 'bg-gradient-to-br from-brand to-brand-2', label: 'Carro', soft: 'bg-tint-amber', text: 'text-ember' },
     moto: { chip: 'bg-gradient-to-br from-fuchsia-500 to-fuchsia-600 text-white', accent: 'bg-gradient-to-br from-fuchsia-500 to-fuchsia-600', label: 'Moto', soft: 'bg-fuchsia-50', text: 'text-fuchsia-600 dark:text-fuchsia-300' },
     bicicleta: { chip: 'bg-gradient-to-br from-violet-500 to-violet-600 text-white', accent: 'bg-gradient-to-br from-violet-500 to-violet-600', label: 'Bicicleta', soft: 'bg-violet-50', text: 'text-violet-600 dark:text-violet-300' },
 }
@@ -85,8 +85,8 @@ const CARD_CFG: Record<string, {
     stripBg: string; stripDivide: string; stripIcon: string
 }> = {
     carro: {
-        grad: 'linear-gradient(120deg,#d97706 0%,#7c2d12 55%,#1c1630 100%)', iconBox: 'bg-gradient-to-br from-[#ffb020] to-[#ff7a2f]',
-        badgeBg: 'bg-tint-amber', badgeText: 'text-ember', badgeIcon: 'bg-gradient-to-br from-[#ffb020] to-[#ff7a2f]',
+        grad: 'linear-gradient(120deg,#d97706 0%,#7c2d12 55%,#1c1630 100%)', iconBox: 'bg-gradient-to-br from-brand to-brand-2',
+        badgeBg: 'bg-tint-amber', badgeText: 'text-ember', badgeIcon: 'bg-gradient-to-br from-brand to-brand-2',
         avatarBg: 'bg-tint-amber', avatarIcon: 'text-ember',
         stripBg: 'bg-tint-amber', stripDivide: 'divide-tint-amber-line', stripIcon: 'bg-tint-amber-2 text-ember',
     },
@@ -168,9 +168,9 @@ function HistorialVehiculoModal({ v, onClose }: { v: Vehiculo | null; onClose: (
     return (
         <Dialog open={!!v} onOpenChange={o => { if (!o) onClose() }}>
             <DialogContent closeTone="light" className="sm:max-w-lg rounded-2xl border-line p-0 overflow-hidden w-[calc(100vw-2rem)] sm:w-full max-h-[90dvh] flex flex-col gap-0">
-                <DialogHeader className="px-5 pt-5 pb-4 pr-14 bg-[#161027] shrink-0">
+                <DialogHeader className="px-5 pt-5 pb-4 pr-14 bg-header shrink-0">
                     <DialogTitle className="text-base font-black text-white flex items-center gap-2">
-                        <History size={16} className="text-[#ffb020]" /> Historial de accesos
+                        <History size={16} className="text-brand" /> Historial de accesos
                     </DialogTitle>
                     {v && (
                         <p className="text-xs text-white/60 mt-0.5">
@@ -183,7 +183,7 @@ function HistorialVehiculoModal({ v, onClose }: { v: Vehiculo | null; onClose: (
                 <div className="flex-1 overflow-y-auto bg-app p-3 sm:p-4 space-y-2.5 min-h-[200px]">
                     {cargando ? (
                         <div className="flex items-center justify-center py-14">
-                            <div className="w-8 h-8 rounded-full border-2 border-line border-t-[#ff7a2f] animate-spin" />
+                            <div className="w-8 h-8 rounded-full border-2 border-line border-t-brand-2 animate-spin" />
                         </div>
                     ) : error ? (
                         <p className="text-sm text-red-600 dark:text-red-400 text-center py-10">{error}</p>
@@ -200,9 +200,9 @@ function HistorialVehiculoModal({ v, onClose }: { v: Vehiculo | null; onClose: (
                         const esHoy = dia === hoy
                         const ent = items.filter(a => a.tipo_acceso === 'entrada').length
                         return (
-                            <div key={dia} className={`rounded-2xl border overflow-hidden bg-surface ${esHoy ? 'border-[#161027]/25 shadow-sm' : 'border-line-soft'}`}>
+                            <div key={dia} className={`rounded-2xl border overflow-hidden bg-surface ${esHoy ? 'border-header/25 shadow-sm' : 'border-line-soft'}`}>
                                 <button type="button" onClick={() => setCerrados(c => ({ ...c, [dia]: abierto }))}
-                                    className={`w-full flex items-center gap-3 px-3.5 py-3 text-left transition-colors ${esHoy ? 'bg-[#161027]' : 'hover:bg-surface-2'}`}>
+                                    className={`w-full flex items-center gap-3 px-3.5 py-3 text-left transition-colors ${esHoy ? 'bg-header' : 'hover:bg-surface-2'}`}>
                                     <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${esHoy ? 'bg-white/15' : 'bg-app'}`}>
                                         <CalendarDays size={15} className={esHoy ? 'text-white' : 'text-muted-ink'} />
                                     </span>
@@ -558,8 +558,8 @@ export default function VehiculosPage() {
 
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div className="flex items-center gap-3 min-w-0">
-                            <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] flex items-center justify-center shrink-0 shadow-[0_10px_20px_-10px_rgba(255,122,47,0.95)]">
-                                <Car size={20} className="text-[#2a1600]" strokeWidth={2.4} />
+                            <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-brand to-brand-2 flex items-center justify-center shrink-0 shadow-[0_10px_20px_-10px_rgba(59,130,246,0.95)]">
+                                <Car size={20} className="text-brand-ink" strokeWidth={2.4} />
                             </span>
                             <div className="min-w-0">
                                 <h1 className="text-xl sm:text-2xl font-black text-ink tracking-tight">Vehículos</h1>
@@ -604,7 +604,7 @@ export default function VehiculosPage() {
                                     value={busqueda}
                                     onChange={e => setBusqueda(e.target.value)}
                                     placeholder="Buscar por apto (5-101), placa o propietario…"
-                                    className="w-full pl-10 pr-9 py-3 text-sm rounded-xl border border-line focus:outline-none focus:border-[#ffb020] focus:ring-2 focus:ring-[#ffb020]/25 bg-surface text-ink placeholder:text-faint transition-all"
+                                    className="w-full pl-10 pr-9 py-3 text-sm rounded-xl border border-line focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/25 bg-surface text-ink placeholder:text-faint transition-all"
                                 />
                                 {busqueda && (
                                     <button onClick={() => setBusqueda('')} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-faint hover:text-ink">
@@ -614,7 +614,7 @@ export default function VehiculosPage() {
                             </div>
                             {isAdmin && (
                                 <button onClick={abrirNuevo}
-                                    className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] text-[#2a1600] text-sm font-black hover:brightness-105 active:scale-[0.97] transition-all shadow-[0_10px_20px_-10px_rgba(255,122,47,0.85)] shrink-0">
+                                    className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-gradient-to-r from-brand to-brand-2 text-brand-ink text-sm font-black hover:brightness-105 active:scale-[0.97] transition-all shadow-[0_10px_20px_-10px_rgba(59,130,246,0.85)] shrink-0">
                                     <Plus size={16} />
                                     <span className="hidden sm:inline">Registrar vehículo</span>
                                     <span className="sm:hidden">Nuevo</span>
@@ -632,14 +632,14 @@ export default function VehiculosPage() {
                                 ] as const).map(([val, label, icon]) => (
                                     <button key={val} onClick={() => setFiltroTipo(val)}
                                         className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all
-                                            ${filtroTipo === val ? 'bg-[#161027] text-white shadow-sm' : 'text-muted-ink hover:text-ink'}`}>
+                                            ${filtroTipo === val ? 'bg-header text-white shadow-sm' : 'text-muted-ink hover:text-ink'}`}>
                                         {icon}{label}
                                     </button>
                                 ))}
                             </div>
                             <button onClick={() => setMasFiltros(v => !v)}
                                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all border
-                                    ${masFiltros || filtroRelacion !== 'todos' ? 'bg-[#161027] text-white border-[#161027]' : 'border-line text-ink-2 hover:bg-surface-2'}`}>
+                                    ${masFiltros || filtroRelacion !== 'todos' ? 'bg-header text-white border-header' : 'border-line text-ink-2 hover:bg-surface-2'}`}>
                                 <SlidersHorizontal size={12} />Relación
                                 <ChevronDown size={12} className={`transition-transform ${masFiltros ? 'rotate-180' : ''}`} />
                             </button>
@@ -675,8 +675,8 @@ export default function VehiculosPage() {
                             {gruposPorTorre.map(({ torre, items }) => (
                                 <div key={torre}>
                                     <div className="flex items-center gap-2 mb-2.5 px-1">
-                                        <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] flex items-center justify-center shrink-0">
-                                            <Building size={12} className="text-[#2a1600]" />
+                                        <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-brand to-brand-2 flex items-center justify-center shrink-0">
+                                            <Building size={12} className="text-brand-ink" />
                                         </div>
                                         <h3 className="text-sm font-bold text-ink">Torre {torre}</h3>
                                         <span className="text-xs text-muted-ink bg-app px-2 py-0.5 rounded-md">{items.length}</span>
@@ -706,7 +706,7 @@ export default function VehiculosPage() {
                             </button>
                             {isAdmin && (
                                 <button onClick={abrirNuevo}
-                                    className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] text-[#2a1600] text-sm font-black hover:brightness-105 active:scale-[0.97] transition-all shadow-[0_10px_20px_-10px_rgba(255,122,47,0.85)]">
+                                    className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-brand to-brand-2 text-brand-ink text-sm font-black hover:brightness-105 active:scale-[0.97] transition-all shadow-[0_10px_20px_-10px_rgba(59,130,246,0.85)]">
                                     <Plus size={16} /> Registrar vehículo
                                 </button>
                             )}
@@ -721,7 +721,7 @@ export default function VehiculosPage() {
             {/* ── MODAL CRUD VEHÍCULO ─────────────────────────────────── */}
             <Dialog open={modalOpen} onOpenChange={setModalOpen}>
                 <DialogContent closeTone="light" className="sm:max-w-md rounded-2xl border-line p-0 overflow-hidden w-[calc(100vw-2rem)] sm:w-full max-h-[92dvh] overflow-y-auto">
-                    <DialogHeader className="px-5 pt-5 pb-4 pr-14 border-b border-white/10 bg-[#161027]">
+                    <DialogHeader className="px-5 pt-5 pb-4 pr-14 border-b border-white/10 bg-header">
                         <DialogTitle className="text-base font-black text-white">{editando ? 'Editar vehículo' : 'Registrar vehículo'}</DialogTitle>
                         {editando
                             ? <p className="text-xs text-white/50 mt-0.5 font-mono">{labelApto(editando.torre, editando.numero)} · {editando.placa}</p>
@@ -732,7 +732,7 @@ export default function VehiculosPage() {
                             <label className={labelClass}>Tipo de vehículo <span className="text-red-400">*</span></label>
                             <div className="grid grid-cols-3 gap-2">
                                 {[
-                                    { value: 'carro', label: 'Carro', icon: <Car size={20} />, active: 'border-[#ffb020] bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] text-[#2a1600]' },
+                                    { value: 'carro', label: 'Carro', icon: <Car size={20} />, active: 'border-brand bg-gradient-to-br from-brand to-brand-2 text-brand-ink' },
                                     { value: 'moto', label: 'Moto', icon: <Bike size={20} />, active: 'border-fuchsia-500 bg-gradient-to-br from-fuchsia-500 to-fuchsia-600 text-white' },
                                     { value: 'bicicleta', label: 'Bici', icon: <Bike size={18} strokeWidth={2.4} />, active: 'border-violet-500 bg-gradient-to-br from-violet-500 to-violet-600 text-white' },
                                 ].map(({ value, label, icon, active }) => (
@@ -768,7 +768,7 @@ export default function VehiculosPage() {
                             <label className={labelClass}>Relación con el apto <span className="text-red-400">*</span></label>
                             <div className="grid grid-cols-2 gap-2">
                                 {[
-                                    { value: 'propietario', label: 'Propietario', active: 'border-[#ffb020] bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] text-[#2a1600]' },
+                                    { value: 'propietario', label: 'Propietario', active: 'border-brand bg-gradient-to-br from-brand to-brand-2 text-brand-ink' },
                                     { value: 'arrendatario', label: 'Arrendatario', active: 'border-fuchsia-500 bg-gradient-to-br from-fuchsia-500 to-fuchsia-600 text-white' },
                                 ].map(({ value, label, active }) => (
                                     <button key={value} type="button" onClick={() => setForm(f => ({ ...f, relacion: value }))}
@@ -788,7 +788,7 @@ export default function VehiculosPage() {
                             <button type="button" onClick={() => setModalOpen(false)}
                                 className="flex-1 py-3 rounded-xl border border-line text-sm font-bold text-ink-2 hover:bg-surface-2 transition-colors">Cancelar</button>
                             <button type="submit" disabled={guardando}
-                                className="flex-1 py-3 rounded-xl bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] text-[#2a1600] text-sm font-black shadow-[0_12px_24px_-12px_rgba(255,122,47,0.85)] hover:brightness-105 active:scale-[0.97] transition-all disabled:opacity-50 disabled:shadow-none">
+                                className="flex-1 py-3 rounded-xl bg-gradient-to-r from-brand to-brand-2 text-brand-ink text-sm font-black shadow-[0_12px_24px_-12px_rgba(59,130,246,0.85)] hover:brightness-105 active:scale-[0.97] transition-all disabled:opacity-50 disabled:shadow-none">
                                 {guardando ? 'Guardando…' : editando ? 'Guardar cambios' : 'Registrar'}
                             </button>
                         </div>

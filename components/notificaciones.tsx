@@ -123,7 +123,7 @@ export function AvisoEmergente({ aviso, onAbrir, onCerrar }: { aviso: Notificaci
           ${urgente ? 'bg-red-600 text-white border-red-400/50' : 'bg-surface text-ink border-line'}`}
       >
         <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0
-          ${urgente ? 'bg-white/20' : 'bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] text-[#2a1600]'}`}>
+          ${urgente ? 'bg-white/20' : 'bg-gradient-to-br from-brand to-brand-2 text-brand-ink'}`}>
           <BellRing size={18} />
         </span>
         <span className="min-w-0 flex-1">
@@ -235,7 +235,7 @@ export function PanelAvisos({ abierto, onCerrar, esAdmin, userId, items, leidas,
               rows={3}
               placeholder="Ej: Hoy no se permite el ingreso de domicilios por la portería norte."
               className="w-full px-3 py-2.5 text-sm rounded-xl border border-line bg-surface text-ink placeholder:text-faint resize-none
-                focus:outline-none focus:border-[#ffb020] focus:ring-2 focus:ring-[#ffb020]/25"
+                focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/25"
             />
             <div className="flex flex-wrap items-center gap-2">
               <div className="inline-flex rounded-lg border border-line overflow-hidden text-xs font-semibold" role="group" aria-label="Prioridad">
@@ -249,13 +249,13 @@ export function PanelAvisos({ abierto, onCerrar, esAdmin, userId, items, leidas,
                 ))}
               </div>
               <select value={destinatario} onChange={e => setDestinatario(e.target.value as any)} aria-label="Destinatarios"
-                className="text-xs font-semibold rounded-lg border border-line bg-surface text-ink-2 px-2 py-1.5 focus:outline-none focus:border-[#ffb020]">
+                className="text-xs font-semibold rounded-lg border border-line bg-surface text-ink-2 px-2 py-1.5 focus:outline-none focus:border-brand">
                 <option value="vigilante">Vigilantes</option>
                 <option value="todos">Todos</option>
               </select>
               <button type="submit" disabled={enviando || !mensaje.trim()}
-                className="ml-auto inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-bold text-[#2a1600]
-                  bg-gradient-to-r from-[#ffb020] to-[#ff8a2a] disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 transition">
+                className="ml-auto inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-bold text-brand-ink
+                  bg-gradient-to-r from-brand to-brand disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 transition">
                 <Send size={14} /> {enviando ? 'Enviando…' : 'Enviar'}
               </button>
             </div>
@@ -280,7 +280,7 @@ export function PanelAvisos({ abierto, onCerrar, esAdmin, userId, items, leidas,
                 const urgente = n.prioridad === 'urgente'
                 return (
                   <li key={n.id} className={`px-4 py-3.5 flex gap-3 ${nuevo ? 'bg-tint-amber' : ''}`}>
-                    <span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${nuevo ? (urgente ? 'bg-red-500' : 'bg-[#ffb020]') : 'bg-transparent'}`} />
+                    <span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${nuevo ? (urgente ? 'bg-red-500' : 'bg-brand') : 'bg-transparent'}`} />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 text-xs text-muted-ink">
                         {urgente && <span className="px-1.5 py-0.5 rounded bg-red-600 text-white text-[10px] font-bold">URGENTE</span>}

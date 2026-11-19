@@ -14,9 +14,9 @@ import {
 } from '@/lib/theme'
 
 // ── Paleta compartida con el Sidebar y el resto del panel ──────
-// tinta violeta #1c1630 / #161027 · caléndula #ffb020 → #ff7a2f.
+// tinta violeta #1c1630 / #161027 · caléndula #22d3ee → #3b82f6.
 const inputClass = `w-full px-3 py-3 text-sm rounded-xl border border-line
-  focus:outline-none focus:border-[#ffb020] focus:ring-2 focus:ring-[#ffb020]/25 bg-surface text-ink transition-all`
+  focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/25 bg-surface text-ink transition-all`
 const labelClass = "block text-xs font-bold text-muted-ink uppercase tracking-widest mb-1.5"
 
 // Ahora apunta a la tabla vigilantes, no a perfiles
@@ -143,8 +143,8 @@ function ConfiguracionAdmin() {
                 <main className="p-3 sm:p-5 lg:p-8 pb-24 lg:pb-8 space-y-4 sm:space-y-6 fade-in">
 
                     <div className="flex items-center gap-3 min-w-0">
-                        <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] flex items-center justify-center shrink-0 shadow-[0_10px_20px_-10px_rgba(255,122,47,0.95)]">
-                            <Settings size={20} className="text-[#2a1600]" strokeWidth={2.4} />
+                        <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-brand to-brand-2 flex items-center justify-center shrink-0 shadow-[0_10px_20px_-10px_rgba(59,130,246,0.95)]">
+                            <Settings size={20} className="text-brand-ink" strokeWidth={2.4} />
                         </span>
                         <div className="min-w-0">
                             <h1 className="text-lg sm:text-xl lg:text-2xl font-black text-ink leading-tight">Configuración</h1>
@@ -182,7 +182,7 @@ function ConfiguracionAdmin() {
                                     </div>
                                 </div>
                                 <button type="submit"
-                                    className="w-full py-3 rounded-xl bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] text-[#2a1600] text-sm font-black shadow-[0_12px_24px_-12px_rgba(255,122,47,0.85)] hover:brightness-105 active:scale-[0.98] transition-all">
+                                    className="w-full py-3 rounded-xl bg-gradient-to-r from-brand to-brand-2 text-brand-ink text-sm font-black shadow-[0_12px_24px_-12px_rgba(59,130,246,0.85)] hover:brightness-105 active:scale-[0.98] transition-all">
                                     Guardar tarifas
                                 </button>
                             </form>
@@ -209,7 +209,7 @@ function ConfiguracionAdmin() {
                                     <p className="text-xs text-red-500 bg-red-50 border border-red-100 rounded-lg px-3 py-2">{errorCrear}</p>
                                 )}
                                 <button type="submit" disabled={loadingCrear}
-                                    className="w-full py-3 rounded-xl bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] text-[#2a1600] text-sm font-black shadow-[0_12px_24px_-12px_rgba(255,122,47,0.85)] hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50 disabled:shadow-none">
+                                    className="w-full py-3 rounded-xl bg-gradient-to-r from-brand to-brand-2 text-brand-ink text-sm font-black shadow-[0_12px_24px_-12px_rgba(59,130,246,0.85)] hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50 disabled:shadow-none">
                                     {loadingCrear ? 'Creando...' : 'Crear vigilante'}
                                 </button>
                             </form>
@@ -237,9 +237,9 @@ function ConfiguracionAdmin() {
                                             disabled={guardandoModo}
                                             onClick={() => handleCambiarModo(valor)}
                                             className={`flex flex-col items-center justify-center gap-1.5 px-2 py-3 rounded-xl border text-xs font-bold text-center transition-all disabled:opacity-60
-                                                focus-visible:outline-2 focus-visible:outline-[#ffb020]
+                                                focus-visible:outline-2 focus-visible:outline-brand
                                                 ${activo
-                                                    ? 'border-[#ffb020] bg-tint-amber text-ink ring-2 ring-[#ffb020]/25'
+                                                    ? 'border-brand bg-tint-amber text-ink ring-2 ring-brand/25'
                                                     : 'border-line bg-surface-2 text-muted-ink hover:text-ink hover:bg-surface-3'}`}>
                                             <Icono size={18} className={activo ? 'text-ember' : ''} aria-hidden />
                                             {texto}
@@ -293,7 +293,7 @@ function ConfiguracionAdmin() {
                                         : 'text-red-500 bg-red-50 border-red-100'}`}>{temaMsg.texto}</p>
                                 )}
                                 <button type="submit" disabled={loadingTema}
-                                    className="w-full sm:w-auto sm:px-8 py-3 rounded-xl bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] text-[#2a1600] text-sm font-black shadow-[0_12px_24px_-12px_rgba(255,122,47,0.85)] hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50 disabled:shadow-none">
+                                    className="w-full sm:w-auto sm:px-8 py-3 rounded-xl bg-gradient-to-r from-brand to-brand-2 text-brand-ink text-sm font-black shadow-[0_12px_24px_-12px_rgba(59,130,246,0.85)] hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50 disabled:shadow-none">
                                     {loadingTema ? 'Guardando...' : 'Guardar horario'}
                                 </button>
                             </form>
@@ -324,8 +324,8 @@ function ConfiguracionAdmin() {
                             <div className="divide-y divide-line-soft">
                                 {vigilantes.map(v => (
                                     <div key={v.id} className="flex items-center gap-3 px-4 sm:px-6 py-3.5 hover:bg-surface-2/70 transition-colors">
-                                        <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] flex items-center justify-center shrink-0">
-                                            <span className="text-xs font-black text-[#2a1600]">{v.nombre?.charAt(0)?.toUpperCase()}</span>
+                                        <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-gradient-to-br from-brand to-brand-2 flex items-center justify-center shrink-0">
+                                            <span className="text-xs font-black text-brand-ink">{v.nombre?.charAt(0)?.toUpperCase()}</span>
                                         </div>
                                         <div className="flex-1 min-w-0">
                                             <p className="text-sm font-bold text-ink truncate">{v.nombre}</p>
@@ -358,7 +358,7 @@ function ConfiguracionAdmin() {
             {/* MODAL EDITAR */}
             <Dialog open={!!editando} onOpenChange={o => { if (!o) setEditando(null) }}>
                 <DialogContent closeTone="light" className="sm:max-w-md rounded-2xl border-line p-0 overflow-hidden w-[calc(100vw-2rem)] sm:w-full">
-                    <DialogHeader className="px-5 pt-5 pb-4 pr-14 border-b border-white/10 bg-[#161027]">
+                    <DialogHeader className="px-5 pt-5 pb-4 pr-14 border-b border-white/10 bg-header">
                         <DialogTitle className="text-base font-black text-white">Editar vigilante</DialogTitle>
                     </DialogHeader>
                     <form onSubmit={handleEditar} className="px-5 py-5 space-y-3">
@@ -381,7 +381,7 @@ function ConfiguracionAdmin() {
                                 Cancelar
                             </button>
                             <button type="submit" disabled={loadingEdit}
-                                className="flex-1 py-3 rounded-xl bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] text-[#2a1600] text-sm font-black shadow-[0_12px_24px_-12px_rgba(255,122,47,0.85)] hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50 disabled:shadow-none">
+                                className="flex-1 py-3 rounded-xl bg-gradient-to-r from-brand to-brand-2 text-brand-ink text-sm font-black shadow-[0_12px_24px_-12px_rgba(59,130,246,0.85)] hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50 disabled:shadow-none">
                                 {loadingEdit ? 'Guardando...' : 'Guardar cambios'}
                             </button>
                         </div>
@@ -454,8 +454,8 @@ function ConfiguracionVigilante({ userId }: { userId: string }) {
                 <main className="p-3 sm:p-5 lg:p-8 pb-24 lg:pb-8 space-y-4 sm:space-y-6 fade-in">
 
                     <div className="flex items-center gap-3 min-w-0">
-                        <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] flex items-center justify-center shrink-0 shadow-[0_10px_20px_-10px_rgba(255,122,47,0.95)]">
-                            <Settings size={20} className="text-[#2a1600]" strokeWidth={2.4} />
+                        <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-brand to-brand-2 flex items-center justify-center shrink-0 shadow-[0_10px_20px_-10px_rgba(59,130,246,0.95)]">
+                            <Settings size={20} className="text-brand-ink" strokeWidth={2.4} />
                         </span>
                         <div className="min-w-0">
                             <h1 className="text-lg sm:text-xl lg:text-2xl font-black text-ink leading-tight">Configuración</h1>
@@ -482,9 +482,9 @@ function ConfiguracionVigilante({ userId }: { userId: string }) {
                                     <button key={valor} type="button" role="radio" aria-checked={activo}
                                         onClick={() => elegir(valor)}
                                         className={`flex flex-col items-center justify-center gap-1.5 px-2 py-3 rounded-xl border text-xs font-bold text-center transition-all
-                                            focus-visible:outline-2 focus-visible:outline-[#ffb020]
+                                            focus-visible:outline-2 focus-visible:outline-brand
                                             ${activo
-                                                ? 'border-[#ffb020] bg-tint-amber text-ink ring-2 ring-[#ffb020]/25'
+                                                ? 'border-brand bg-tint-amber text-ink ring-2 ring-brand/25'
                                                 : 'border-line bg-surface-2 text-muted-ink hover:text-ink hover:bg-surface-3'}`}>
                                         <Icono size={18} className={activo ? 'text-ember' : ''} aria-hidden />
                                         {texto}

@@ -102,8 +102,8 @@ export default function PagosPendientesPage() {
                     {/* ── HEADER ─────────────────────────────────────────── */}
                     <div className="flex items-start justify-between gap-3">
                         <div className="flex items-center gap-3 min-w-0">
-                            <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] flex items-center justify-center shrink-0 shadow-[0_10px_20px_-10px_rgba(255,122,47,0.95)]">
-                                <AlertCircle size={20} className="text-[#2a1600]" strokeWidth={2.4} />
+                            <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-brand to-brand-2 flex items-center justify-center shrink-0 shadow-[0_10px_20px_-10px_rgba(59,130,246,0.95)]">
+                                <AlertCircle size={20} className="text-brand-ink" strokeWidth={2.4} />
                             </span>
                             <div className="min-w-0">
                                 <h1 className="text-xl sm:text-2xl font-black text-ink tracking-tight">Pagos pendientes</h1>
@@ -127,14 +127,14 @@ export default function PagosPendientesPage() {
                             </div>
                             <p className="text-xl sm:text-2xl font-black text-ink leading-none tabular-nums">{pendientes.length}</p>
                         </div>
-                        <div className="bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] rounded-xl sm:rounded-2xl border border-[#ffb020]/40 shadow-[0_14px_28px_-18px_rgba(255,122,47,0.9)] px-3 py-2.5 sm:py-3 min-w-0">
+                        <div className="bg-gradient-to-br from-brand to-brand-2 rounded-xl sm:rounded-2xl border border-brand/40 shadow-[0_14px_28px_-18px_rgba(59,130,246,0.9)] px-3 py-2.5 sm:py-3 min-w-0">
                             <div className="flex items-center gap-1.5 mb-1.5">
                                 <div className="w-6 h-6 rounded-md bg-white/30 flex items-center justify-center shrink-0">
-                                    <Wallet size={11} className="text-[#2a1600]" />
+                                    <Wallet size={11} className="text-brand-ink" />
                                 </div>
-                                <p className="text-[9px] sm:text-[10px] font-bold text-[#2a1600]/70 uppercase tracking-wide leading-none truncate">Por cobrar</p>
+                                <p className="text-[9px] sm:text-[10px] font-bold text-brand-ink/70 uppercase tracking-wide leading-none truncate">Por cobrar</p>
                             </div>
-                            <p className="text-lg sm:text-2xl font-black text-[#2a1600] leading-none truncate tabular-nums">{formatPesos(totalPendiente)}</p>
+                            <p className="text-lg sm:text-2xl font-black text-brand-ink leading-none truncate tabular-nums">{formatPesos(totalPendiente)}</p>
                         </div>
                         <div className="hidden sm:block bg-surface rounded-2xl border border-line px-3 py-3 min-w-0">
                             <div className="flex items-center gap-1.5 mb-1.5">

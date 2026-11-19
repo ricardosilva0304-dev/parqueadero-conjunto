@@ -87,45 +87,55 @@
   --color-muted-ink: #8a80a6;      /* texto atenuado */
   --color-faint: #b3aac8;          /* texto muy tenue */
   --color-fainter: #c3bbd9;        /* texto casi invisible / placeholders */
-  --color-ember: #c2600a;          /* texto ámbar sobre fondo claro */
-  --color-tint-amber: #fff3df;     /* fondo ámbar suave */
-  --color-tint-amber-2: #ffe9d2;   /* fondo ámbar un poco más marcado (hover) */
-  --color-tint-amber-line: #ffe4b3;/* borde ámbar suave */
+  --color-ember: #0369a1;          /* texto de acento sobre fondo claro */
+  --color-tint-amber: #e8f7ff;     /* fondo de acento suave */
+  --color-tint-amber-2: #d3efff;   /* fondo de acento un poco más marcado (hover) */
+  --color-tint-amber-line: #b6e3fb;/* borde de acento suave */
+
+  /* COLOR DE MARCA — cámbialo aquí y se actualiza en toda la aplicación.
+     (los nombres tint-amber / ember se conservan por compatibilidad, pero ya no son naranja) */
+  --color-brand: #22d3ee;          /* acento principal (inicio de degradados, puntos, anillos) */
+  --color-brand-2: #3b82f6;        /* final de los degradados */
+  --color-brand-3: #0ea5e9;        /* acento fuerte (texto, indicadores) */
+  --color-brand-ink: #03131f;      /* texto sobre fondos de color de marca */
+  --color-header: #161027;         /* cabeceras y bloques oscuros (modales, tarjeta destacada) */
   --color-strong: #111827;         /* botones oscuros */
   --color-strong-2: #1f2937;       /* botones oscuros (hover) */
 }
 
 .dark {
   color-scheme: dark;
-  --color-app: #0f0b1a;
-  --color-surface: #1a1430;
-  --color-surface-2: #211a3a;
-  --color-surface-3: #2a2246;
-  --color-line: #322a58;
-  --color-line-soft: #282147;
-  --color-ink: #f3effc;
-  --color-ink-2: #c9bfe8;
-  --color-muted-ink: #9f96c0;
-  --color-faint: #7d73a3;
-  --color-fainter: #5f5585;
-  --color-ember: #ffb454;
-  --color-tint-amber: rgb(255 176 32 / 0.12);
-  --color-tint-amber-2: rgb(255 176 32 / 0.2);
-  --color-tint-amber-line: rgb(255 176 32 / 0.3);
-  --color-strong: #3b2b86;
-  --color-strong-2: #4a38a3;
+  /* Negro total: la página es #000 igual que el sidebar; las tarjetas apenas más claras para distinguirse */
+  --color-app: #000000;
+  --color-surface: #0a0a0a;
+  --color-surface-2: #111111;
+  --color-surface-3: #1a1a1a;
+  --color-line: #262626;
+  --color-line-soft: #1c1c1c;
+  --color-ink: #fafafa;
+  --color-ink-2: #d4d4d4;
+  --color-muted-ink: #a3a3a3;
+  --color-faint: #737373;
+  --color-fainter: #525252;
+  --color-ember: #67e8f9;
+  --color-tint-amber: rgb(34 211 238 / 0.12);
+  --color-tint-amber-2: rgb(34 211 238 / 0.2);
+  --color-tint-amber-line: rgb(34 211 238 / 0.3);
+  --color-header: #000000;
+  --color-strong: #262626;
+  --color-strong-2: #333333;
 
-  /* Escala de grises de Tailwind invertida: gray-50 (fondo claro) → oscuro, gray-900 (texto) → claro */
-  --color-gray-50: #211a3a;
-  --color-gray-100: #272046;
-  --color-gray-200: #322a58;
-  --color-gray-300: #5f5585;
-  --color-gray-400: #8d84ad;
-  --color-gray-500: #a198c0;
-  --color-gray-600: #bdb5d6;
-  --color-gray-700: #d3cde8;
-  --color-gray-800: #e5e1f3;
-  --color-gray-900: #f3effc;
+  /* Escala de grises de Tailwind invertida y neutra (sin tinte violeta) */
+  --color-gray-50: #111111;
+  --color-gray-100: #171717;
+  --color-gray-200: #262626;
+  --color-gray-300: #525252;
+  --color-gray-400: #8a8a8a;
+  --color-gray-500: #a3a3a3;
+  --color-gray-600: #bdbdbd;
+  --color-gray-700: #d4d4d4;
+  --color-gray-800: #e5e5e5;
+  --color-gray-900: #fafafa;
 
   /* Fondos/bordes tenues de colores de estado (50–200) → translúcidos sobre oscuro */
   --color-red-50: rgb(239 68 68 / 0.12);     --color-red-100: rgb(239 68 68 / 0.18);     --color-red-200: rgb(239 68 68 / 0.32);
@@ -135,24 +145,24 @@
   --color-violet-50: rgb(139 92 246 / 0.14); --color-violet-100: rgb(139 92 246 / 0.2);  --color-violet-200: rgb(139 92 246 / 0.34);
   --color-blue-50: rgb(59 130 246 / 0.12);   --color-blue-100: rgb(59 130 246 / 0.18);   --color-blue-200: rgb(59 130 246 / 0.32);
 
-  /* shadcn/ui (diálogos, selects, tabs…) */
-  --background: oklch(0.16 0.03 295);
-  --foreground: oklch(0.96 0.01 295);
-  --card: oklch(0.21 0.04 295);
-  --card-foreground: oklch(0.96 0.01 295);
-  --popover: oklch(0.21 0.04 295);
-  --popover-foreground: oklch(0.96 0.01 295);
-  --primary: oklch(0.96 0.01 295);
-  --primary-foreground: oklch(0.2 0.04 295);
-  --secondary: oklch(0.27 0.05 295);
-  --secondary-foreground: oklch(0.96 0.01 295);
-  --muted: oklch(0.27 0.05 295);
-  --muted-foreground: oklch(0.72 0.05 295);
-  --accent: oklch(0.27 0.05 295);
-  --accent-foreground: oklch(0.96 0.01 295);
-  --border: oklch(0.32 0.06 295);
-  --input: oklch(0.32 0.06 295);
-  --ring: oklch(0.6 0.1 295);
+  /* shadcn/ui (diálogos, selects, tabs…) — también en negro neutro */
+  --background: oklch(0 0 0);
+  --foreground: oklch(0.98 0 0);
+  --card: oklch(0.1 0 0);
+  --card-foreground: oklch(0.98 0 0);
+  --popover: oklch(0.1 0 0);
+  --popover-foreground: oklch(0.98 0 0);
+  --primary: oklch(0.98 0 0);
+  --primary-foreground: oklch(0.15 0 0);
+  --secondary: oklch(0.2 0 0);
+  --secondary-foreground: oklch(0.98 0 0);
+  --muted: oklch(0.2 0 0);
+  --muted-foreground: oklch(0.72 0 0);
+  --accent: oklch(0.2 0 0);
+  --accent-foreground: oklch(0.98 0 0);
+  --border: oklch(0.27 0 0);
+  --input: oklch(0.27 0 0);
+  --ring: oklch(0.6 0 0);
 }
 
 /* Cambio de tema suave (solo colores; respeta "reducir movimiento") */

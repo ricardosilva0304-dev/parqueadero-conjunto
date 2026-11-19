@@ -22,10 +22,10 @@ const totalAptosTorre = (t: string) => filasDeTorre(t).reduce((n, f) => n + f.ap
 const columnasDeTorre = (t: string) => Math.max(...filasDeTorre(t).map(f => f.aptos.length))
 
 // ── Paleta compartida con el Sidebar y Accesos ─────────────────
-// tinta violeta #1c1630 / #161027 · caléndula #ffb020 → #ff7a2f ·
+// tinta violeta #1c1630 / #161027 · caléndula #22d3ee → #3b82f6 ·
 // arrendatario en fucsia (mismo tono que el badge "admin" del sidebar).
 const inputClass = `w-full px-3 py-3 text-sm rounded-xl border border-line
-  focus:outline-none focus:border-[#ffb020] focus:ring-2 focus:ring-[#ffb020]/25 bg-surface placeholder:text-faint text-ink transition-all`
+  focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/25 bg-surface placeholder:text-faint text-ink transition-all`
 const inputReadClass = `w-full px-3 py-3 text-sm rounded-xl border border-line-soft
   bg-surface-2 text-ink-2`
 const labelClass = "block text-xs font-bold text-muted-ink uppercase tracking-widest mb-1.5"
@@ -36,7 +36,7 @@ function colorOcupante(ocupado: boolean, arrendatario: boolean) {
     if (!ocupado) return 'bg-app text-faint'
     return arrendatario
         ? 'bg-gradient-to-br from-fuchsia-500 to-fuchsia-600 text-white'
-        : 'bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] text-[#2a1600]'
+        : 'bg-gradient-to-br from-brand to-brand-2 text-brand-ink'
 }
 
 export default function ResidentesPage() {
@@ -132,8 +132,8 @@ export default function ResidentesPage() {
 
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div className="flex items-center gap-3 min-w-0">
-                            <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] flex items-center justify-center shrink-0 shadow-[0_10px_20px_-10px_rgba(255,122,47,0.95)]">
-                                <Users size={20} className="text-[#2a1600]" strokeWidth={2.4} />
+                            <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-brand to-brand-2 flex items-center justify-center shrink-0 shadow-[0_10px_20px_-10px_rgba(59,130,246,0.95)]">
+                                <Users size={20} className="text-brand-ink" strokeWidth={2.4} />
                             </span>
                             <div className="min-w-0">
                                 <h1 className="text-lg sm:text-xl lg:text-2xl font-black text-ink leading-tight">Propietarios</h1>
@@ -153,7 +153,7 @@ export default function ResidentesPage() {
                     <div className="grid grid-cols-3 gap-2 sm:gap-3 sm:max-w-lg">
                         <div className="bg-surface rounded-xl sm:rounded-2xl border border-line px-3 py-2.5 sm:py-3">
                             <div className="flex items-center gap-1.5 mb-1">
-                                <div className="w-5 h-5 rounded-md bg-gradient-to-br from-[#ffb020]/25 to-[#ff7a2f]/10 flex items-center justify-center shrink-0">
+                                <div className="w-5 h-5 rounded-md bg-gradient-to-br from-brand/25 to-brand-2/10 flex items-center justify-center shrink-0">
                                     <Building2 size={10} className="text-ember" />
                                 </div>
                                 <p className="text-[8px] sm:text-[9px] font-bold text-muted-ink uppercase tracking-wide leading-none truncate">Ocupados</p>
@@ -187,9 +187,9 @@ export default function ResidentesPage() {
                                 {TORRES.map(t => (
                                     <button key={t} onClick={() => setTorreActiva(t)}
                                         className={`px-3.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition-all shrink-0
-                                            ${torreActiva === t ? 'bg-[#161027] text-white shadow-sm' : 'text-muted-ink hover:text-ink'}`}>
+                                            ${torreActiva === t ? 'bg-header text-white shadow-sm' : 'text-muted-ink hover:text-ink'}`}>
                                         Torre {t}
-                                        <span className={`ml-1.5 text-[10px] font-semibold ${torreActiva === t ? 'text-[#ffb020]' : 'text-faint'}`}>
+                                        <span className={`ml-1.5 text-[10px] font-semibold ${torreActiva === t ? 'text-brand' : 'text-faint'}`}>
                                             {ocupadosPorTorre(t)}/{totalAptosTorre(t)}
                                         </span>
                                     </button>
@@ -202,7 +202,7 @@ export default function ResidentesPage() {
                                     onChange={e => setBusqueda(e.target.value)}
                                     placeholder="Buscar por nombre o apto…"
                                     className="w-full pl-8 pr-2.5 py-2 text-xs rounded-lg border border-line bg-surface
-                                        focus:outline-none focus:border-[#ffb020] focus:ring-2 focus:ring-[#ffb020]/25 placeholder:text-faint text-ink transition-all"
+                                        focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/25 placeholder:text-faint text-ink transition-all"
                                 />
                             </div>
                         </div>
@@ -268,7 +268,7 @@ export default function ResidentesPage() {
                             ))}
                             <div className="flex items-center flex-wrap gap-3 px-4 py-3 border-t border-line-soft">
                                 <span className="flex items-center gap-1.5 text-xs text-muted-ink">
-                                    <span className="w-2.5 h-2.5 rounded-full bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] inline-block" /> Propietario
+                                    <span className="w-2.5 h-2.5 rounded-full bg-gradient-to-br from-brand to-brand-2 inline-block" /> Propietario
                                 </span>
                                 <span className="flex items-center gap-1.5 text-xs text-muted-ink">
                                     <span className="w-2.5 h-2.5 rounded-full bg-fuchsia-500 inline-block" /> Arrendatario
@@ -333,7 +333,7 @@ export default function ResidentesPage() {
                             </div>
                             <div className="flex items-center flex-wrap gap-3 mt-4 pt-3 border-t border-line-soft">
                                 <span className="flex items-center gap-1.5 text-xs text-muted-ink">
-                                    <span className="w-2.5 h-2.5 rounded-full bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] inline-block" /> Propietario
+                                    <span className="w-2.5 h-2.5 rounded-full bg-gradient-to-br from-brand to-brand-2 inline-block" /> Propietario
                                 </span>
                                 <span className="flex items-center gap-1.5 text-xs text-muted-ink">
                                     <span className="w-2.5 h-2.5 rounded-full bg-fuchsia-500 inline-block" /> Arrendatario
@@ -356,11 +356,11 @@ export default function ResidentesPage() {
             {/* Modal ficha de apartamento */}
             <Dialog open={modalAbierto} onOpenChange={setModalAbierto}>
                 <DialogContent closeTone="light" className="sm:max-w-lg rounded-2xl border-line p-0 overflow-hidden max-h-[92dvh] overflow-y-auto w-[calc(100vw-2rem)] sm:w-full">
-                    <DialogHeader className="px-5 pt-5 pb-4 pr-14 border-b border-white/10 bg-[#161027]">
+                    <DialogHeader className="px-5 pt-5 pb-4 pr-14 border-b border-white/10 bg-header">
                         <div className="flex items-center gap-3">
                             <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-sm font-black
                                 ${titular.nombre
-                                    ? titular.tipo === 'arrendatario' ? 'bg-gradient-to-br from-fuchsia-500 to-fuchsia-600 text-white' : 'bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] text-[#2a1600]'
+                                    ? titular.tipo === 'arrendatario' ? 'bg-gradient-to-br from-fuchsia-500 to-fuchsia-600 text-white' : 'bg-gradient-to-br from-brand to-brand-2 text-brand-ink'
                                     : 'bg-white/10 text-white/40'}`}>
                                 {titular.nombre ? titular.nombre.charAt(0).toUpperCase() : <Home size={16} />}
                             </div>
@@ -475,7 +475,7 @@ export default function ResidentesPage() {
                                         Cancelar
                                     </button>
                                     <button type="submit" disabled={guardando}
-                                        className="flex-1 py-3 rounded-xl bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] text-[#2a1600] text-sm font-black shadow-[0_12px_24px_-12px_rgba(255,122,47,0.85)] hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50 disabled:shadow-none">
+                                        className="flex-1 py-3 rounded-xl bg-gradient-to-r from-brand to-brand-2 text-brand-ink text-sm font-black shadow-[0_12px_24px_-12px_rgba(59,130,246,0.85)] hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50 disabled:shadow-none">
                                         {guardando ? 'Guardando...' : 'Guardar'}
                                     </button>
                                 </div>

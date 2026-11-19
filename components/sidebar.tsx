@@ -51,9 +51,9 @@ function agrupar(items: NavItem[]): [string, NavItem[]][] {
 const ITEM_BASE =
   'relative flex flex-col items-center justify-center gap-1 rounded-2xl w-full px-0 py-2 lg:py-2.5 ' +
   'text-[9.5px] lg:text-[10.5px] leading-tight text-center font-medium break-words ' +
-  'transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[#ffb020]'
-const ITEM_INACTIVO = 'text-[#a39dbf] hover:text-white hover:bg-white/[0.05]'
-const ITEM_ACTIVO = 'bg-[#2a1e62] text-white'
+  'transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-brand'
+const ITEM_INACTIVO = 'text-[#a3a3a3] hover:text-white hover:bg-white/[0.05]'
+const ITEM_ACTIVO = 'bg-brand/15 text-white'
 
 // Reloj vertical (va encima del botón de cerrar sesión): horas arriba, minutos abajo y segundos pequeños al lado de los minutos.
 // Arranca en null y se llena al montar para no desajustar la hidratación (servidor vs. navegador).
@@ -79,8 +79,8 @@ function Reloj() {
     >
       <span className="text-[26px] lg:text-[32px] font-extrabold tracking-tight">{hh}</span>
       <div className="mt-1 flex items-start gap-0.5">
-        <span className="text-[26px] lg:text-[32px] font-extrabold tracking-tight text-[#a39dbf]">{mm}</span>
-        <span className="mt-1 text-[9px] lg:text-[10px] font-bold text-[#ffb020]">{ss}</span>
+        <span className="text-[26px] lg:text-[32px] font-extrabold tracking-tight text-[#a3a3a3]">{mm}</span>
+        <span className="mt-1 text-[9px] lg:text-[10px] font-bold text-brand">{ss}</span>
       </div>
     </div>
   )
@@ -108,7 +108,7 @@ function PanelMenu({ pathname, nav, perfil, cargando, sinLeer, hayUrgente, aviso
         <button
           onClick={onCerrarMenu}
           aria-label="Cerrar menú"
-          className="w-10 h-10 rounded-xl flex items-center justify-center text-[#a39dbf] hover:text-white hover:bg-white/[0.08] transition-colors"
+          className="w-10 h-10 rounded-xl flex items-center justify-center text-[#a3a3a3] hover:text-white hover:bg-white/[0.08] transition-colors"
         >
           <X size={20} aria-hidden />
         </button>
@@ -133,7 +133,7 @@ function PanelMenu({ pathname, nav, perfil, cargando, sinLeer, hayUrgente, aviso
               {sinLeer > 0 && (
                 <span
                   className={`absolute -top-1.5 -right-2.5 min-w-4 h-4 px-1 rounded-full text-[9px] font-bold leading-4 text-center
-                    ring-2 ring-black ${hayUrgente ? 'bg-red-500 text-white' : 'bg-[#ffb020] text-[#2a1600]'}`}
+                    ring-2 ring-black ${hayUrgente ? 'bg-red-500 text-white' : 'bg-brand text-brand-ink'}`}
                 >
                   {sinLeer > 9 ? '9+' : sinLeer}
                 </span>
@@ -172,7 +172,7 @@ function PanelMenu({ pathname, nav, perfil, cargando, sinLeer, hayUrgente, aviso
         <div className="flex flex-col items-center py-1 px-1" title={perfil?.nombre || ''}>
           {cargando
             ? <div className="h-2 w-10 bg-white/10 rounded animate-pulse" />
-            : <p className="max-w-full truncate text-[9.5px] lg:text-[10px] font-medium text-[#a39dbf]">{primerNombre || '—'}</p>}
+            : <p className="max-w-full truncate text-[9.5px] lg:text-[10px] font-medium text-[#a3a3a3]">{primerNombre || '—'}</p>}
         </div>
 
         {/* Reloj */}
@@ -184,7 +184,7 @@ function PanelMenu({ pathname, nav, perfil, cargando, sinLeer, hayUrgente, aviso
           onClick={async () => { await logout() }}
           title="Cerrar sesión"
           aria-label="Cerrar sesión"
-          className={`${ITEM_BASE} mt-1 hover:text-white hover:bg-rose-500/10 text-[#a39dbf]`}
+          className={`${ITEM_BASE} mt-1 hover:text-white hover:bg-rose-500/10 text-[#a3a3a3]`}
         >
           <LogOut size={20} strokeWidth={1.9} className="text-[#ff8f6b]" aria-hidden />
           Salir
@@ -254,7 +254,7 @@ export function Sidebar() {
           {avisos.sinLeer.length > 0 && (
             <span
               aria-hidden
-              className={`absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full ring-2 ring-black ${avisos.hayUrgente ? 'bg-red-500' : 'bg-[#ffb020]'}`}
+              className={`absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full ring-2 ring-black ${avisos.hayUrgente ? 'bg-red-500' : 'bg-brand'}`}
             />
           )}
         </button>

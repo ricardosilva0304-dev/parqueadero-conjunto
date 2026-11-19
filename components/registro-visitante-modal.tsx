@@ -9,7 +9,7 @@ import {
 } from 'lucide-react'
 
 const inputClass = `w-full px-4 h-12 text-sm rounded-xl border border-line font-medium
-  focus:outline-none focus:border-[#ff7a2f] focus:ring-2 focus:ring-[#ff7a2f]/15 bg-surface placeholder:text-gray-300 text-ink transition-colors`
+  focus:outline-none focus:border-brand-2 focus:ring-2 focus:ring-brand-2/15 bg-surface placeholder:text-gray-300 text-ink transition-colors`
 const labelClass = "flex items-center gap-2 text-[11px] font-extrabold text-ink-2 uppercase tracking-widest mb-2"
 
 /** Ícono cuadrado con fondo suave que acompaña cada título de campo. */
@@ -154,13 +154,13 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <button className="w-full flex items-center justify-center gap-2 px-3 py-3 rounded-2xl bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] text-[#2a1600] text-sm font-black shadow-[0_10px_20px_-10px_rgba(255,122,47,0.85)] hover:brightness-105 transition-all active:scale-[0.97]">
+        <button className="w-full flex items-center justify-center gap-2 px-3 py-3 rounded-2xl bg-gradient-to-r from-brand to-brand-2 text-brand-ink text-sm font-black shadow-[0_10px_20px_-10px_rgba(59,130,246,0.85)] hover:brightness-105 transition-all active:scale-[0.97]">
           <Plus size={16} className="shrink-0" /> Visitante
         </button>
       </DialogTrigger>
 
       <DialogContent closeTone="light" className="rounded-2xl border-gray-100 p-0 overflow-hidden w-[calc(100vw-1.5rem)] sm:w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto bg-surface-3">
-        <DialogHeader className="px-5 py-4 bg-[#1c1c33]">
+        <DialogHeader className="px-5 py-4 bg-header">
           <div className="flex items-center justify-between gap-3 pr-10">
             <div className="flex items-center gap-3 min-w-0">
               <UserPlus size={26} className="text-white shrink-0" />
@@ -190,14 +190,14 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
             onClick={toggleSalonComunal}
             className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-xl border transition-all text-left
               ${salonComunal
-                ? 'border-[#ff7a2f] bg-tint-amber'
+                ? 'border-brand-2 bg-tint-amber'
                 : 'border-line-soft bg-surface-3 hover:border-line'}`}
           >
             <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-colors
-              ${salonComunal ? 'bg-[#ff7a2f] border-[#ff7a2f]' : 'border-line bg-surface'}`}>
+              ${salonComunal ? 'bg-brand-2 border-brand-2' : 'border-line bg-surface'}`}>
               {salonComunal && <CheckCircle2 size={14} className="text-white" strokeWidth={3} />}
             </div>
-            <PartyPopper size={20} className={salonComunal ? 'text-[#ff7a2f]' : 'text-[#f59e0b]'} />
+            <PartyPopper size={20} className={salonComunal ? 'text-brand-2' : 'text-[#f59e0b]'} />
             <div className="flex-1 min-w-0">
               <p className="text-sm font-extrabold text-ink">Visita al salón comunal</p>
               <p className="text-xs text-muted-ink">Evento o alquiler sin residente asociado</p>
@@ -216,7 +216,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
               {salonComunal ? (
                 <>
                   <div className="flex items-center gap-2.5 px-4 rounded-xl bg-tint-amber border border-tint-amber-line h-12">
-                    <PartyPopper size={16} className="text-[#ff7a2f] shrink-0" />
+                    <PartyPopper size={16} className="text-brand-2 shrink-0" />
                     <span className="text-sm font-extrabold text-ink truncate">Salón comunal</span>
                   </div>
                   <input type="hidden" name="visita_a" value="Salón comunal" />
@@ -243,7 +243,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
                   ) : (
                     <button type="button" onClick={() => buscarPropietario()}
                       disabled={buscando || !busqueda.trim()}
-                      className="w-12 h-12 flex items-center justify-center rounded-xl bg-gradient-to-br from-[#ff9a3c] to-[#ff6a13] text-white shadow-[0_8px_16px_-8px_rgba(255,106,19,0.8)] hover:brightness-105 transition-all disabled:opacity-40 shrink-0">
+                      className="w-12 h-12 flex items-center justify-center rounded-xl bg-gradient-to-br from-brand to-brand-3 text-brand-ink shadow-[0_8px_16px_-8px_rgba(14,165,233,0.8)] hover:brightness-105 transition-all disabled:opacity-40 shrink-0">
                       {buscando ? <div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> : <Search size={16} />}
                     </button>
                   )}
@@ -335,7 +335,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
                       className={`
                         flex flex-col items-center justify-center gap-1.5 h-[72px] rounded-xl border font-bold text-xs transition-all
                         ${esEfectivo
-                          ? 'border-transparent bg-gradient-to-br from-[#ff8a2a] to-[#ff6a13] text-white shadow-[0_10px_18px_-10px_rgba(255,106,19,0.85)]'
+                          ? 'border-transparent bg-gradient-to-br from-brand to-brand-3 text-brand-ink shadow-[0_10px_18px_-10px_rgba(14,165,233,0.85)]'
                           : 'border-line-soft bg-surface-3 text-faint hover:border-line'}
                         ${bloqueadoPorPlaca ? 'cursor-default' : 'cursor-pointer'}
                       `}
@@ -358,7 +358,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
                 value={vigilanteId}
                 onChange={e => setVigilanteId(e.target.value)}
                 className={`${inputClass} cursor-pointer font-bold sm:h-[72px]
-                  ${!vigilanteId ? 'border-[#ff7a2f] text-ink' : 'border-emerald-300'}`}
+                  ${!vigilanteId ? 'border-brand-2 text-ink' : 'border-emerald-300'}`}
               >
                 <option value="">— Tu nombre —</option>
                 {vigilantes.map(v => <option key={v.id} value={v.id}>{v.nombre}</option>)}
@@ -383,12 +383,12 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
           )}
 
           <button type="submit" disabled={loading || !puedeGuardar}
-            className="w-full h-14 rounded-xl bg-gradient-to-r from-[#ff8a2a] to-[#ff6a13] text-white text-sm font-extrabold
-                       shadow-[0_12px_24px_-12px_rgba(255,106,19,0.85)] hover:brightness-105 active:scale-[0.98] transition-all
+            className="w-full h-14 rounded-xl bg-gradient-to-r from-brand to-brand-3 text-brand-ink text-sm font-extrabold
+                       shadow-[0_12px_24px_-12px_rgba(14,165,233,0.85)] hover:brightness-105 active:scale-[0.98] transition-all
                        disabled:opacity-40 disabled:cursor-not-allowed
                        flex items-center justify-center gap-2">
             {loading
-              ? <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />Guardando...</>
+              ? <><div className="w-4 h-4 border-2 border-brand-ink/30 border-t-brand-ink rounded-full animate-spin" />Guardando...</>
               : <><CheckCircle2 size={18} />Confirmar entrada</>}
           </button>
         </form>

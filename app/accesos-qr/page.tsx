@@ -74,7 +74,7 @@ const POR_PAGINA = 50
 
 function PillAcceso({ entrada, compacto = false }: { entrada: boolean; compacto?: boolean }) {
   const grad = entrada
-    ? 'bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] text-[#2a1600] shadow-[0_6px_14px_-8px_rgba(255,122,47,0.8)]'
+    ? 'bg-gradient-to-r from-brand to-brand-2 text-brand-ink shadow-[0_6px_14px_-8px_rgba(59,130,246,0.8)]'
     : 'bg-gradient-to-r from-[#9333ea] to-[#4c1d95] text-white shadow-[0_6px_14px_-8px_rgba(76,29,149,0.6)]'
   return (
     <span className={`inline-flex items-center gap-1.5 rounded-lg font-extrabold uppercase tracking-wide whitespace-nowrap
@@ -140,7 +140,7 @@ function TarjetaAccesoMobile({ a }: { a: Acceso }) {
   const carro = (a.tipo_vehiculo || '').toLowerCase() === 'carro'
   return (
     <div className="relative overflow-hidden bg-surface rounded-2xl border border-line pl-4 pr-3.5 py-3">
-      <span aria-hidden className={`absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b ${entrada ? 'from-[#ffb020] to-[#ff7a2f]' : 'from-[#9333ea] to-[#4c1d95]'}`} />
+      <span aria-hidden className={`absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b ${entrada ? 'from-brand to-brand-2' : 'from-[#9333ea] to-[#4c1d95]'}`} />
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <PillAcceso entrada={entrada} compacto />
@@ -171,7 +171,7 @@ function CabeceraDia({ fecha, total, esHoy }: { fecha: string; total: number; es
         {fmtFechaTextoCol(fecha, { weekday: 'long', day: 'numeric', month: 'long' })}
       </span>
       {esHoy && (
-        <span className="px-2 py-0.5 rounded-md bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] text-[#2a1600] text-[9px] font-black uppercase tracking-wider">Hoy</span>
+        <span className="px-2 py-0.5 rounded-md bg-gradient-to-r from-brand to-brand-2 text-brand-ink text-[9px] font-black uppercase tracking-wider">Hoy</span>
       )}
       <span className="text-[11px] font-semibold text-muted-ink ml-auto">{total} acceso{total !== 1 ? 's' : ''}</span>
     </div>
@@ -262,8 +262,8 @@ export default function AccesosQRPage() {
           {/* Cabecera */}
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-3 min-w-0">
-              <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] flex items-center justify-center shrink-0 shadow-[0_10px_20px_-10px_rgba(255,122,47,0.95)]">
-                <QrCode size={20} className="text-[#2a1600]" strokeWidth={2.4} />
+              <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-brand to-brand-2 flex items-center justify-center shrink-0 shadow-[0_10px_20px_-10px_rgba(59,130,246,0.95)]">
+                <QrCode size={20} className="text-brand-ink" strokeWidth={2.4} />
               </span>
               <div className="min-w-0">
                 <h1 className="text-lg sm:text-xl lg:text-2xl font-black text-ink leading-tight">Accesos QR</h1>
@@ -284,7 +284,7 @@ export default function AccesosQRPage() {
                 <input
                   value={torre} onChange={e => setTorre(e.target.value)}
                   placeholder="Torre (ej. 5)"
-                  className="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl border border-line focus:outline-none focus:border-[#ffb020] focus:ring-2 focus:ring-[#ffb020]/25 text-ink placeholder:text-faint transition-all"
+                  className="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl border border-line focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/25 text-ink placeholder:text-faint transition-all"
                 />
               </div>
               <div className="relative flex-1 min-w-[140px]">
@@ -292,7 +292,7 @@ export default function AccesosQRPage() {
                 <input
                   value={placa} onChange={e => setPlaca(e.target.value.toUpperCase())}
                   placeholder="Placa"
-                  className="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl border border-line focus:outline-none focus:border-[#ffb020] focus:ring-2 focus:ring-[#ffb020]/25 text-ink placeholder:text-faint uppercase transition-all"
+                  className="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl border border-line focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/25 text-ink placeholder:text-faint uppercase transition-all"
                 />
               </div>
               <div className="flex items-center gap-1 bg-app rounded-xl p-1">
@@ -300,9 +300,9 @@ export default function AccesosQRPage() {
                   <button key={t} onClick={() => setTipoAcceso(t)}
                     className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold capitalize transition-all
                       ${tipoAcceso === t
-                        ? t === 'entrada' ? 'bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] text-[#2a1600] shadow-sm'
+                        ? t === 'entrada' ? 'bg-gradient-to-r from-brand to-brand-2 text-brand-ink shadow-sm'
                           : t === 'salida' ? 'bg-gradient-to-r from-[#9333ea] to-[#4c1d95] text-white shadow-sm'
-                            : 'bg-[#161027] text-white shadow-sm'
+                            : 'bg-header text-white shadow-sm'
                         : 'text-muted-ink hover:text-ink'}`}>
                     {t === 'entrada' && <LogIn size={12} />}
                     {t === 'salida' && <LogOut size={12} />}
@@ -319,13 +319,13 @@ export default function AccesosQRPage() {
                 {RANGOS.map(r => (
                   <button key={r.v} onClick={() => setRango(r.v)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all
-                      ${rango === r.v ? 'bg-[#161027] text-white shadow-sm' : 'text-muted-ink hover:text-ink'}`}>
+                      ${rango === r.v ? 'bg-header text-white shadow-sm' : 'text-muted-ink hover:text-ink'}`}>
                     {r.label}
                   </button>
                 ))}
                 <button onClick={elegirPersonalizado}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all
-                    ${rango === 'personalizado' ? 'bg-[#161027] text-white shadow-sm' : 'text-muted-ink hover:text-ink'}`}>
+                    ${rango === 'personalizado' ? 'bg-header text-white shadow-sm' : 'text-muted-ink hover:text-ink'}`}>
                   <CalendarDays size={12} />Personalizado
                 </button>
               </div>
@@ -337,13 +337,13 @@ export default function AccesosQRPage() {
                   <label className="text-[11px] font-bold text-muted-ink">Desde</label>
                   <input type="date" value={desdeCustom} onChange={e => setDesdeCustom(e.target.value)}
                     max={hastaCustom || hoy}
-                    className="px-2.5 py-1.5 text-xs rounded-lg border border-line focus:outline-none focus:border-[#ffb020] text-ink-2 bg-surface" />
+                    className="px-2.5 py-1.5 text-xs rounded-lg border border-line focus:outline-none focus:border-brand text-ink-2 bg-surface" />
                 </div>
                 <div className="flex items-center gap-1.5">
                   <label className="text-[11px] font-bold text-muted-ink">Hasta</label>
                   <input type="date" value={hastaCustom} onChange={e => setHastaCustom(e.target.value)}
                     min={desdeCustom} max={hoy}
-                    className="px-2.5 py-1.5 text-xs rounded-lg border border-line focus:outline-none focus:border-[#ffb020] text-ink-2 bg-surface" />
+                    className="px-2.5 py-1.5 text-xs rounded-lg border border-line focus:outline-none focus:border-brand text-ink-2 bg-surface" />
                 </div>
                 {(desdeCustom || hastaCustom) && (
                   <button onClick={() => { setDesdeCustom(hoy); setHastaCustom(hoy) }}
@@ -386,7 +386,7 @@ export default function AccesosQRPage() {
           {/* Lista */}
           {cargando ? (
             <div className="flex items-center justify-center py-16">
-              <div className="w-8 h-8 rounded-full border-2 border-line-soft border-t-[#ffb020] animate-spin" />
+              <div className="w-8 h-8 rounded-full border-2 border-line-soft border-t-brand animate-spin" />
             </div>
           ) : accesos.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 gap-3 bg-surface rounded-2xl border border-line">

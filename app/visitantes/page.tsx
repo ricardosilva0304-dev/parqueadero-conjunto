@@ -58,7 +58,7 @@ function duracionTexto(mins: number) {
 }
 
 // ── Paleta compartida con el Sidebar ───────────────────────────
-// tinta violeta #1c1630 / #161027 · caléndula #ffb020 → #ff7a2f ·
+// tinta violeta #1c1630 / #161027 · caléndula #22d3ee → #3b82f6 ·
 // texto suave #8a80a6 · superficies #faf8fd / #f4f1f9 · bordes #e8e3f2.
 // Carros y motos usan EXACTAMENTE los mismos colores: el tipo se distingue
 // por el ícono / la imagen, no por el color.
@@ -121,8 +121,8 @@ function TiempoVivo({ entrada, tipo, calcularCobro }: {
   const restante = duracionTexto(Math.ceil(restanteSeg / 60))
 
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-[#161027] text-white p-5">
-      <span aria-hidden className="pointer-events-none absolute -right-10 -top-12 w-44 h-44 rounded-full bg-[#ffb020]/15 blur-3xl" />
+    <div className="relative overflow-hidden rounded-2xl bg-header text-white p-5">
+      <span aria-hidden className="pointer-events-none absolute -right-10 -top-12 w-44 h-44 rounded-full bg-brand/15 blur-3xl" />
       <p className="relative flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-white/50">
         <Hourglass size={12} aria-hidden /> Tiempo transcurrido
       </p>
@@ -131,7 +131,7 @@ function TiempoVivo({ entrada, tipo, calcularCobro }: {
       </p>
       <div className="relative mt-4 h-1.5 rounded-full bg-white/10 overflow-hidden">
         <span
-          className="block h-full rounded-full bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] transition-[width] duration-1000 ease-linear"
+          className="block h-full rounded-full bg-gradient-to-r from-brand to-brand-2 transition-[width] duration-1000 ease-linear"
           style={{ width: `${pct * 100}%` }}
         />
       </div>
@@ -163,14 +163,14 @@ function TileKpi({ variante, etiqueta, valor, sub, acciones }: {
   acciones?: React.ReactNode
 }) {
   const clase = variante === 'hero'
-    ? 'bg-[#161027] border-[#161027] text-white'
+    ? 'bg-header border-header text-white'
     : variante === 'amber'
       ? 'bg-tint-amber border-tint-amber-line text-ink'
       : 'bg-surface border-line text-ink'
   return (
     <div className={`relative rounded-2xl border p-3.5 sm:p-4 min-w-0 overflow-hidden ${clase}`}>
       {variante === 'hero' && (
-        <span aria-hidden className="pointer-events-none absolute -right-8 -top-10 w-32 h-32 rounded-full bg-[#ffb020]/20 blur-2xl" />
+        <span aria-hidden className="pointer-events-none absolute -right-8 -top-10 w-32 h-32 rounded-full bg-brand/20 blur-2xl" />
       )}
       <div className="relative flex items-start justify-between gap-2 min-h-[1.5rem]">
         <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] opacity-70 truncate pt-1">{etiqueta}</p>
@@ -228,13 +228,13 @@ function ModalRangoHoy({ actual, onAplicar, onClose }: {
   const error = !desde || !hasta ? 'Completa las dos fechas' : hasta <= desde ? 'La hora final debe ser posterior a la inicial' : ''
 
   const diaCompleto = (dia: string) => { setDesde(`${dia}T00:00`); setHasta(`${dia}T23:59`) }
-  const campo = "w-full h-11 px-3 text-sm font-semibold rounded-xl border border-line bg-surface text-ink focus:outline-none focus:border-[#ff7a2f] focus:ring-2 focus:ring-[#ff7a2f]/20"
+  const campo = "w-full h-11 px-3 text-sm font-semibold rounded-xl border border-line bg-surface text-ink focus:outline-none focus:border-brand-2 focus:ring-2 focus:ring-brand-2/20"
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
       <div className="relative w-full sm:max-w-sm bg-surface sm:rounded-2xl rounded-t-2xl overflow-hidden shadow-2xl">
-        <div className="bg-[#161027] px-5 py-4 flex items-center justify-between">
+        <div className="bg-header px-5 py-4 flex items-center justify-between">
           <div>
             <h2 className="font-black text-white text-base flex items-center gap-2">
               <CalendarDays size={16} className="text-white/60" /> Filtrar recaudo
@@ -281,7 +281,7 @@ function ModalRangoHoy({ actual, onAplicar, onClose }: {
                 onAplicar(esDiaCompleto(r) && desde.slice(0, 10) === hoy ? null : r)
                 onClose()
               }}
-              className="h-12 rounded-xl bg-gradient-to-r from-[#ff8a2a] to-[#ff6a13] text-white text-sm font-extrabold shadow-[0_10px_20px_-12px_rgba(255,106,19,0.85)] hover:brightness-105 disabled:opacity-40 disabled:cursor-not-allowed transition-all">
+              className="h-12 rounded-xl bg-gradient-to-r from-brand to-brand-3 text-brand-ink text-sm font-extrabold shadow-[0_10px_20px_-12px_rgba(14,165,233,0.85)] hover:brightness-105 disabled:opacity-40 disabled:cursor-not-allowed transition-all">
               Aplicar
             </button>
           </div>
@@ -456,7 +456,7 @@ function FilaVehiculo({ v, activa, calcularCobro, onAbrir, onSalida }: {
         focus-visible:bg-surface-2 ${activa ? 'bg-tint-amber' : 'hover:bg-surface-2'}`}
     >
       {/* Riel de estado: ámbar si ya está cobrando */}
-      <span aria-hidden className={`absolute inset-y-0 left-0 w-1 ${cobrando ? 'bg-gradient-to-b from-[#ffb020] to-[#ff7a2f]' : 'bg-line'}`} />
+      <span aria-hidden className={`absolute inset-y-0 left-0 w-1 ${cobrando ? 'bg-gradient-to-b from-brand to-brand-2' : 'bg-line'}`} />
 
       {/* Placa */}
       <div className="col-start-1 row-start-1 lg:col-start-auto lg:row-start-auto">
@@ -477,7 +477,7 @@ function FilaVehiculo({ v, activa, calcularCobro, onAbrir, onSalida }: {
 
       {/* Tiempo en vivo */}
       <div className="col-start-1 row-start-3 min-w-0 lg:col-start-auto lg:row-start-auto">
-        <p className={`flex items-center gap-1.5 text-[17px] font-black tabular-nums leading-none ${cobrando ? 'text-[#ff6a13]' : 'text-ink'}`}>
+        <p className={`flex items-center gap-1.5 text-[17px] font-black tabular-nums leading-none ${cobrando ? 'text-brand-3' : 'text-ink'}`}>
           <Clock size={14} className="shrink-0" aria-hidden />
           {formatoReloj(seg)}
         </p>
@@ -499,8 +499,8 @@ function FilaVehiculo({ v, activa, calcularCobro, onAbrir, onSalida }: {
         type="button"
         onClick={e => { e.stopPropagation(); onSalida() }}
         className="col-start-2 row-start-3 lg:col-start-auto lg:row-start-auto inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-xl
-          border-2 border-[#ffb020]/70 bg-surface text-ink text-xs font-black hover:bg-tint-amber hover:border-[#ffb020]
-          active:scale-[0.97] transition-all focus-visible:outline-2 focus-visible:outline-[#ffb020]"
+          border-2 border-brand/70 bg-surface text-ink text-xs font-black hover:bg-tint-amber hover:border-brand
+          active:scale-[0.97] transition-all focus-visible:outline-2 focus-visible:outline-brand"
       >
         <LogOut size={14} className="text-ember" aria-hidden /> Salida
       </button>
@@ -508,7 +508,7 @@ function FilaVehiculo({ v, activa, calcularCobro, onAbrir, onSalida }: {
       {/* Avance del bloque vigente */}
       <span aria-hidden className="absolute inset-x-0 bottom-0 h-[3px] bg-line-soft">
         <span
-          className="block h-full bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] transition-[width] duration-1000 ease-linear"
+          className="block h-full bg-gradient-to-r from-brand to-brand-2 transition-[width] duration-1000 ease-linear"
           style={{ width: `${pct * 100}%` }}
         />
       </span>
@@ -543,7 +543,7 @@ function ModalSalida({ placa, total, vigilantes, onConfirm, onClose }: {
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
       <div className="relative w-full sm:max-w-md bg-surface sm:rounded-2xl rounded-t-2xl overflow-hidden shadow-2xl">
         {/* Cabecera */}
-        <div className="bg-[#161027] px-5 pt-5 pb-4 flex items-center justify-between">
+        <div className="bg-header px-5 pt-5 pb-4 flex items-center justify-between">
           <div>
             <h2 className="font-black text-white text-base flex items-center gap-2">
               <LogOut size={16} className="text-white/60" /> Registrar salida
@@ -625,13 +625,13 @@ function ModalSalida({ placa, total, vigilantes, onConfirm, onClose }: {
           <button
             onClick={handleConfirm}
             disabled={!puedeConfirmar || loading}
-            className="w-full py-4 rounded-xl bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] text-[#2a1600] text-sm font-black
-              shadow-[0_12px_24px_-12px_rgba(255,122,47,0.85)] hover:brightness-105
+            className="w-full py-4 rounded-xl bg-gradient-to-r from-brand to-brand-2 text-brand-ink text-sm font-black
+              shadow-[0_12px_24px_-12px_rgba(59,130,246,0.85)] hover:brightness-105
               active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none
               flex items-center justify-center gap-2"
           >
             {loading
-              ? <><div className="w-4 h-4 border-2 border-[#2a1600]/30 border-t-[#2a1600] rounded-full animate-spin" />Procesando...</>
+              ? <><div className="w-4 h-4 border-2 border-brand-ink/30 border-t-brand-ink rounded-full animate-spin" />Procesando...</>
               : <><CheckCircle2 size={16} />Confirmar salida</>}
           </button>
         </div>
@@ -690,7 +690,7 @@ function ModalEditar({ registro, vigilantes, onGuardar, onClose }: {
               {(['carro', 'moto'] as const).map(tipo => (
                 <button key={tipo} type="button" onClick={() => setTipoVehiculo(tipo)}
                   className={`flex items-center justify-center gap-2 py-3 rounded-xl border-2 font-bold text-sm transition-all capitalize
-                    ${tipoVehiculo === tipo ? 'border-[#161027] bg-[#161027] text-white' : 'border-gray-200 bg-surface text-gray-400 hover:border-gray-300'}`}>
+                    ${tipoVehiculo === tipo ? 'border-header bg-header text-white' : 'border-gray-200 bg-surface text-gray-400 hover:border-gray-300'}`}>
                   <VehiculoIcon tipo={tipo} size="xs" /> {tipo}
                 </button>
               ))}
@@ -730,9 +730,9 @@ function ModalEditar({ registro, vigilantes, onGuardar, onClose }: {
               Cancelar
             </button>
             <button onClick={handleGuardar} disabled={loading}
-              className="flex-1 py-3 rounded-xl bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] text-[#2a1600] text-sm font-black hover:brightness-105 transition-all disabled:opacity-60 flex items-center justify-center gap-2">
+              className="flex-1 py-3 rounded-xl bg-gradient-to-r from-brand to-brand-2 text-brand-ink text-sm font-black hover:brightness-105 transition-all disabled:opacity-60 flex items-center justify-center gap-2">
               {loading
-                ? <><div className="w-4 h-4 border-2 border-[#2a1600]/30 border-t-[#2a1600] rounded-full animate-spin" />Guardando...</>
+                ? <><div className="w-4 h-4 border-2 border-brand-ink/30 border-t-brand-ink rounded-full animate-spin" />Guardando...</>
                 : <><Save size={14} />Guardar</>}
             </button>
           </div>
@@ -1205,8 +1205,8 @@ export default function VisitantesPage() {
               <div className="min-w-0">
                 <p className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.18em] text-ember">
                   <span className="relative flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#ff6a13] opacity-60" />
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-[#ff6a13]" />
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-3 opacity-60" />
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-brand-3" />
                   </span>
                   En vivo
                 </p>
@@ -1287,7 +1287,7 @@ export default function VisitantesPage() {
                     placeholder="Buscar por placa…"
                     aria-label="Buscar por placa"
                     className="w-full pl-10 pr-3 py-3 text-sm rounded-2xl border border-line bg-surface text-ink
-                      focus:outline-none focus:border-[#ffb020] focus:ring-2 focus:ring-[#ffb020]/25 placeholder:text-faint transition-all"
+                      focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/25 placeholder:text-faint transition-all"
                   />
                 </div>
                 <div role="tablist" aria-label="Filtrar por tipo" className="grid grid-cols-3 gap-0.5 bg-surface border border-line rounded-2xl p-1 shrink-0 sm:w-[19rem]">
@@ -1302,7 +1302,7 @@ export default function VisitantesPage() {
                       aria-selected={filtroTipo === op.v}
                       onClick={() => setFiltroTipo(op.v)}
                       className={`px-2 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all
-                        ${filtroTipo === op.v ? 'bg-[#161027] text-white shadow-sm' : 'text-muted-ink hover:text-ink'}`}
+                        ${filtroTipo === op.v ? 'bg-header text-white shadow-sm' : 'text-muted-ink hover:text-ink'}`}
                     >
                       {op.label}
                     </button>
@@ -1434,7 +1434,7 @@ export default function VisitantesPage() {
 
                     {/* Placa + estado */}
                     <div className="relative overflow-hidden rounded-2xl border border-line bg-surface px-4 py-6 flex flex-col items-center gap-4 text-center">
-                      <span aria-hidden className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-[#ffb020] to-[#ff7a2f]" />
+                      <span aria-hidden className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-brand to-brand-2" />
                       <PlacaTexto placa={seleccionado.placa?.toUpperCase() || '—'} tipo={seleccionado.tipo_vehiculo} grande />
                       <div className="flex flex-wrap items-center justify-center gap-2">
                         <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md border text-[10px] font-bold uppercase tracking-[0.14em] ${estadoActivo.chip}`}>
@@ -1509,9 +1509,9 @@ export default function VisitantesPage() {
                   <button
                     onClick={() => setModalSalida(true)}
                     className="flex-1 h-[54px] flex items-center justify-center gap-2.5 rounded-2xl
-                      bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] text-[#2a1600] font-black text-base
-                      shadow-[0_16px_30px_-14px_rgba(255,122,47,0.95)] hover:brightness-105 active:scale-[0.98] transition-all
-                      focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff7a2f]"
+                      bg-gradient-to-r from-brand to-brand-2 text-brand-ink font-black text-base
+                      shadow-[0_16px_30px_-14px_rgba(59,130,246,0.95)] hover:brightness-105 active:scale-[0.98] transition-all
+                      focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-2"
                   >
                     <LogOut size={20} /> Registrar salida
                   </button>

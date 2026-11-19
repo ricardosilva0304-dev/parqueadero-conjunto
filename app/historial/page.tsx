@@ -189,7 +189,7 @@ function TarjetaRegistro({ r }: { r: Registro }) {
                 <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
                     <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setModalAbierto(false)} />
                     <div className="relative w-full sm:max-w-sm bg-surface sm:rounded-2xl rounded-t-2xl overflow-hidden shadow-2xl">
-                        <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-white/10 bg-[#161027]">
+                        <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-white/10 bg-header">
                             <div>
                                 <h2 className="font-black text-white text-base">Reimprimir recibo</h2>
                                 <p className="text-xs text-white/50 mt-0.5">
@@ -253,17 +253,17 @@ function BloqueDia({ fecha, registros, esHoy }: { fecha: string; registros: Regi
     const fechaCorta = fmtFechaCol(fecha + 'T12:00:00', { day: '2-digit', month: '2-digit', year: 'numeric' })
 
     return (
-        <div className={`rounded-2xl border overflow-hidden transition-all ${esHoy ? 'border-[#ffb020]/50 shadow-[0_18px_36px_-26px_rgba(255,122,47,0.4)]' : 'border-line'}`}>
+        <div className={`rounded-2xl border overflow-hidden transition-all ${esHoy ? 'border-brand/50 shadow-[0_18px_36px_-26px_rgba(59,130,246,0.4)]' : 'border-line'}`}>
             {/* Cabecera del día — siempre visible */}
             <button
                 onClick={() => setExpandido(e => !e)}
                 className={`w-full flex items-center gap-3 px-4 py-3.5 text-left transition-colors
-                    ${esHoy ? 'bg-[#161027]' : 'bg-surface hover:bg-surface-2'}`}
+                    ${esHoy ? 'bg-header' : 'bg-surface hover:bg-surface-2'}`}
             >
                 {/* Icono fecha */}
                 <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0
-                    ${esHoy ? 'bg-gradient-to-br from-[#ffb020] to-[#ff7a2f]' : 'bg-app'}`}>
-                    <CalendarDays size={15} className={esHoy ? 'text-[#2a1600]' : 'text-muted-ink'} />
+                    ${esHoy ? 'bg-gradient-to-br from-brand to-brand-2' : 'bg-app'}`}>
+                    <CalendarDays size={15} className={esHoy ? 'text-brand-ink' : 'text-muted-ink'} />
                 </div>
 
                 {/* Título y fecha */}
@@ -273,7 +273,7 @@ function BloqueDia({ fecha, registros, esHoy }: { fecha: string; registros: Regi
                             {tituloFecha}
                         </span>
                         {esHoy && (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] text-[#2a1600] text-[10px] font-black uppercase tracking-wider">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-gradient-to-r from-brand to-brand-2 text-brand-ink text-[10px] font-black uppercase tracking-wider">
                                 Hoy
                             </span>
                         )}
@@ -436,8 +436,8 @@ export default function HistorialPage() {
                     <div className="flex items-start justify-between gap-3">
                         <div>
                             <h1 className="text-lg sm:text-xl lg:text-2xl font-black text-ink flex items-center gap-2.5">
-                                <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] flex items-center justify-center shrink-0 shadow-[0_10px_20px_-10px_rgba(255,122,47,0.95)]">
-                                    <History size={20} className="text-[#2a1600]" strokeWidth={2.4} />
+                                <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-brand to-brand-2 flex items-center justify-center shrink-0 shadow-[0_10px_20px_-10px_rgba(59,130,246,0.95)]">
+                                    <History size={20} className="text-brand-ink" strokeWidth={2.4} />
                                 </span>
                                 Historial — mes actual
                             </h1>
@@ -449,25 +449,25 @@ export default function HistorialPage() {
 
                     {/* ── Resumen de la semana ──────────────────────── */}
                     <div className="grid grid-cols-2 gap-2 sm:gap-3">
-                        <div className="bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] border border-[#ffb020]/40 rounded-2xl p-3.5 sm:p-5 shadow-[0_14px_28px_-18px_rgba(255,122,47,0.9)]">
+                        <div className="bg-gradient-to-br from-brand to-brand-2 border border-brand/40 rounded-2xl p-3.5 sm:p-5 shadow-[0_14px_28px_-18px_rgba(59,130,246,0.9)]">
                             {/* Móvil: ícono + etiqueta arriba, monto abajo a todo el ancho */}
                             <div className="flex sm:hidden items-center gap-2 mb-2">
                                 <div className="w-7 h-7 rounded-lg bg-white/30 flex items-center justify-center shrink-0">
-                                    <Receipt size={14} className="text-[#2a1600]" />
+                                    <Receipt size={14} className="text-brand-ink" />
                                 </div>
-                                <p className="text-[11px] text-[#2a1600]/70 font-medium">Total del mes</p>
+                                <p className="text-[11px] text-brand-ink/70 font-medium">Total del mes</p>
                             </div>
-                            <p className="sm:hidden text-lg font-black text-[#2a1600] leading-tight break-words tabular-nums">
+                            <p className="sm:hidden text-lg font-black text-brand-ink leading-tight break-words tabular-nums">
                                 {fmtPesos(totalMes)}
                             </p>
                             {/* Escritorio: ícono a la izquierda, etiqueta + monto a la derecha */}
                             <div className="hidden sm:flex items-center gap-4">
                                 <div className="w-10 h-10 rounded-xl bg-white/30 flex items-center justify-center shrink-0">
-                                    <Receipt size={18} className="text-[#2a1600]" />
+                                    <Receipt size={18} className="text-brand-ink" />
                                 </div>
                                 <div className="min-w-0">
-                                    <p className="text-xs text-[#2a1600]/70 font-medium">Total del mes</p>
-                                    <p className="text-2xl font-black text-[#2a1600] leading-none mt-0.5 truncate">
+                                    <p className="text-xs text-brand-ink/70 font-medium">Total del mes</p>
+                                    <p className="text-2xl font-black text-brand-ink leading-none mt-0.5 truncate">
                                         {fmtPesos(totalMes)}
                                     </p>
                                 </div>
@@ -510,7 +510,7 @@ export default function HistorialPage() {
                                     onKeyDown={e => e.key === 'Enter' && handleBuscar()}
                                     placeholder="Buscar placa en el mes…"
                                     className="w-full pl-9 pr-4 py-2.5 text-sm rounded-xl border border-line
-                                        focus:outline-none focus:border-[#ffb020] focus:ring-2 focus:ring-[#ffb020]/25 bg-surface-2 text-ink
+                                        focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/25 bg-surface-2 text-ink
                                         uppercase placeholder:normal-case placeholder:text-faint transition-all"
                                 />
                                 {placa && (
@@ -523,9 +523,9 @@ export default function HistorialPage() {
                             <button
                                 onClick={handleBuscar}
                                 disabled={isPending}
-                                className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] text-[#2a1600]
+                                className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-brand to-brand-2 text-brand-ink
                                     text-sm font-black hover:brightness-105 active:scale-[0.97]
-                                    transition-all disabled:opacity-50 shadow-[0_10px_20px_-10px_rgba(255,122,47,0.85)] shrink-0"
+                                    transition-all disabled:opacity-50 shadow-[0_10px_20px_-10px_rgba(59,130,246,0.85)] shrink-0"
                             >
                                 <Search size={14} />
                                 <span className="hidden sm:inline">Buscar</span>

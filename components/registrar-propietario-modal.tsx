@@ -39,7 +39,7 @@ function StepperPropietario({ paso }: { paso: 1 | 2 | 3 }) {
         <div key={p.n} className={`flex items-center ${i < pasos.length - 1 ? 'flex-1' : ''}`}>
           <div className="flex flex-col items-center gap-1 shrink-0">
             <div className={`w-6 h-6 rounded-md flex items-center justify-center text-[11px] font-bold transition-colors
-              ${paso === p.n ? 'bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] text-[#2a1600]' : paso > p.n ? 'bg-emerald-500 text-white' : 'bg-gray-100 text-gray-400'}`}>
+              ${paso === p.n ? 'bg-gradient-to-br from-brand to-brand-2 text-brand-ink' : paso > p.n ? 'bg-emerald-500 text-white' : 'bg-gray-100 text-gray-400'}`}>
               {paso > p.n ? <CheckCircle2 size={12} /> : p.n}
             </div>
             <span className={`text-[9px] font-semibold whitespace-nowrap ${paso >= p.n ? 'text-gray-600' : 'text-gray-300'}`}>{p.label}</span>
@@ -225,13 +225,13 @@ export default function RegistrarPropietarioModal({ onSuccess }: { onSuccess?: (
     <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) detenerCamara() }}>
       <button
         onClick={() => setOpen(true)}
-        className="w-full flex items-center justify-center gap-2 px-3 py-3 rounded-2xl bg-surface border-2 border-[#ffb020]/70 text-ink text-sm font-black hover:bg-tint-amber hover:border-[#ffb020] transition-colors active:scale-[0.97]"
+        className="w-full flex items-center justify-center gap-2 px-3 py-3 rounded-2xl bg-surface border-2 border-brand/70 text-ink text-sm font-black hover:bg-tint-amber hover:border-brand transition-colors active:scale-[0.97]"
       >
         <QrCode size={16} className="text-ember shrink-0" /> Propietario
       </button>
 
       <DialogContent closeTone="light" className="rounded-2xl border-gray-100 p-0 overflow-hidden w-[calc(100vw-1.5rem)] sm:w-full sm:max-w-md max-h-[92dvh] overflow-y-auto">
-        <DialogHeader className="px-5 pt-5 pb-4 border-b border-white/10 bg-[#161027]">
+        <DialogHeader className="px-5 pt-5 pb-4 border-b border-white/10 bg-header">
           <div className="flex items-center justify-between pr-10">
             <div>
               <DialogTitle className="text-base font-black text-white">Registrar Propietario</DialogTitle>
@@ -266,7 +266,7 @@ export default function RegistrarPropietarioModal({ onSuccess }: { onSuccess?: (
               </span>
 
               <div className="w-full rounded-2xl bg-gray-50 border border-gray-100 py-8 flex flex-col items-center gap-4">
-                <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-[#161027] to-[#0d0a16] flex items-center justify-center shadow-lg">
+                <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-header to-[#0d0a16] flex items-center justify-center shadow-lg">
                   <QrCode size={38} className="text-white" />
                 </div>
                 <div className="text-center px-6">
@@ -277,7 +277,7 @@ export default function RegistrarPropietarioModal({ onSuccess }: { onSuccess?: (
 
               <button
                 onClick={abrirCamara}
-                className="w-full flex items-center justify-center gap-2.5 px-6 py-3.5 bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] text-[#2a1600] rounded-2xl text-sm font-black shadow-[0_10px_20px_-10px_rgba(255,122,47,0.85)] hover:brightness-105 transition-all active:scale-[0.97]"
+                className="w-full flex items-center justify-center gap-2.5 px-6 py-3.5 bg-gradient-to-r from-brand to-brand-2 text-brand-ink rounded-2xl text-sm font-black shadow-[0_10px_20px_-10px_rgba(59,130,246,0.85)] hover:brightness-105 transition-all active:scale-[0.97]"
               >
                 <Camera size={18} /> Escanear código QR
               </button>
@@ -355,7 +355,7 @@ export default function RegistrarPropietarioModal({ onSuccess }: { onSuccess?: (
               <button
                 onClick={buscarManual}
                 disabled={!torreSel || !numeroSel || buscandoManual}
-                className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] text-[#2a1600] rounded-xl text-sm font-black hover:brightness-105 transition-all disabled:opacity-40"
+                className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-brand to-brand-2 text-brand-ink rounded-xl text-sm font-black hover:brightness-105 transition-all disabled:opacity-40"
               >
                 <Search size={15} /> {buscandoManual ? 'Buscando…' : 'Buscar apartamento'}
               </button>
@@ -372,7 +372,7 @@ export default function RegistrarPropietarioModal({ onSuccess }: { onSuccess?: (
             <div className="space-y-4">
               <div className="rounded-2xl border border-gray-100 p-4 space-y-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-10 h-10 rounded-xl bg-[#161027] flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-header flex items-center justify-center shrink-0">
                     <Building2 size={17} className="text-white" />
                   </div>
                   <div className="min-w-0">
@@ -404,7 +404,7 @@ export default function RegistrarPropietarioModal({ onSuccess }: { onSuccess?: (
                           key={v.placa}
                           onClick={() => setPlacaSelec(v.placa)}
                           className={`flex items-center gap-1.5 pl-1.5 pr-3 py-1.5 rounded-xl border text-xs font-bold transition-colors
-                            ${placaSelec === v.placa ? 'border-[#161027] bg-[#161027] text-white' : 'border-gray-200 text-gray-600 hover:bg-gray-50'}`}
+                            ${placaSelec === v.placa ? 'border-header bg-header text-white' : 'border-gray-200 text-gray-600 hover:bg-gray-50'}`}
                         >
                           <VehiculoIcon tipo={v.tipo_vehiculo} size="xs" />
                           {v.placa}
@@ -454,7 +454,7 @@ export default function RegistrarPropietarioModal({ onSuccess }: { onSuccess?: (
                   onClick={() => registrar('salida')}
                   disabled={procesando || !vigilanteId}
                   title={!vigilanteId ? 'Selecciona un vigilante primero' : undefined}
-                  className="flex flex-col items-center gap-1.5 py-4 rounded-2xl bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] text-[#2a1600] font-black hover:brightness-105 transition-all disabled:opacity-40 disabled:hover:brightness-100 disabled:cursor-not-allowed active:scale-[0.97]"
+                  className="flex flex-col items-center gap-1.5 py-4 rounded-2xl bg-gradient-to-r from-brand to-brand-2 text-brand-ink font-black hover:brightness-105 transition-all disabled:opacity-40 disabled:hover:brightness-100 disabled:cursor-not-allowed active:scale-[0.97]"
                 >
                   <LogOut size={22} /> Salió
                 </button>

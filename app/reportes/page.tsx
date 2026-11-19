@@ -62,7 +62,7 @@ function getAtajoFechas() {
 }
 
 const inputCls = `w-full px-3 py-2.5 text-sm rounded-xl border border-line
-  focus:outline-none focus:ring-2 focus:ring-[#ffb020]/25 focus:border-[#ffb020]
+  focus:outline-none focus:ring-2 focus:ring-brand/25 focus:border-brand
   bg-surface text-ink transition-all`
 
 // ── Modal confirmar eliminar ───────────────────────────────────
@@ -411,8 +411,8 @@ export default function ReportesPage() {
                     {/* ── HEADER ─────────────────────────────────────────── */}
                     <div className="flex items-start justify-between gap-3">
                         <div className="flex items-center gap-3 min-w-0">
-                            <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] flex items-center justify-center shrink-0 shadow-[0_10px_20px_-10px_rgba(255,122,47,0.95)]">
-                                <TrendingUp size={20} className="text-[#2a1600]" strokeWidth={2.4} />
+                            <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-brand to-brand-2 flex items-center justify-center shrink-0 shadow-[0_10px_20px_-10px_rgba(59,130,246,0.95)]">
+                                <TrendingUp size={20} className="text-brand-ink" strokeWidth={2.4} />
                             </span>
                             <div className="min-w-0">
                                 <h1 className="text-xl sm:text-2xl font-black text-ink tracking-tight">Reportes</h1>
@@ -439,7 +439,7 @@ export default function ReportesPage() {
                                 {atajos.map(a => (
                                     <button key={a.label} onClick={() => aplicarAtajo(a)}
                                         className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${atajoActivo === a.label
-                                            ? 'bg-[#161027] text-white'
+                                            ? 'bg-header text-white'
                                             : 'bg-app text-ink-2 hover:bg-surface-3'}`}>
                                         {a.label}
                                     </button>
@@ -448,11 +448,11 @@ export default function ReportesPage() {
                             <div className="flex items-center gap-2 w-full sm:w-auto sm:ml-auto">
                                 <input type="date" value={filtros.desde}
                                     onChange={e => setFiltros(f => ({ ...f, desde: e.target.value }))}
-                                    className="flex-1 sm:flex-initial min-w-0 text-xs px-2 py-1.5 rounded-lg border border-line text-ink-2 focus:outline-none focus:border-[#ffb020] bg-surface" />
+                                    className="flex-1 sm:flex-initial min-w-0 text-xs px-2 py-1.5 rounded-lg border border-line text-ink-2 focus:outline-none focus:border-brand bg-surface" />
                                 <span className="text-fainter text-xs shrink-0">—</span>
                                 <input type="date" value={filtros.hasta}
                                     onChange={e => setFiltros(f => ({ ...f, hasta: e.target.value }))}
-                                    className="flex-1 sm:flex-initial min-w-0 text-xs px-2 py-1.5 rounded-lg border border-line text-ink-2 focus:outline-none focus:border-[#ffb020] bg-surface" />
+                                    className="flex-1 sm:flex-initial min-w-0 text-xs px-2 py-1.5 rounded-lg border border-line text-ink-2 focus:outline-none focus:border-brand bg-surface" />
                             </div>
                         </div>
 
@@ -475,19 +475,19 @@ export default function ReportesPage() {
                                 {/* Botón filtros avanzados */}
                                 <button onClick={() => setFiltrosAbiertos(v => !v)}
                                     className={`flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border text-sm font-bold transition-all ${filtrosAbiertos || hayFiltrosExtra
-                                        ? 'bg-[#161027] text-white border-[#161027]'
+                                        ? 'bg-header text-white border-header'
                                         : 'border-line text-ink-2 hover:border-tint-amber-line bg-surface'}`}>
                                     <Filter size={13} />
                                     <span>Filtros</span>
                                     {hayFiltrosExtra && (
-                                        <span className="w-4 h-4 rounded-md bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] text-[#2a1600] text-[9px] font-black flex items-center justify-center shrink-0">
+                                        <span className="w-4 h-4 rounded-md bg-gradient-to-br from-brand to-brand-2 text-brand-ink text-[9px] font-black flex items-center justify-center shrink-0">
                                             {[filtros.tipo_vehiculo !== 'todos', filtros.estado_pago !== 'todos', filtros.vigilante_id !== 'todos', !!filtros.placa].filter(Boolean).length}
                                         </span>
                                     )}
                                 </button>
 
                                 <button onClick={handleBuscar} disabled={isPending}
-                                    className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-[#ffb020] to-[#ff7a2f] text-[#2a1600] text-sm font-black hover:brightness-105 active:scale-[0.97] transition-all disabled:opacity-50 shadow-[0_10px_20px_-10px_rgba(255,122,47,0.85)]">
+                                    className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-brand to-brand-2 text-brand-ink text-sm font-black hover:brightness-105 active:scale-[0.97] transition-all disabled:opacity-50 shadow-[0_10px_20px_-10px_rgba(59,130,246,0.85)]">
                                     <Search size={14} />
                                     {isPending ? 'Buscando…' : 'Buscar'}
                                 </button>
@@ -562,8 +562,8 @@ export default function ReportesPage() {
                             {[
                                 {
                                     label: 'Total ingresos', value: formatPesos(resumen.totalIngresos),
-                                    bg: 'bg-gradient-to-br from-[#ffb020] to-[#ff7a2f] shadow-[0_14px_28px_-18px_rgba(255,122,47,0.9)]', border: 'border-[#ffb020]/40', color: 'text-[#2a1600]', labelColor: 'text-[#2a1600]/70',
-                                    icon: <TrendingUp size={18} className="text-[#2a1600]/70" />, big: true,
+                                    bg: 'bg-gradient-to-br from-brand to-brand-2 shadow-[0_14px_28px_-18px_rgba(59,130,246,0.9)]', border: 'border-brand/40', color: 'text-brand-ink', labelColor: 'text-brand-ink/70',
+                                    icon: <TrendingUp size={18} className="text-brand-ink/70" />, big: true,
                                 },
                                 {
                                     label: 'Registros', value: resumen.totalRegistros,
