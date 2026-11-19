@@ -8,8 +8,8 @@ import { Sidebar } from '@/components/sidebar'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import {
     Car, Bike, Search, Plus, Pencil, Trash2, Eye, X, AlertTriangle,
-    QrCode, Download, UserRound, SlidersHorizontal, ChevronDown, Building,
-    ShieldCheck, Settings, Droplet, Tag, ScanLine,
+    QrCode, Download, UserRound, SlidersHorizontal, ChevronDown, ChevronRight, Building,
+    ShieldCheck, Settings, Droplet, Tag, ScanLine, Phone,
     History, LogIn, LogOut, CalendarDays, Clock, Camera, Keyboard, Inbox,
 } from 'lucide-react'
 import QRCode from 'qrcode'
@@ -66,42 +66,6 @@ function QRImage({ codigo, size = 96 }: { codigo: string; size?: number }) {
         }
     }, [codigo, size])
     return <canvas ref={canvasRef} className="rounded-lg" />
-}
-
-// ── Imágenes del vehículo (PNG/WebP con fondo transparente) ─────
-// Van en /public/vehiculos/. Si no existen, se muestra la silueta del ícono.
-const IMG_VEHICULO: Record<string, string> = {
-    carro: '/vehiculos/carro.png',
-    moto: '/vehiculos/moto.png',
-    bicicleta: '/vehiculos/bicicleta.png',
-}
-
-// ── Estilos de la tarjeta por tipo: azul = carro, violeta = moto, ámbar = bici ──
-// (clases completas, no interpoladas, para que Tailwind las detecte)
-const CARD_CFG: Record<string, {
-    grad: string; iconBox: string
-    badgeBg: string; badgeText: string; badgeIcon: string
-    avatarBg: string; avatarIcon: string
-    stripBg: string; stripDivide: string; stripIcon: string
-}> = {
-    carro: {
-        grad: 'linear-gradient(120deg,#d97706 0%,#7c2d12 55%,#1c1630 100%)', iconBox: 'bg-gradient-to-br from-brand to-brand-2',
-        badgeBg: 'bg-tint-amber', badgeText: 'text-ember', badgeIcon: 'bg-gradient-to-br from-brand to-brand-2',
-        avatarBg: 'bg-tint-amber', avatarIcon: 'text-ember',
-        stripBg: 'bg-tint-amber', stripDivide: 'divide-tint-amber-line', stripIcon: 'bg-tint-amber-2 text-ember',
-    },
-    moto: {
-        grad: 'linear-gradient(120deg,#c026d3 0%,#701a75 55%,#1c1630 100%)', iconBox: 'bg-gradient-to-br from-fuchsia-500 to-fuchsia-600',
-        badgeBg: 'bg-fuchsia-50', badgeText: 'text-fuchsia-700 dark:text-fuchsia-300', badgeIcon: 'bg-gradient-to-br from-fuchsia-500 to-fuchsia-600',
-        avatarBg: 'bg-fuchsia-50', avatarIcon: 'text-fuchsia-500',
-        stripBg: 'bg-fuchsia-50/70', stripDivide: 'divide-fuchsia-100', stripIcon: 'bg-fuchsia-100 text-fuchsia-600 dark:text-fuchsia-300',
-    },
-    bicicleta: {
-        grad: 'linear-gradient(120deg,#7c3aed 0%,#4c1d95 55%,#1c1630 100%)', iconBox: 'bg-gradient-to-br from-violet-500 to-violet-600',
-        badgeBg: 'bg-violet-50', badgeText: 'text-violet-700 dark:text-violet-300', badgeIcon: 'bg-gradient-to-br from-violet-500 to-violet-600',
-        avatarBg: 'bg-violet-50', avatarIcon: 'text-violet-500',
-        stripBg: 'bg-violet-50/70', stripDivide: 'divide-violet-100', stripIcon: 'bg-violet-100 text-violet-600 dark:text-violet-300',
-    },
 }
 
 // ── Marca y color a partir de la descripción ("NISSAN GRIS") ──────
@@ -257,164 +221,133 @@ function HistorialVehiculoModal({ v, onClose }: { v: Vehiculo | null; onClose: (
     )
 }
 
-// ── Tarjeta de vehículo ─────────────────────────────────────────
-function VehiculoCard({ v, titular, isAdmin, onEdit, onDelete, onHistorial }: {
-    v: Vehiculo; titular?: Titular; isAdmin: boolean
-    onEdit: (v: Vehiculo) => void
-    onDelete: (v: Vehiculo) => void
-    onHistorial: (v: Vehiculo) => void
-}) {
-    const tipo = CARD_CFG[v.tipo_vehiculo] ? v.tipo_vehiculo : 'carro'
-    const cfg = TIPO_CFG[tipo]
-    const c = CARD_CFG[tipo]
-    const qr = v.codigos_qr?.[0]
-    const [imgFalla, setImgFalla] = useState(false)
-    const { marca, color, hex } = parsearDescripcion(v.descripcion)
-    const esPropietario = v.relacion === 'propietario'
-
-    const descargar = () => {
-        const cv = document.getElementById(`qr-veh-${v.id}`)?.querySelector('canvas') as HTMLCanvasElement
-        if (cv) { const a = document.createElement('a'); a.download = `qr-${v.placa}.png`; a.href = cv.toDataURL(); a.click() }
-    }
-
-    const datos = [
-        { icon: <TipoIcon tipo={v.tipo_vehiculo} size={13} />, label: 'Placa', value: v.placa, dot: undefined as string | undefined },
-        { icon: <Tag size={13} />, label: 'Marca', value: marca || '—', dot: undefined },
-        { icon: <Droplet size={13} />, label: 'Color', value: color || '—', dot: hex },
-    ]
-
+// ── Placa: solo las letras, con el ícono del tipo de vehículo ──
+function PlacaVeh({ placa, tipo, grande = false }: { placa: string; tipo: string; grande?: boolean }) {
+    const t = TIPO_CFG[tipo] ? tipo : 'carro'
+    const cfg = TIPO_CFG[t]
     return (
-        <div className="group relative bg-surface rounded-2xl border border-line shadow-[0_1px_2px_rgba(28,22,48,0.04)] hover:shadow-[0_20px_40px_-24px_rgba(28,22,48,0.45)] transition-all duration-200 overflow-hidden">
-            {/* ── Encabezado con degradado ── */}
-            <div className="relative overflow-hidden px-4 pt-4 pb-9" style={{ background: c.grad }}>
-                <div className="pointer-events-none absolute -right-16 -bottom-24 w-64 h-64 rounded-full bg-white/10" />
-                <div className="pointer-events-none absolute -right-4 -top-20 w-52 h-52 rounded-full bg-white/5" />
+        <span className={`inline-flex items-center min-w-0 max-w-full ${grande ? 'gap-4' : 'gap-3'}`}>
+            <span className={`shrink-0 flex items-center justify-center ${cfg.soft} ${cfg.text}
+                ${grande ? 'w-16 h-16 rounded-2xl' : 'w-11 h-11 rounded-xl'}`}>
+                <TipoIcon tipo={t} size={grande ? 30 : 21} />
+            </span>
+            <span className="min-w-0 text-left">
+                <span className={`block font-black text-ink leading-none truncate tracking-[0.08em] ${grande ? 'text-[34px]' : 'text-lg'}`}>
+                    {placa}
+                </span>
+                <span className={`block font-extrabold uppercase text-muted-ink ${grande ? 'mt-2 text-xs tracking-[0.16em]' : 'mt-1.5 text-[10px] tracking-[0.14em]'}`}>
+                    {cfg.label}
+                </span>
+            </span>
+        </span>
+    )
+}
 
-                <div className="relative flex items-center gap-2 mb-3">
-                    <span className="h-px w-5 bg-white/40" />
-                    <span className="text-[10px] font-bold tracking-[0.2em] uppercase text-white/60">Vehículo registrado</span>
-                </div>
+function ChipRelacion({ relacion }: { relacion: string }) {
+    const prop = relacion === 'propietario'
+    return (
+        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide shrink-0
+            ${prop ? 'bg-tint-amber text-ember' : 'bg-fuchsia-50 text-fuchsia-600 dark:text-fuchsia-300'}`}>
+            {prop ? <ShieldCheck size={10} aria-hidden /> : <Settings size={10} aria-hidden />}
+            {relacion}
+        </span>
+    )
+}
 
-                <div className="relative flex items-center gap-3 pr-[38%]">
-                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 shadow-lg ${c.iconBox}`}>
-                        <TipoIcon tipo={v.tipo_vehiculo} size={22} className="text-white" />
-                    </div>
-                    <div className="min-w-0">
-                        <p className="text-[1.4rem] font-black tracking-wide text-white leading-none truncate">{v.placa}</p>
-                        <p className="text-xs font-semibold tracking-widest uppercase text-white/60 mt-1.5">{cfg.label}</p>
-                    </div>
-                </div>
-
-                {/* Imagen del vehículo (o silueta de respaldo) */}
-                {imgFalla ? (
-                    <TipoIcon tipo={v.tipo_vehiculo} size={96} className="pointer-events-none absolute right-3 bottom-6 !text-white/15" />
-                ) : (
-                    <div className="pointer-events-none absolute right-2 bottom-6 w-[38%] h-[6rem] flex items-center justify-center">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                            src={IMG_VEHICULO[tipo]}
-                            alt=""
-                            draggable={false}
-                            onError={() => setImgFalla(true)}
-                            className="max-w-full max-h-full object-contain drop-shadow-[0_10px_12px_rgba(0,0,0,0.45)]"
-                        />
-                    </div>
-                )}
-            </div>
-
-            {/* ── Cuerpo: propietario + QR + datos ── */}
-            <div className="relative -mt-5 rounded-t-3xl bg-surface p-4 space-y-3.5">
-                <div className="flex gap-3">
-                    <div className="flex-1 min-w-0 space-y-2.5">
-                        <div className="flex items-center gap-2.5">
-                            <div className={`w-11 h-11 rounded-lg flex items-center justify-center shrink-0 ${c.avatarBg}`}>
-                                <UserRound size={19} className={c.avatarIcon} />
-                            </div>
-                            <div className="min-w-0">
-                                <p className="text-[15px] font-black uppercase text-ink leading-tight break-words">
-                                    {titular?.titular_nombre || <span className="text-fainter font-normal normal-case">Sin propietario registrado</span>}
-                                </p>
-                                {v.descripcion && (
-                                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-ink truncate mt-0.5">{v.descripcion}</p>
-                                )}
-                            </div>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-1.5">
-                            <span className={`inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-md text-xs font-bold capitalize ${c.badgeBg} ${c.badgeText}`}>
-                                <span className={`w-5 h-5 rounded-md flex items-center justify-center ${c.badgeIcon}`}>
-                                    {esPropietario ? <ShieldCheck size={11} className="text-white" /> : <Settings size={11} className="text-white" />}
-                                </span>
-                                {v.relacion}
-                            </span>
-                            <span className="inline-flex items-center px-2 py-1 rounded-lg text-[11px] font-bold bg-app text-ink-2">
-                                T{v.torre} · {v.numero}
-                            </span>
-                        </div>
-                    </div>
-
-                    {/* QR — visible de una vez */}
-                    <div className="shrink-0 flex flex-col items-center gap-1.5">
-                        <div id={`qr-veh-${v.id}`} className="relative p-2 bg-surface border border-line-soft rounded-2xl shadow-sm">
-                            {qr ? <QRImage codigo={qr.codigo} size={88} /> : (
-                                <div className="w-[88px] h-[88px] rounded-lg bg-surface-2 flex items-center justify-center">
-                                    <QrCode size={20} className="text-[#d3cbe6]" />
-                                </div>
-                            )}
-                            {qr && (
-                                <button onClick={descargar} title="Descargar QR"
-                                    className="absolute -top-2 -right-2 w-6 h-6 rounded-md bg-surface border border-line shadow flex items-center justify-center text-ink-2 hover:text-ember transition-colors">
-                                    <Download size={11} />
-                                </button>
-                            )}
-                        </div>
-                        <p className="flex items-center gap-1 text-[10px] font-semibold text-muted-ink">
-                            <ScanLine size={11} /> Escanea aquí
-                        </p>
-                    </div>
-                </div>
-
-                {/* Franja de datos: placa, marca, color */}
-                <div className={`grid grid-cols-3 divide-x ${c.stripDivide} rounded-2xl ${c.stripBg} py-3`}>
-                    {datos.map(d => (
-                        <div key={d.label} className="px-2.5 min-w-0">
-                            <span className={`w-7 h-7 rounded-lg flex items-center justify-center mb-1.5 ${c.stripIcon}`}>{d.icon}</span>
-                            <p className="text-[9px] font-bold tracking-widest uppercase text-muted-ink leading-none mb-1">{d.label}</p>
-                            <p className="text-[13px] font-black uppercase text-ink truncate leading-tight">
-                                {d.dot && (
-                                    <span className="inline-block w-2.5 h-2.5 rounded-full border border-black/10 mr-1.5 align-[-1px]" style={{ background: d.dot }} />
-                                )}
-                                {d.value}
-                            </p>
-                        </div>
-                    ))}
-                </div>
-            </div>
-
-            <button onClick={() => onHistorial(v)}
-                className="w-full flex items-center justify-center gap-1.5 py-2.5 border-t border-line-soft text-xs font-bold text-ink-2 hover:text-ember hover:bg-surface-2 transition-colors">
-                <History size={13} /> Ver entradas y salidas
-            </button>
-
-            {isAdmin && (
-                <div className="border-t border-line-soft grid grid-cols-2">
-                    <button onClick={() => onEdit(v)}
-                        className="flex items-center justify-center gap-1.5 py-2.5 text-xs font-bold text-ink-2 hover:text-ember hover:bg-surface-2 transition-colors border-r border-line-soft">
-                        <Pencil size={12} /> Editar
-                    </button>
-                    <button onClick={() => onDelete(v)}
-                        className="flex items-center justify-center gap-1.5 py-2.5 text-xs font-bold text-ink-2 hover:text-red-600 hover:bg-red-50 transition-colors">
-                        <Trash2 size={12} /> Eliminar
-                    </button>
-                </div>
-            )}
+function Dato({ icon: Icon, label, children, className = '' }: { icon: any; label: string; children: React.ReactNode; className?: string }) {
+    return (
+        <div className={`rounded-2xl border border-line-soft bg-surface px-3.5 py-3 min-w-0 ${className}`}>
+            <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-ink leading-none">
+                <Icon size={12} className="text-ember shrink-0" aria-hidden /> {label}
+            </p>
+            <div className="mt-1.5 text-sm font-extrabold text-ink break-words leading-snug">{children}</div>
         </div>
     )
 }
 
-// ════════════════════════════════════════════════════════════════
-// PÁGINA PRINCIPAL
-// ════════════════════════════════════════════════════════════════
+// Opción de la lista de filtros (con contador)
+function OpcionFiltro({ activo, onClick, children, cuenta }: { activo: boolean; onClick: () => void; children: React.ReactNode; cuenta: number }) {
+    return (
+        <button type="button" onClick={onClick} aria-pressed={activo}
+            className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-sm font-bold text-left transition-all
+                ${activo ? 'bg-tint-amber text-ink ring-1 ring-brand/40' : 'text-ink-2 hover:bg-surface-2'}`}>
+            <span className="flex items-center gap-2 min-w-0 truncate">{children}</span>
+            <span className={`shrink-0 text-[11px] font-black tabular-nums px-1.5 py-0.5 rounded-md ${activo ? 'bg-brand text-brand-ink' : 'bg-surface-3 text-muted-ink'}`}>{cuenta}</span>
+        </button>
+    )
+}
+
+// ── Fila de la tabla de vehículos ───────────────────────────────
+// En PC: columnas (placa · marca/color · apto · propietario · acciones).
+// En celular/tablet: bloque de tres líneas; las acciones están en el panel de detalle.
+function FilaVehiculo({ v, titular, isAdmin, activa, onAbrir, onHistorial, onEdit, onDelete }: {
+    v: Vehiculo; titular?: Titular; isAdmin: boolean; activa: boolean
+    onAbrir: () => void
+    onHistorial: () => void
+    onEdit: () => void
+    onDelete: () => void
+}) {
+    const { marca, color, hex } = parsearDescripcion(v.descripcion)
+    const btn = 'w-9 h-9 rounded-lg flex items-center justify-center text-ink-2 hover:bg-surface-3 transition-colors'
+    return (
+        <div
+            role="button"
+            tabIndex={0}
+            onClick={onAbrir}
+            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onAbrir() } }}
+            aria-label={`Ver pase del vehículo ${v.placa}`}
+            className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3.5 cursor-pointer outline-none transition-colors
+                lg:grid-cols-[13rem_minmax(0,1fr)_6.5rem_minmax(0,1.3fr)_10.5rem] lg:gap-x-4 lg:py-3
+                focus-visible:bg-surface-2 ${activa ? 'bg-tint-amber' : 'hover:bg-surface-2'}`}
+        >
+            {/* Placa */}
+            <div className="col-start-1 row-start-1 min-w-0 lg:col-start-auto lg:row-start-auto">
+                <PlacaVeh placa={v.placa} tipo={v.tipo_vehiculo} />
+            </div>
+
+            {/* Marca y color */}
+            <div className="col-span-2 row-start-3 min-w-0 lg:col-span-1 lg:row-start-auto">
+                <p className="text-sm font-bold text-ink truncate flex items-center gap-1.5">
+                    <Tag size={12} className="text-faint shrink-0 lg:hidden" aria-hidden />
+                    <span className="truncate">{marca || 'Sin marca'}</span>
+                </p>
+                <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-ink truncate">
+                    {hex && <span aria-hidden className="inline-block w-2.5 h-2.5 rounded-full border border-black/15 shrink-0" style={{ background: hex }} />}
+                    <span className="truncate capitalize">{color || 'Sin color'}</span>
+                </p>
+            </div>
+
+            {/* Apartamento */}
+            <div className="col-start-2 row-start-1 justify-self-end lg:col-start-auto lg:row-start-auto lg:justify-self-start">
+                <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-surface-3 text-xs font-black text-ink-2 tabular-nums whitespace-nowrap">
+                    {labelApto(v.torre, v.numero)}
+                </span>
+            </div>
+
+            {/* Propietario */}
+            <div className="col-span-2 row-start-2 min-w-0 lg:col-span-1 lg:row-start-auto">
+                <p className="flex items-center gap-1.5 text-[15px] font-extrabold text-ink leading-tight min-w-0">
+                    <UserRound size={14} className="text-muted-ink shrink-0" aria-hidden />
+                    <span className="truncate">{titular?.titular_nombre || <span className="text-fainter font-semibold">Sin propietario registrado</span>}</span>
+                </p>
+                <div className="mt-1"><ChipRelacion relacion={v.relacion} /></div>
+            </div>
+
+            {/* Acciones (solo PC) */}
+            <div className="hidden lg:flex items-center justify-end gap-0.5" onClick={e => e.stopPropagation()}>
+                <button type="button" onClick={onAbrir} title="Ver pase y QR" aria-label="Ver pase y QR" className={`${btn} hover:text-ember`}><QrCode size={16} /></button>
+                <button type="button" onClick={onHistorial} title="Entradas y salidas" aria-label="Ver entradas y salidas" className={`${btn} hover:text-ember`}><History size={16} /></button>
+                {isAdmin && (
+                    <>
+                        <button type="button" onClick={onEdit} title="Editar" aria-label="Editar vehículo" className={`${btn} hover:text-ember`}><Pencil size={15} /></button>
+                        <button type="button" onClick={onDelete} title="Eliminar" aria-label="Eliminar vehículo" className={`${btn} hover:text-red-600 hover:bg-red-50`}><Trash2 size={15} /></button>
+                    </>
+                )}
+            </div>
+        </div>
+    )
+}
+
 export default function VehiculosPage() {
     const [isAdmin, setIsAdmin] = useState(false)
     const [perfilListo, setPerfilListo] = useState(false)
@@ -426,7 +359,11 @@ export default function VehiculosPage() {
     const [busqueda, setBusqueda] = useState('')
     const [filtroTipo, setFiltroTipo] = useState<'todos' | 'carro' | 'moto' | 'bicicleta'>('todos')
     const [filtroRelacion, setFiltroRelacion] = useState<'todos' | 'propietario' | 'arrendatario'>('todos')
-    const [masFiltros, setMasFiltros] = useState(false)
+    const [filtroTorre, setFiltroTorre] = useState<'todas' | string>('todas')
+    const [filtrosAbiertos, setFiltrosAbiertos] = useState(false) // panel de filtros en celular/tablet
+
+    // Pase del vehículo (panel lateral). Se guarda el id para que se actualice si el vehículo cambia.
+    const [selId, setSelId] = useState<string | null>(null)
 
     // Modal CRUD
     const [modalOpen, setModalOpen] = useState(false)
@@ -474,6 +411,7 @@ export default function VehiculosPage() {
         let lista = vehiculos.filter(v => {
             if (filtroTipo !== 'todos' && v.tipo_vehiculo !== filtroTipo) return false
             if (filtroRelacion !== 'todos' && v.relacion !== filtroRelacion) return false
+            if (filtroTorre !== 'todas' && v.torre !== filtroTorre) return false
             if (!q) return true
             if (parsedApto) return v.torre === parsedApto.torre && v.numero === parsedApto.numero
             const tit = titularDe(v.torre, v.numero)
@@ -490,7 +428,7 @@ export default function VehiculosPage() {
             return a.placa.localeCompare(b.placa)
         })
         return lista
-    }, [vehiculos, busqueda, filtroTipo, filtroRelacion, titularDe])
+    }, [vehiculos, busqueda, filtroTipo, filtroRelacion, filtroTorre, titularDe])
 
     // Agrupar por torre para las secciones
     const gruposPorTorre = useMemo(() => {
@@ -502,8 +440,9 @@ export default function VehiculosPage() {
         return TORRES.filter(t => grupos[t]?.length).map(t => ({ torre: t, items: grupos[t] }))
     }, [vehiculosFiltrados])
 
-    const hayFiltros = busqueda || filtroTipo !== 'todos' || filtroRelacion !== 'todos'
-    const limpiarFiltros = () => { setBusqueda(''); setFiltroTipo('todos'); setFiltroRelacion('todos') }
+    const filtrosActivos = (filtroTipo !== 'todos' ? 1 : 0) + (filtroRelacion !== 'todos' ? 1 : 0) + (filtroTorre !== 'todas' ? 1 : 0)
+    const hayFiltros = !!busqueda || filtrosActivos > 0
+    const limpiarFiltros = () => { setBusqueda(''); setFiltroTipo('todos'); setFiltroRelacion('todos'); setFiltroTorre('todas') }
 
     // ── Modal nuevo/editar ──────────────────────────────────────
     const abrirNuevo = () => {
@@ -538,7 +477,11 @@ export default function VehiculosPage() {
     }
     const handleEliminar = async () => {
         if (!confirmEliminar) return
-        try { await eliminarVehiculo(confirmEliminar.id); setConfirmEliminar(null); cargarVehiculos() }
+        try {
+            await eliminarVehiculo(confirmEliminar.id)
+            if (selId === confirmEliminar.id) setSelId(null)
+            setConfirmEliminar(null); cargarVehiculos()
+        }
         catch (err: any) { alert(err.message) }
     }
 
@@ -549,171 +492,323 @@ export default function VehiculosPage() {
         bicis: vehiculos.filter(v => v.tipo_vehiculo === 'bicicleta').length,
     }
 
+
+    const cuenta = (fn: (v: Vehiculo) => boolean) => vehiculos.filter(fn).length
+
+    // Vehículo del pase abierto (se relee de la lista para reflejar ediciones)
+    const selV = selId ? vehiculos.find(v => v.id === selId) : undefined
+    const selTitular = selV ? titularDe(selV.torre, selV.numero) : undefined
+    const selDesc = selV ? parsearDescripcion(selV.descripcion) : null
+    const selQr = selV?.codigos_qr?.[0]
+    const cerrarPase = () => setSelId(null)
+
+    const descargarQR = (v: Vehiculo) => {
+        const cv = document.getElementById(`qr-veh-${v.id}`)?.querySelector('canvas') as HTMLCanvasElement
+        if (cv) { const a = document.createElement('a'); a.download = `qr-${v.placa}.png`; a.href = cv.toDataURL(); a.click() }
+    }
+
+    // Con el pase abierto: Escape lo cierra y la página de atrás no se desplaza
+    const paseVisible = !!selV
+    useEffect(() => {
+        if (!paseVisible) return
+        const previo = document.body.style.overflow
+        document.body.style.overflow = 'hidden'
+        const alTecla = (e: KeyboardEvent) => {
+            if (e.key === 'Escape' && !modalOpen && !confirmEliminar && !historialDe) setSelId(null)
+        }
+        document.addEventListener('keydown', alTecla)
+        return () => { document.body.style.overflow = previo; document.removeEventListener('keydown', alTecla) }
+    }, [paseVisible, modalOpen, confirmEliminar, historialDe])
+
     return (
         <div className="min-h-dvh bg-app">
             <Sidebar />
-            <div className="flex flex-col min-h-dvh ml-[var(--rail-w)] pt-[var(--topbar-h)]">
+            <div className="ml-[var(--rail-w)] pt-[var(--topbar-h)]">
 
-                <main className="p-3 sm:p-5 lg:p-8 pb-24 lg:pb-8 space-y-4 sm:space-y-5 fade-in">
+                <main className="w-full px-3 sm:px-5 lg:px-8 pt-4 sm:pt-6 pb-24 lg:pb-10 space-y-4 sm:space-y-5 fade-in">
 
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div className="flex items-center gap-3 min-w-0">
-                            <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-brand to-brand-2 flex items-center justify-center shrink-0 shadow-[0_10px_20px_-10px_rgba(59,130,246,0.95)]">
-                                <Car size={20} className="text-brand-ink" strokeWidth={2.4} />
-                            </span>
-                            <div className="min-w-0">
-                                <h1 className="text-xl sm:text-2xl font-black text-ink tracking-tight">Vehículos</h1>
-                                <p className="text-sm text-muted-ink mt-0.5">
-                                    {isAdmin ? 'Cada vehículo genera su código QR automáticamente' : 'Consulta los vehículos registrados'}
-                                </p>
+                    {/* ══ ENCABEZADO ══ */}
+                    <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+                        <div className="min-w-0">
+                            <p className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.18em] text-ember">
+                                <QrCode size={13} aria-hidden /> Registro de vehículos
+                            </p>
+                            <div className="mt-1.5 flex items-center gap-3 flex-wrap">
+                                <h1 className="text-2xl sm:text-3xl font-black text-ink tracking-tight leading-none">Vehículos</h1>
+                                {perfilListo && !isAdmin && (
+                                    <span className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-surface border border-line text-[11px] font-bold text-ink-2 uppercase tracking-wide">
+                                        <Eye size={11} /> Solo lectura
+                                    </span>
+                                )}
                             </div>
+                            <p className="mt-2 text-sm text-muted-ink">
+                                <span className="font-bold text-ink tabular-nums">{resumen.total}</span> registrados ·{' '}
+                                <span className="font-bold text-ink tabular-nums">{resumen.carros}</span> carros ·{' '}
+                                <span className="font-bold text-ink tabular-nums">{resumen.motos}</span> motos ·{' '}
+                                <span className="font-bold text-ink tabular-nums">{resumen.bicis}</span> bicis
+                                {isAdmin && <span className="hidden sm:inline"> · cada vehículo genera su QR automáticamente</span>}
+                            </p>
                         </div>
-                        {perfilListo && !isAdmin && (
-                            <span className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-app border border-line text-xs font-bold text-ink-2 shrink-0">
-                                <Eye size={12} /> Solo lectura
-                            </span>
-                        )}
-                    </div>
 
-                    {/* ── STATS ──────────────────────────────────────────── */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
-                        {[
-                            { label: 'Total', value: resumen.total, icon: <SlidersHorizontal size={11} />, iconBg: 'bg-app', iconText: 'text-muted-ink' },
-                            { label: 'Carros', value: resumen.carros, icon: <Car size={11} />, iconBg: 'bg-tint-amber', iconText: 'text-ember' },
-                            { label: 'Motos', value: resumen.motos, icon: <Bike size={11} />, iconBg: 'bg-fuchsia-50', iconText: 'text-fuchsia-500' },
-                            { label: 'Bicicletas', value: resumen.bicis, icon: <Bike size={11} strokeWidth={2.4} />, iconBg: 'bg-violet-50', iconText: 'text-violet-500' },
-                        ].map(({ label, value, icon, iconBg, iconText }) => (
-                            <div key={label} className="bg-surface rounded-xl sm:rounded-2xl border border-line px-3 py-2.5 sm:py-3 min-w-0">
-                                <div className="flex items-center gap-1.5 mb-1.5">
-                                    <div className={`w-6 h-6 rounded-md ${iconBg} flex items-center justify-center shrink-0`}>
-                                        <span className={iconText}>{icon}</span>
-                                    </div>
-                                    <p className="text-[9px] sm:text-[10px] font-bold text-muted-ink uppercase tracking-wide leading-none truncate">{label}</p>
-                                </div>
-                                <p className="text-xl sm:text-2xl font-black text-ink leading-none tabular-nums">{value}</p>
-                            </div>
-                        ))}
-                    </div>
-
-                    {/* ── BÚSQUEDA UNIFICADA ──────────────────────────────── */}
-                    <div className="bg-surface rounded-2xl border border-line shadow-[0_18px_36px_-28px_rgba(28,22,48,0.3)] p-3 sm:p-4 space-y-3">
-                        <div className="flex flex-col sm:flex-row gap-2.5">
-                            <div className="relative flex-1">
-                                <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-faint" />
+                        <div className="flex items-center gap-2.5 w-full lg:w-auto">
+                            <div className="relative flex-1 lg:w-[26rem]">
+                                <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-faint pointer-events-none" aria-hidden />
                                 <input
                                     value={busqueda}
                                     onChange={e => setBusqueda(e.target.value)}
                                     placeholder="Buscar por apto (5-101), placa o propietario…"
-                                    className="w-full pl-10 pr-9 py-3 text-sm rounded-xl border border-line focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/25 bg-surface text-ink placeholder:text-faint transition-all"
+                                    aria-label="Buscar vehículo"
+                                    className="w-full pl-10 pr-10 py-3 text-sm rounded-2xl border border-line bg-surface text-ink
+                                        focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/25 placeholder:text-faint transition-all"
                                 />
                                 {busqueda && (
-                                    <button onClick={() => setBusqueda('')} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-faint hover:text-ink">
-                                        <X size={14} />
+                                    <button onClick={() => setBusqueda('')} aria-label="Borrar búsqueda"
+                                        className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-muted-ink hover:bg-surface-3">
+                                        <X size={15} />
                                     </button>
                                 )}
                             </div>
+                            <button onClick={() => setFiltrosAbiertos(v => !v)} aria-expanded={filtrosAbiertos}
+                                className={`lg:hidden relative shrink-0 w-12 h-12 rounded-2xl border flex items-center justify-center transition-colors
+                                    ${filtrosAbiertos || filtrosActivos > 0 ? 'bg-header text-white border-header' : 'bg-surface border-line text-ink-2'}`}
+                                aria-label="Filtros">
+                                <SlidersHorizontal size={18} />
+                                {filtrosActivos > 0 && (
+                                    <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-brand text-brand-ink text-[11px] font-black flex items-center justify-center ring-2 ring-[var(--color-app)]">{filtrosActivos}</span>
+                                )}
+                            </button>
                             {isAdmin && (
                                 <button onClick={abrirNuevo}
-                                    className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-gradient-to-r from-brand to-brand-2 text-brand-ink text-sm font-black hover:brightness-105 active:scale-[0.97] transition-all shadow-[0_10px_20px_-10px_rgba(59,130,246,0.85)] shrink-0">
-                                    <Plus size={16} />
+                                    className="shrink-0 h-12 flex items-center justify-center gap-2 px-4 rounded-2xl bg-gradient-to-r from-brand to-brand-2 text-brand-ink text-sm font-black hover:brightness-105 active:scale-[0.97] transition-all shadow-[0_10px_20px_-12px_rgba(59,130,246,0.85)]">
+                                    <Plus size={17} />
                                     <span className="hidden sm:inline">Registrar vehículo</span>
-                                    <span className="sm:hidden">Nuevo</span>
                                 </button>
                             )}
                         </div>
+                    </header>
 
-                        <div className="flex flex-wrap items-center gap-2">
-                            <div className="flex items-center gap-1 bg-app rounded-xl p-1">
-                                {([
-                                    ['todos', 'Todos', null],
-                                    ['carro', 'Carros', <Car key="c" size={13} />],
-                                    ['moto', 'Motos', <Bike key="m" size={13} />],
-                                    ['bicicleta', 'Bicis', <Bike key="b" size={13} strokeWidth={2.4} />],
-                                ] as const).map(([val, label, icon]) => (
-                                    <button key={val} onClick={() => setFiltroTipo(val)}
-                                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all
-                                            ${filtroTipo === val ? 'bg-header text-white shadow-sm' : 'text-muted-ink hover:text-ink'}`}>
-                                        {icon}{label}
-                                    </button>
-                                ))}
-                            </div>
-                            <button onClick={() => setMasFiltros(v => !v)}
-                                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all border
-                                    ${masFiltros || filtroRelacion !== 'todos' ? 'bg-header text-white border-header' : 'border-line text-ink-2 hover:bg-surface-2'}`}>
-                                <SlidersHorizontal size={12} />Relación
-                                <ChevronDown size={12} className={`transition-transform ${masFiltros ? 'rotate-180' : ''}`} />
+                    {/* Tipo rápido (celular/tablet) */}
+                    <div role="tablist" aria-label="Tipo de vehículo" className="lg:hidden grid grid-cols-4 gap-0.5 bg-surface border border-line rounded-2xl p-1">
+                        {([['todos', 'Todos'], ['carro', 'Carros'], ['moto', 'Motos'], ['bicicleta', 'Bicis']] as const).map(([val, label]) => (
+                            <button key={val} role="tab" aria-selected={filtroTipo === val} onClick={() => setFiltroTipo(val)}
+                                className={`px-2 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all
+                                    ${filtroTipo === val ? 'bg-header text-white shadow-sm' : 'text-muted-ink hover:text-ink'}`}>
+                                {label}
                             </button>
-                            {hayFiltros && (
-                                <button onClick={limpiarFiltros} className="text-xs text-muted-ink hover:text-red-500 flex items-center gap-1 transition-colors ml-auto">
-                                    <X size={12} /> Limpiar
-                                </button>
-                            )}
-                        </div>
-
-                        {masFiltros && (
-                            <div className="flex items-center gap-1 bg-app rounded-xl p-1 w-fit">
-                                {([['todos', 'Todas'], ['propietario', 'Propietario'], ['arrendatario', 'Arrendatario']] as const).map(([val, label]) => (
-                                    <button key={val} onClick={() => setFiltroRelacion(val)}
-                                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all
-                                            ${filtroRelacion === val ? 'bg-surface text-ink shadow-sm' : 'text-muted-ink hover:text-ink'}`}>
-                                        {label}
-                                    </button>
-                                ))}
-                            </div>
-                        )}
+                        ))}
                     </div>
 
-                    <p className="text-xs font-bold text-muted-ink px-1">
-                        {cargando ? <span className="animate-pulse">Cargando…</span>
-                            : vehiculosFiltrados.length === 0 ? 'Sin resultados'
-                                : `${vehiculosFiltrados.length} vehículo${vehiculosFiltrados.length !== 1 ? 's' : ''} encontrado${vehiculosFiltrados.length !== 1 ? 's' : ''}`}
-                    </p>
+                    <div className="flex flex-col lg:flex-row lg:items-start gap-4">
 
-                    {/* ── LISTA AGRUPADA POR TORRE ────────────────────────── */}
-                    {gruposPorTorre.length > 0 && (
-                        <div className="space-y-5">
-                            {gruposPorTorre.map(({ torre, items }) => (
-                                <div key={torre}>
-                                    <div className="flex items-center gap-2 mb-2.5 px-1">
-                                        <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-brand to-brand-2 flex items-center justify-center shrink-0">
-                                            <Building size={12} className="text-brand-ink" />
-                                        </div>
-                                        <h3 className="text-sm font-bold text-ink">Torre {torre}</h3>
-                                        <span className="text-xs text-muted-ink bg-app px-2 py-0.5 rounded-md">{items.length}</span>
-                                    </div>
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-                                        {items.map(v => (
-                                            <VehiculoCard key={v.id} v={v} titular={titularDe(v.torre, v.numero)}
-                                                isAdmin={isAdmin} onEdit={abrirEditar} onDelete={setConfirmEliminar} onHistorial={setHistorialDe} />
-                                        ))}
-                                    </div>
+                        {/* ══ FILTROS ══ (columna fija en PC; panel desplegable en celular/tablet) */}
+                        <aside aria-label="Filtros"
+                            className={`${filtrosAbiertos ? 'block' : 'hidden'} lg:block lg:w-60 xl:w-64 lg:shrink-0 lg:sticky lg:top-4
+                                rounded-2xl border border-line bg-surface p-3.5 space-y-5 shadow-[0_22px_44px_-34px_rgba(28,22,48,0.45)]`}>
+                            <div>
+                                <p className="px-1 mb-2 text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted-ink">Torre</p>
+                                <div className="space-y-0.5">
+                                    <OpcionFiltro activo={filtroTorre === 'todas'} onClick={() => setFiltroTorre('todas')} cuenta={vehiculos.length}>Todas las torres</OpcionFiltro>
+                                    {TORRES.map(t => (
+                                        <OpcionFiltro key={t} activo={filtroTorre === t} onClick={() => setFiltroTorre(t)} cuenta={cuenta(v => v.torre === t)}>
+                                            <Building size={14} className="shrink-0 text-faint" aria-hidden /> Torre {t}
+                                        </OpcionFiltro>
+                                    ))}
                                 </div>
-                            ))}
-                        </div>
-                    )}
-
-                    {/* Estado vacío */}
-                    {!cargando && vehiculosFiltrados.length === 0 && (
-                        <div className="bg-surface rounded-2xl border border-line py-16 flex flex-col items-center text-center px-4">
-                            <div className="w-16 h-16 rounded-2xl bg-surface-2 border border-line-soft flex items-center justify-center mb-4">
-                                <Car size={32} strokeWidth={1.2} className="text-[#d3cbe6]" />
                             </div>
-                            <p className="font-bold text-ink mb-1">Sin resultados</p>
-                            <p className="text-sm text-muted-ink mb-5">Prueba cambiando la búsqueda o los filtros</p>
-                            <button onClick={limpiarFiltros}
-                                className="px-4 py-2 rounded-xl border border-line text-sm text-ink-2 hover:bg-surface-2 transition-colors mb-3">
-                                Ver todos
-                            </button>
-                            {isAdmin && (
-                                <button onClick={abrirNuevo}
-                                    className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-brand to-brand-2 text-brand-ink text-sm font-black hover:brightness-105 active:scale-[0.97] transition-all shadow-[0_10px_20px_-10px_rgba(59,130,246,0.85)]">
-                                    <Plus size={16} /> Registrar vehículo
+
+                            <div className="hidden lg:block">
+                                <p className="px-1 mb-2 text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted-ink">Tipo</p>
+                                <div className="space-y-0.5">
+                                    <OpcionFiltro activo={filtroTipo === 'todos'} onClick={() => setFiltroTipo('todos')} cuenta={vehiculos.length}>Todos</OpcionFiltro>
+                                    {(['carro', 'moto', 'bicicleta'] as const).map(t => (
+                                        <OpcionFiltro key={t} activo={filtroTipo === t} onClick={() => setFiltroTipo(t)} cuenta={cuenta(v => v.tipo_vehiculo === t)}>
+                                            <TipoIcon tipo={t} size={14} className="shrink-0 text-faint" /> {TIPO_CFG[t].label}s
+                                        </OpcionFiltro>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div>
+                                <p className="px-1 mb-2 text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted-ink">Relación con el apto</p>
+                                <div className="space-y-0.5">
+                                    <OpcionFiltro activo={filtroRelacion === 'todos'} onClick={() => setFiltroRelacion('todos')} cuenta={vehiculos.length}>Todas</OpcionFiltro>
+                                    <OpcionFiltro activo={filtroRelacion === 'propietario'} onClick={() => setFiltroRelacion('propietario')} cuenta={cuenta(v => v.relacion === 'propietario')}>Propietario</OpcionFiltro>
+                                    <OpcionFiltro activo={filtroRelacion === 'arrendatario'} onClick={() => setFiltroRelacion('arrendatario')} cuenta={cuenta(v => v.relacion === 'arrendatario')}>Arrendatario</OpcionFiltro>
+                                </div>
+                            </div>
+
+                            {hayFiltros && (
+                                <button onClick={limpiarFiltros}
+                                    className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-xl border border-line text-xs font-bold text-ink-2 hover:text-red-500 hover:bg-surface-2 transition-colors">
+                                    <X size={13} /> Limpiar filtros
                                 </button>
                             )}
-                        </div>
-                    )}
+                        </aside>
+
+                        {/* ══ TABLA ══ */}
+                        <section aria-label="Vehículos registrados" className="flex-1 min-w-0 rounded-2xl border border-line bg-surface shadow-[0_22px_44px_-34px_rgba(28,22,48,0.45)] overflow-hidden">
+                            <div className="px-4 py-3 bg-header flex items-center justify-between gap-3">
+                                <p className="text-sm font-black text-white">
+                                    {cargando ? <span className="animate-pulse">Cargando…</span>
+                                        : vehiculosFiltrados.length === 0 ? 'Sin resultados'
+                                            : `${vehiculosFiltrados.length} vehículo${vehiculosFiltrados.length !== 1 ? 's' : ''}${hayFiltros ? ' encontrados' : ''}`}
+                                </p>
+                                {hayFiltros && (
+                                    <button onClick={limpiarFiltros} className="text-xs font-bold text-white/70 hover:text-white flex items-center gap-1 transition-colors">
+                                        <X size={12} /> Limpiar
+                                    </button>
+                                )}
+                            </div>
+
+                            {gruposPorTorre.length > 0 && (
+                                <>
+                                    <div className="hidden lg:grid grid-cols-[13rem_minmax(0,1fr)_6.5rem_minmax(0,1.3fr)_10.5rem] gap-x-4 px-4 py-2.5 border-b border-line-soft bg-surface-2
+                                        text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted-ink">
+                                        <span>Placa</span>
+                                        <span>Marca y color</span>
+                                        <span>Apto</span>
+                                        <span>Propietario</span>
+                                        <span className="text-right">Acciones</span>
+                                    </div>
+                                    {gruposPorTorre.map(({ torre, items }) => (
+                                        <div key={torre}>
+                                            <div className="flex items-center gap-2 px-4 py-2 bg-surface-2 border-y border-line-soft first:border-t-0">
+                                                <Building size={13} className="text-ember" aria-hidden />
+                                                <h3 className="text-xs font-extrabold uppercase tracking-[0.12em] text-ink-2">Torre {torre}</h3>
+                                                <span className="text-[11px] font-black text-muted-ink bg-surface-3 px-1.5 py-0.5 rounded-md tabular-nums">{items.length}</span>
+                                            </div>
+                                            <div className="divide-y divide-line-soft">
+                                                {items.map(v => (
+                                                    <FilaVehiculo key={v.id} v={v} titular={titularDe(v.torre, v.numero)} isAdmin={isAdmin}
+                                                        activa={selId === v.id}
+                                                        onAbrir={() => setSelId(v.id)}
+                                                        onHistorial={() => setHistorialDe(v)}
+                                                        onEdit={() => abrirEditar(v)}
+                                                        onDelete={() => setConfirmEliminar(v)} />
+                                                ))}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </>
+                            )}
+
+                            {/* Estado vacío */}
+                            {!cargando && vehiculosFiltrados.length === 0 && (
+                                <div className="py-16 flex flex-col items-center text-center px-4">
+                                    <div className="w-16 h-16 rounded-2xl bg-surface-2 border border-line-soft flex items-center justify-center mb-4">
+                                        <Car size={32} strokeWidth={1.2} className="text-faint" />
+                                    </div>
+                                    <p className="font-bold text-ink mb-1">Sin resultados</p>
+                                    <p className="text-sm text-muted-ink mb-5">Prueba cambiando la búsqueda o los filtros</p>
+                                    <button onClick={limpiarFiltros}
+                                        className="px-4 py-2 rounded-xl border border-line text-sm text-ink-2 hover:bg-surface-2 transition-colors mb-3">
+                                        Ver todos
+                                    </button>
+                                    {isAdmin && (
+                                        <button onClick={abrirNuevo}
+                                            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-brand to-brand-2 text-brand-ink text-sm font-black hover:brightness-105 active:scale-[0.97] transition-all shadow-[0_10px_20px_-12px_rgba(59,130,246,0.85)]">
+                                            <Plus size={16} /> Registrar vehículo
+                                        </button>
+                                    )}
+                                </div>
+                            )}
+                        </section>
+                    </div>
                 </main>
             </div>
+
+            {/* ══ PASE DEL VEHÍCULO (panel lateral) ══
+                Celular: hoja que sube desde abajo · Tablet y PC: panel que entra por la derecha */}
+            {selV && (
+                <>
+                    <div onClick={cerrarPase} aria-hidden className="fixed inset-0 z-[47] bg-black/50 backdrop-blur-[2px] animate-in fade-in duration-200" />
+                    <aside role="dialog" aria-modal="true" aria-label="Pase del vehículo"
+                        className="sheet-in fixed z-[48] bg-app flex flex-col overflow-hidden shadow-2xl
+                            inset-x-0 bottom-0 max-h-[92dvh] rounded-t-3xl
+                            sm:inset-x-auto sm:inset-y-0 sm:right-0 sm:max-h-none sm:w-[26rem] lg:w-[28rem] sm:rounded-t-none sm:rounded-l-3xl">
+                        <div className="shrink-0 flex items-center gap-3 px-4 py-3 border-b border-line-soft bg-surface">
+                            <button onClick={cerrarPase} aria-label="Cerrar panel"
+                                className="w-10 h-10 rounded-xl flex items-center justify-center text-ink-2 hover:bg-surface-3 active:scale-[0.95] transition-all">
+                                <X size={19} />
+                            </button>
+                            <div className="min-w-0">
+                                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-ink leading-none">Vehículo registrado</p>
+                                <p className="mt-1.5 text-sm font-black text-ink truncate">{labelApto(selV.torre, selV.numero)}</p>
+                            </div>
+                        </div>
+
+                        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
+                            <div className="acc-rise p-4 space-y-3" key={selV.id}>
+                                {/* Placa */}
+                                <div className="relative overflow-hidden rounded-2xl border border-line bg-surface px-4 py-6 flex flex-col items-center gap-4 text-center">
+                                    <span aria-hidden className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-brand to-brand-2" />
+                                    <PlacaVeh placa={selV.placa} tipo={selV.tipo_vehiculo} grande />
+                                    <ChipRelacion relacion={selV.relacion} />
+                                </div>
+
+                                {/* QR */}
+                                <div className="rounded-2xl border border-line bg-surface p-4 flex flex-col items-center gap-3">
+                                    <div id={`qr-veh-${selV.id}`} className="p-2.5 bg-white rounded-2xl border border-line-soft shadow-sm">
+                                        {selQr ? <QRImage codigo={selQr.codigo} size={200} /> : (
+                                            <div className="w-[200px] h-[200px] rounded-lg bg-surface-2 flex items-center justify-center">
+                                                <QrCode size={32} className="text-faint" />
+                                            </div>
+                                        )}
+                                    </div>
+                                    <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-ink"><ScanLine size={13} /> Escanea para registrar entrada o salida</p>
+                                    {selQr && (
+                                        <button onClick={() => descargarQR(selV)}
+                                            className="w-full flex items-center justify-center gap-2 py-3 rounded-xl border border-line text-sm font-bold text-ink-2 hover:bg-surface-2 hover:text-ember transition-colors">
+                                            <Download size={15} /> Descargar QR
+                                        </button>
+                                    )}
+                                </div>
+
+                                {/* Datos */}
+                                <div className="grid grid-cols-2 gap-2">
+                                    <Dato icon={Tag} label="Marca">{selDesc?.marca || '—'}</Dato>
+                                    <Dato icon={Droplet} label="Color">
+                                        <span className="flex items-center gap-1.5 capitalize">
+                                            {selDesc?.hex && <span aria-hidden className="inline-block w-3 h-3 rounded-full border border-black/15 shrink-0" style={{ background: selDesc.hex }} />}
+                                            {selDesc?.color || '—'}
+                                        </span>
+                                    </Dato>
+                                    <Dato icon={UserRound} label="Propietario del apto" className="col-span-2">
+                                        {selTitular?.titular_nombre || <span className="text-fainter font-semibold">Sin propietario registrado</span>}
+                                    </Dato>
+                                    {selTitular?.titular_telefono && (
+                                        <a href={`tel:${selTitular.titular_telefono}`}
+                                            className="col-span-2 flex items-center justify-center gap-2 h-12 rounded-xl bg-gradient-to-r from-brand to-brand-2 text-brand-ink text-sm font-black
+                                                shadow-[0_12px_24px_-12px_rgba(59,130,246,0.85)] hover:brightness-105 active:scale-[0.98] transition-all">
+                                            <Phone size={16} /> Llamar · {selTitular.titular_telefono}
+                                        </a>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Acciones fijas abajo */}
+                        <div className="shrink-0 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-line-soft bg-surface space-y-2">
+                            <button onClick={() => setHistorialDe(selV)}
+                                className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-header text-white text-sm font-black hover:brightness-110 active:scale-[0.98] transition-all">
+                                <History size={16} /> Ver entradas y salidas
+                            </button>
+                            {isAdmin && (
+                                <div className="grid grid-cols-2 gap-2">
+                                    <button onClick={() => abrirEditar(selV)}
+                                        className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl border border-line text-sm font-bold text-ink-2 hover:bg-surface-2 transition-colors">
+                                        <Pencil size={14} /> Editar
+                                    </button>
+                                    <button onClick={() => setConfirmEliminar(selV)}
+                                        className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl border border-red-100 text-sm font-bold text-red-500 hover:bg-red-50 transition-colors">
+                                        <Trash2 size={14} /> Eliminar
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                    </aside>
+                </>
+            )}
 
             {/* ── MODAL HISTORIAL DE ACCESOS ─────────────────────────── */}
             <HistorialVehiculoModal v={historialDe} onClose={() => setHistorialDe(null)} />
