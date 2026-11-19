@@ -72,27 +72,30 @@ function estadoTiempo(total: number) {
   return { label: 'Cobrando', chip: 'bg-emerald-50 text-emerald-700 dark:text-emerald-300 border-emerald-200', dot: 'bg-emerald-500' }
 }
 
-// ── Placa estilo Colombia (amarilla, letras negras) ────────────
-function PlacaChip({ placa, grande = false }: { placa: string; grande?: boolean }) {
+// ── Placa: solo las letras, con el ícono del tipo de vehículo ──
+function PlacaTexto({ placa, tipo, grande = false }: { placa: string; tipo?: string | null; grande?: boolean }) {
+  const esCarro = tipo?.toLowerCase() === 'carro'
   const electrica = placa === 'ELECTRICA'
+  const Icono = esCarro ? CarFront : electrica ? Zap : Bike
+  const etiqueta = electrica ? 'Eléctrica' : esCarro ? 'Carro' : 'Moto'
   const texto = electrica ? 'ELÉCTRICA' : placa
   const largo = texto.length > 7
   return (
-    <span
-      className={`inline-flex flex-col items-center justify-center select-none bg-[#ffd400] text-[#16120a] border-[#16120a]
-        shadow-[0_2px_0_rgba(22,18,10,0.35)]
-        ${grande ? 'rounded-xl border-[3px] px-5 pt-1.5 pb-2.5 min-w-[13rem] max-w-full' : 'rounded-lg border-2 px-2 pt-1 pb-1.5 w-[7rem]'}`}
-    >
-      <span className={`flex items-center gap-1 font-extrabold uppercase leading-none ${grande ? 'text-[10px] tracking-[0.34em]' : 'text-[6.5px] tracking-[0.3em]'}`}>
-        {electrica && <Zap size={grande ? 11 : 8} strokeWidth={3} aria-hidden />}Colombia
+    <span className={`inline-flex items-center min-w-0 max-w-full ${grande ? 'gap-4' : 'gap-3'}`}>
+      <span className={`shrink-0 flex items-center justify-center bg-tint-amber border border-tint-amber-line text-ember
+        ${grande ? 'w-16 h-16 rounded-2xl' : 'w-11 h-11 rounded-xl'}`}>
+        <Icono size={grande ? 30 : 22} strokeWidth={2.2} aria-hidden />
       </span>
-      <span
-        className={`font-mono font-black leading-none tabular-nums whitespace-nowrap
+      <span className="min-w-0 text-left">
+        <span className={`block font-black text-ink leading-none truncate
           ${grande
-            ? (largo ? 'text-[26px] mt-2 tracking-[0.06em]' : 'text-[44px] mt-1.5 tracking-[0.1em]')
-            : (largo ? 'text-[12.5px] mt-1 tracking-[0.04em]' : 'text-[21px] mt-0.5 tracking-[0.1em]')}`}
-      >
-        {texto}
+            ? (largo ? 'text-2xl tracking-[0.04em]' : 'text-[40px] tracking-[0.08em]')
+            : (largo ? 'text-base tracking-[0.03em]' : 'text-xl tracking-[0.08em]')}`}>
+          {texto}
+        </span>
+        <span className={`block font-extrabold uppercase text-muted-ink ${grande ? 'mt-2 text-xs tracking-[0.16em]' : 'mt-1.5 text-[10px] tracking-[0.14em]'}`}>
+          {etiqueta}
+        </span>
       </span>
     </span>
   )
@@ -449,7 +452,7 @@ function FilaVehiculo({ v, activa, calcularCobro, onAbrir, onSalida }: {
       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onAbrir() } }}
       aria-label={`Ver detalle de ${placa}`}
       className={`relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2.5 pl-5 pr-4 py-3.5 pb-4 cursor-pointer outline-none transition-colors
-        lg:grid-cols-[7rem_minmax(0,1fr)_9.5rem_7.5rem_6.5rem] lg:gap-x-4
+        lg:grid-cols-[12rem_minmax(0,1fr)_9.5rem_7.5rem_6.5rem] lg:gap-x-4
         focus-visible:bg-surface-2 ${activa ? 'bg-tint-amber' : 'hover:bg-surface-2'}`}
     >
       {/* Riel de estado: ámbar si ya está cobrando */}
@@ -457,7 +460,7 @@ function FilaVehiculo({ v, activa, calcularCobro, onAbrir, onSalida }: {
 
       {/* Placa */}
       <div className="col-start-1 row-start-1 lg:col-start-auto lg:row-start-auto">
-        <PlacaChip placa={placa} />
+        <PlacaTexto placa={placa} tipo={v.tipo_vehiculo} />
       </div>
 
       {/* Visita · tipo · hora de entrada */}
@@ -467,10 +470,8 @@ function FilaVehiculo({ v, activa, calcularCobro, onAbrir, onSalida }: {
           <span className="truncate">{v.visita_a || 'Sin destino'}</span>
         </p>
         <p className="mt-1 flex items-center gap-1.5 text-[11.5px] font-semibold text-muted-ink min-w-0">
-          <Icono size={12} className="shrink-0 text-ember" aria-hidden />
-          <span className="truncate">
-            {esElectrica ? 'Eléctrica' : v.tipo_vehiculo} · Entró {formatHora(v.fecha_entrada)}
-          </span>
+          <Clock size={12} className="shrink-0 text-ember" aria-hidden />
+          <span className="truncate">Entró {formatHora(v.fecha_entrada)} · {formatFecha(v.fecha_entrada)}</span>
         </p>
       </div>
 
@@ -1151,9 +1152,6 @@ export default function VisitantesPage() {
     ? (seleccionado.tipo_vehiculo?.toLowerCase() === 'moto' ? config.tarifa_moto : config.tarifa_carro)
     : 0
   const estadoActivo = estadoTiempo(cobroActivo.total)
-  const esCarroActivo = seleccionado?.tipo_vehiculo?.toLowerCase() === 'carro'
-  const esElectricaActivo = seleccionado?.placa?.toUpperCase() === 'ELECTRICA'
-  const IconoActivo = esCarroActivo ? CarFront : esElectricaActivo ? Zap : Bike
 
   // Resumen de lo que hay adentro (se recalcula con el tick de 30 s)
   const cobros = visitantes.map(v => calcularCobro(v.fecha_entrada, v.tipo_vehiculo).total)
@@ -1200,7 +1198,7 @@ export default function VisitantesPage() {
       <div className="min-h-dvh bg-app">
         <Sidebar />
         <div className="ml-[var(--rail-w)] pt-[var(--topbar-h)]">
-          <main className="max-w-[90rem] mx-auto px-3 sm:px-5 lg:px-8 pt-4 sm:pt-6 pb-32 lg:pb-10 space-y-4 sm:space-y-5">
+          <main className="w-full px-3 sm:px-5 lg:px-8 pt-4 sm:pt-6 pb-32 lg:pb-10 space-y-4 sm:space-y-5">
 
             {/* ══ ENCABEZADO ══ */}
             <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
@@ -1338,10 +1336,10 @@ export default function VisitantesPage() {
               ) : (
                 <>
                   {/* Encabezado de columnas (solo PC) */}
-                  <div className="hidden lg:grid grid-cols-[7rem_minmax(0,1fr)_9.5rem_7.5rem_6.5rem] gap-x-4 pl-5 pr-4 py-2.5 border-b border-line-soft bg-surface-2
+                  <div className="hidden lg:grid grid-cols-[12rem_minmax(0,1fr)_9.5rem_7.5rem_6.5rem] gap-x-4 pl-5 pr-4 py-2.5 border-b border-line-soft bg-surface-2
                     text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted-ink">
                     <span>Placa</span>
-                    <span>Visita · tipo · entrada</span>
+                    <span>Visita · entrada</span>
                     <span>Tiempo</span>
                     <span>A pagar</span>
                     <span className="text-right">Acción</span>
@@ -1437,12 +1435,8 @@ export default function VisitantesPage() {
                     {/* Placa + estado */}
                     <div className="relative overflow-hidden rounded-2xl border border-line bg-surface px-4 py-6 flex flex-col items-center gap-4 text-center">
                       <span aria-hidden className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-[#ffb020] to-[#ff7a2f]" />
-                      <PlacaChip placa={seleccionado.placa?.toUpperCase() || '—'} grande />
+                      <PlacaTexto placa={seleccionado.placa?.toUpperCase() || '—'} tipo={seleccionado.tipo_vehiculo} grande />
                       <div className="flex flex-wrap items-center justify-center gap-2">
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md border border-line bg-surface-2 text-[10px] font-bold text-ink-2 uppercase tracking-[0.14em]">
-                          <IconoActivo size={12} className="text-ember" aria-hidden />
-                          {esElectricaActivo ? 'Eléctrica' : seleccionado.tipo_vehiculo}
-                        </span>
                         <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md border text-[10px] font-bold uppercase tracking-[0.14em] ${estadoActivo.chip}`}>
                           <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${estadoActivo.dot}`} />
                           {estadoActivo.label}
