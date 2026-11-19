@@ -4,9 +4,11 @@ import { useState, useEffect, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { guardarApartamento } from './actions'
 import { Sidebar } from '@/components/sidebar'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Users, Trash2, PlusCircle, UserCheck, Eye, Lock, Search, Home, ChevronRight, Building2 } from 'lucide-react'
+import {
+    Users, Trash2, PlusCircle, UserCheck, Eye, Lock, Search, Home, ChevronRight, Building2,
+    Phone, X, List, LayoutGrid, CheckCircle2,
+} from 'lucide-react'
 
 const TORRES = ['5', '6', '7', '8', '1']
 const PISOS = ['1', '2', '3', '4', '5', '6']
@@ -21,37 +23,153 @@ const filasDeTorre = (t: string): FilaPiso[] => (t === '1' ? FILAS_TORRE_1 : FIL
 const totalAptosTorre = (t: string) => filasDeTorre(t).reduce((n, f) => n + f.aptos.length, 0)
 const columnasDeTorre = (t: string) => Math.max(...filasDeTorre(t).map(f => f.aptos.length))
 
-// ── Paleta compartida con el Sidebar y Accesos ─────────────────
-// tinta violeta #1c1630 / #161027 · caléndula #22d3ee → #3b82f6 ·
-// arrendatario en fucsia (mismo tono que el badge "admin" del sidebar).
+// ── Estilos de formulario ───────────────────────────────────────
 const inputClass = `w-full px-3 py-3 text-sm rounded-xl border border-line
   focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/25 bg-surface placeholder:text-faint text-ink transition-all`
 const inputReadClass = `w-full px-3 py-3 text-sm rounded-xl border border-line-soft
   bg-surface-2 text-ink-2`
 const labelClass = "block text-xs font-bold text-muted-ink uppercase tracking-widest mb-1.5"
 
-// Colores por rol de ocupante — propietario en caléndula (marca), arrendatario
-// en fucsia (mismo tono que el badge "admin" del sidebar), vacío en gris violeta.
+// Colores por rol de ocupante — propietario en color de marca, arrendatario
+// en fucsia, vacío en gris.
 function colorOcupante(ocupado: boolean, arrendatario: boolean) {
-    if (!ocupado) return 'bg-app text-faint'
+    if (!ocupado) return 'bg-surface-3 text-faint'
     return arrendatario
         ? 'bg-gradient-to-br from-fuchsia-500 to-fuchsia-600 text-white'
         : 'bg-gradient-to-br from-brand to-brand-2 text-brand-ink'
+}
+
+// Detecta si la pantalla es ancha (para mostrar la ficha como panel fijo en vez de hoja)
+function useMediaQuery(consulta: string) {
+    const [ok, setOk] = useState(false)
+    useEffect(() => {
+        const m = window.matchMedia(consulta)
+        const f = () => setOk(m.matches)
+        f()
+        m.addEventListener('change', f)
+        return () => m.removeEventListener('change', f)
+    }, [consulta])
+    return ok
+}
+
+function Avatar({ ocupado, arrendatario, nombre, size = 'md' }: {
+    ocupado: boolean; arrendatario: boolean; nombre?: string; size?: 'md' | 'lg'
+}) {
+    return (
+        <span className={`shrink-0 flex items-center justify-center font-black
+            ${size === 'lg' ? 'w-12 h-12 rounded-2xl text-lg' : 'w-11 h-11 rounded-xl text-sm'}
+            ${colorOcupante(ocupado, arrendatario)}`}>
+            {ocupado ? (nombre?.charAt(0)?.toUpperCase() || '?') : <Home size={size === 'lg' ? 20 : 17} aria-hidden />}
+        </span>
+    )
+}
+
+// ── Fila de la lista / resultados de búsqueda ───────────────────
+function FilaApto({ torre, numero, apto, clickeable, activa, mostrarTorre, vacioTexto, onAbrir }: {
+    torre: string; numero: string; apto: any; clickeable: boolean; activa: boolean
+    mostrarTorre?: boolean; vacioTexto: string; onAbrir: () => void
+}) {
+    const ocupado = !!apto?.titular_nombre
+    const arrendatario = apto?.titular_tipo === 'arrendatario'
+    const nFam = apto?.miembros?.length || 0
+    return (
+        <div
+            role="button"
+            tabIndex={clickeable ? 0 : -1}
+            aria-disabled={!clickeable}
+            onClick={() => clickeable && onAbrir()}
+            onKeyDown={e => { if (clickeable && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onAbrir() } }}
+            className={`flex items-center gap-3 px-4 py-3 outline-none transition-colors
+                focus-visible:bg-surface-2
+                ${clickeable ? 'cursor-pointer hover:bg-surface-2' : 'opacity-45 cursor-default'}
+                ${activa ? 'bg-tint-amber hover:bg-tint-amber' : ''}`}
+        >
+            <Avatar ocupado={ocupado} arrendatario={arrendatario} nombre={apto?.titular_nombre} />
+            <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-1.5">
+                    <span className="text-[11px] font-black text-muted-ink tabular-nums">
+                        {mostrarTorre ? `Torre ${torre} · ` : ''}Apto {numero}
+                    </span>
+                    {arrendatario && (
+                        <span className="text-[9px] px-1.5 py-0.5 rounded-md bg-fuchsia-50 text-fuchsia-600 dark:text-fuchsia-300 font-bold uppercase tracking-wide shrink-0">
+                            Arrendatario
+                        </span>
+                    )}
+                </div>
+                {ocupado ? (
+                    <>
+                        <p className="text-[15px] font-extrabold text-ink leading-tight truncate mt-0.5">{apto.titular_nombre}</p>
+                        <p className="text-xs text-muted-ink mt-0.5 truncate">
+                            {apto.titular_telefono || 'Sin teléfono'}
+                            {nFam > 0 && <span className="text-faint"> · +{nFam} familiar{nFam > 1 ? 'es' : ''}</span>}
+                        </p>
+                    </>
+                ) : (
+                    <p className="text-sm text-faint mt-0.5">{vacioTexto}</p>
+                )}
+            </div>
+            {ocupado && apto.titular_telefono && (
+                <a
+                    href={`tel:${apto.titular_telefono}`}
+                    onClick={e => e.stopPropagation()}
+                    aria-label={`Llamar a ${apto.titular_nombre}`}
+                    className="shrink-0 w-10 h-10 rounded-xl bg-surface-3 text-ink-2 hover:bg-tint-amber-2 hover:text-ember flex items-center justify-center transition-colors"
+                >
+                    <Phone size={16} aria-hidden />
+                </a>
+            )}
+            {clickeable && <ChevronRight size={16} className="text-fainter shrink-0" aria-hidden />}
+        </div>
+    )
+}
+
+// ── Ventana del edificio (vista fachada) ────────────────────────
+function VentanaApto({ numero, apto, clickeable, activa, isAdmin, onAbrir }: {
+    numero: string; apto: any; clickeable: boolean; activa: boolean; isAdmin: boolean; onAbrir: () => void
+}) {
+    const ocupado = !!apto?.titular_nombre
+    const arrendatario = apto?.titular_tipo === 'arrendatario'
+    return (
+        <button
+            type="button"
+            onClick={onAbrir}
+            disabled={!clickeable}
+            className={`relative text-left rounded-xl border p-2.5 min-h-[4.5rem] transition-all outline-none
+                focus-visible:ring-2 focus-visible:ring-brand
+                ${ocupado
+                    ? `bg-surface border-line border-l-[3px] ${arrendatario ? 'border-l-fuchsia-500' : 'border-l-brand'}`
+                    : 'bg-surface-2 border-line-soft border-dashed'}
+                ${activa ? 'ring-2 ring-brand border-brand' : ''}
+                ${clickeable ? 'hover:-translate-y-0.5 hover:border-tint-amber-line active:scale-[0.98]' : 'opacity-50 cursor-default'}`}
+        >
+            <span className="flex items-center justify-between gap-1">
+                <span className="text-[11px] font-black text-muted-ink tabular-nums">{numero}</span>
+                {ocupado && (
+                    <span aria-hidden className={`w-2 h-2 rounded-full ${arrendatario ? 'bg-fuchsia-500' : 'bg-brand'}`} />
+                )}
+            </span>
+            {ocupado
+                ? <span className="mt-1.5 block text-xs font-extrabold text-ink leading-tight line-clamp-2">{apto.titular_nombre}</span>
+                : <span className="mt-1.5 block text-xs text-fainter">{isAdmin ? 'Vacío' : '—'}</span>}
+        </button>
+    )
 }
 
 export default function ResidentesPage() {
     const [apartamentosBD, setApartamentosBD] = useState<any[]>([])
     const [isAdmin, setIsAdmin] = useState(false)
     const [perfilCargado, setPerfilCargado] = useState(false)
-    const [modalAbierto, setModalAbierto] = useState(false)
     const [torreActiva, setTorreActiva] = useState('5')
+    const [vista, setVista] = useState<'edificio' | 'lista'>('edificio')
     const [busqueda, setBusqueda] = useState('')
-    const [torreSelec, setTorreSelec] = useState('')
-    const [aptoSelec, setAptoSelec] = useState('')
+    const [sel, setSel] = useState<{ torre: string; numero: string } | null>(null)
     const [titular, setTitular] = useState({ nombre: '', telefono: '', tipo: 'propietario' })
     const [miembros, setMiembros] = useState<{ nombre: string; telefono: string; tipo: string }[]>([])
     const [guardando, setGuardando] = useState(false)
+    const [guardadoOk, setGuardadoOk] = useState(false)
+    const [errorGuardar, setErrorGuardar] = useState('')
 
+    const esXl = useMediaQuery('(min-width: 1280px)')
     const supabase = useRef(createClient()).current
 
     useEffect(() => {
@@ -74,9 +192,13 @@ export default function ResidentesPage() {
         return () => { supabase.removeChannel(ch) }
     }, [])
 
+    // En celular la lista de nombres es más cómoda que la fachada
+    useEffect(() => { if (window.innerWidth < 640) setVista('lista') }, [])
+
+    const aptoData = (t: string, n: string) => apartamentosBD.find(a => a.torre === t && a.numero === n)
+
     const abrirApto = (torre: string, numero: string) => {
-        const data = apartamentosBD.find(a => a.torre === torre && a.numero === numero)
-        setTorreSelec(torre); setAptoSelec(numero)
+        const data = aptoData(torre, numero)
         if (data) {
             setTitular({ nombre: data.titular_nombre || '', telefono: data.titular_telefono || '', tipo: data.titular_tipo || 'propietario' })
             setMiembros((data.miembros || []).map((m: any) => ({ nombre: m.nombre || '', telefono: m.telefono || '', tipo: m.tipo || 'propietario' })))
@@ -85,17 +207,26 @@ export default function ResidentesPage() {
             setTitular({ nombre: '', telefono: '', tipo: 'propietario' })
             setMiembros([])
         }
-        setModalAbierto(true)
+        setTorreActiva(torre)
+        setSel({ torre, numero })
+        setGuardadoOk(false)
+        setErrorGuardar('')
     }
+    const cerrarFicha = () => { setSel(null); setGuardadoOk(false); setErrorGuardar('') }
 
     const handleGuardar = async (e: React.FormEvent) => {
         e.preventDefault()
-        if (!isAdmin) return
-        setGuardando(true)
+        if (!isAdmin || !sel) return
+        setGuardando(true); setErrorGuardar(''); setGuardadoOk(false)
         try {
-            await guardarApartamento({ torre: torreSelec, numero: aptoSelec, titular_nombre: titular.nombre, titular_telefono: titular.telefono, titular_tipo: titular.tipo, miembros })
-            setModalAbierto(false)
-        } catch (err: any) { alert(err.message || 'Error al guardar') }
+            await guardarApartamento({ torre: sel.torre, numero: sel.numero, titular_nombre: titular.nombre, titular_telefono: titular.telefono, titular_tipo: titular.tipo, miembros })
+            if (esXl) {
+                setGuardadoOk(true)
+                setTimeout(() => setGuardadoOk(false), 2600)
+            } else {
+                cerrarFicha()
+            }
+        } catch (err: any) { setErrorGuardar(err.message || 'Error al guardar') }
         finally { setGuardando(false) }
     }
 
@@ -105,241 +236,390 @@ export default function ResidentesPage() {
         const n = [...miembros]; n[i][campo] = v; setMiembros(n)
     }
 
-    const aptoData = (t: string, n: string) => apartamentosBD.find(a => a.torre === t && a.numero === n)
-
-    // Coincide con la búsqueda (por nombre del titular o número de apto).
-    // Los apartamentos que no coinciden se atenúan en vez de ocultarse,
-    // para no romper la disposición física de la grilla.
-    const coincideBusqueda = (numero: string, apto: any) => {
-        if (!busqueda.trim()) return true
-        const q = busqueda.trim().toLowerCase()
-        return numero.includes(q) || (apto?.titular_nombre || '').toLowerCase().includes(q)
-    }
-
-    // Estadísticas globales (todas las torres)
+    // ── Estadísticas ──
+    const ocupadosDe = (t: string) => apartamentosBD.filter(a => a.torre === t && a.titular_nombre)
+    const arrendatariosDe = (t: string) => ocupadosDe(t).filter(a => a.titular_tipo === 'arrendatario').length
     const totalAptos = TORRES.reduce((n, t) => n + totalAptosTorre(t), 0)
-    const filasActivas = filasDeTorre(torreActiva)
     const totalOcupados = apartamentosBD.filter(a => a.titular_nombre).length
     const totalArrendatarios = apartamentosBD.filter(a => a.titular_tipo === 'arrendatario' && a.titular_nombre).length
     const totalVacios = totalAptos - totalOcupados
-    const ocupadosPorTorre = (t: string) => apartamentosBD.filter(a => a.torre === t && a.titular_nombre).length
+
+    // ── Búsqueda global (todas las torres): número, titular o familiares ──
+    const q = busqueda.trim().toLowerCase()
+    const buscando = q.length > 0
+    const resultados = buscando
+        ? TORRES.flatMap(t => filasDeTorre(t).flatMap(f => f.aptos.map(numero => ({ torre: t, numero, apto: aptoData(t, numero) }))))
+            .filter(({ torre, numero, apto }) =>
+                numero.includes(q) || `${torre}${numero}`.includes(q)
+                || (apto?.titular_nombre || '').toLowerCase().includes(q)
+                || (apto?.miembros || []).some((m: any) => (m.nombre || '').toLowerCase().includes(q)))
+        : []
+
+    const filasActivas = filasDeTorre(torreActiva)
+    const ocupadosActiva = ocupadosDe(torreActiva).length
+    const puedeAbrir = (apto: any) => isAdmin || !!apto?.titular_nombre
+    const vacioTexto = isAdmin ? 'Vacío — toca para registrar' : 'Sin propietario registrado'
+
+    // ── Ficha del apartamento (panel fijo en pantallas anchas, hoja en el resto) ──
+    const ficha = sel ? (
+        <form onSubmit={handleGuardar} className="flex flex-col flex-1 min-h-0">
+            <div className="shrink-0 flex items-center gap-3 px-4 py-3.5 border-b border-line-soft bg-surface">
+                <Avatar ocupado={!!titular.nombre} arrendatario={titular.tipo === 'arrendatario'} nombre={titular.nombre} size="lg" />
+                <div className="min-w-0 flex-1">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-ink leading-none">Apartamento</p>
+                    <p className="mt-1.5 text-base font-black text-ink truncate">Torre {sel.torre} · Apto {sel.numero}</p>
+                    {!isAdmin && (
+                        <p className="mt-1 flex items-center gap-1 text-[11px] font-bold text-muted-ink"><Eye size={11} /> Solo lectura</p>
+                    )}
+                </div>
+                <button type="button" onClick={cerrarFicha} aria-label="Cerrar ficha"
+                    className="w-10 h-10 rounded-xl flex items-center justify-center text-ink-2 hover:bg-surface-3 active:scale-[0.95] transition-all shrink-0">
+                    <X size={19} />
+                </button>
+            </div>
+
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-5 space-y-5">
+                {/* TITULAR */}
+                <div>
+                    <p className="text-xs font-bold text-ink uppercase tracking-wider mb-3 flex items-center gap-2">
+                        <UserCheck size={13} className="text-ember" /> Titular
+                    </p>
+                    <div className="space-y-3">
+                        <div>
+                            <label className={labelClass}>Nombre completo</label>
+                            {isAdmin
+                                ? <input value={titular.nombre} onChange={e => setTitular({ ...titular, nombre: e.target.value })} placeholder="Nombre" required className={inputClass} />
+                                : <div className={inputReadClass}>{titular.nombre || <span className="text-fainter">Sin registro</span>}</div>}
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label className={labelClass}>Teléfono</label>
+                                {isAdmin
+                                    ? <input value={titular.telefono} onChange={e => setTitular({ ...titular, telefono: e.target.value })} placeholder="300..." type="tel" className={inputClass} />
+                                    : <div className={inputReadClass}>
+                                        {titular.telefono ? <a href={`tel:${titular.telefono}`} className="text-ember font-semibold">{titular.telefono}</a> : <span className="text-fainter">—</span>}
+                                    </div>}
+                            </div>
+                            <div>
+                                <label className={labelClass}>Tipo</label>
+                                {isAdmin
+                                    ? <Select value={titular.tipo} onValueChange={v => setTitular({ ...titular, tipo: v })}>
+                                        <SelectTrigger className="border-line text-sm h-11 rounded-xl"><SelectValue /></SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="propietario">Propietario</SelectItem>
+                                            <SelectItem value="arrendatario">Arrendatario</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                    : <div className={`${inputReadClass} capitalize`}>{titular.tipo}</div>}
+                            </div>
+                        </div>
+                        {!isAdmin && titular.telefono && (
+                            <a href={`tel:${titular.telefono}`}
+                                className="flex items-center justify-center gap-2 h-12 rounded-xl bg-gradient-to-r from-brand to-brand-2 text-brand-ink text-sm font-black
+                                    shadow-[0_12px_24px_-12px_rgba(59,130,246,0.85)] hover:brightness-105 active:scale-[0.98] transition-all">
+                                <Phone size={16} /> Llamar al titular
+                            </a>
+                        )}
+                    </div>
+                </div>
+
+                {/* FAMILIARES */}
+                <div>
+                    <div className="flex items-center justify-between mb-3">
+                        <p className="text-xs font-bold text-ink uppercase tracking-wider flex items-center gap-2">
+                            <Users size={13} className="text-ember" /> Familiares ({miembros.length})
+                        </p>
+                        {isAdmin && (
+                            <button type="button" onClick={addFamiliar}
+                                className="flex items-center gap-1 text-xs font-bold text-ink-2 hover:text-ember transition-colors py-1 px-2">
+                                <PlusCircle size={13} /> Añadir
+                            </button>
+                        )}
+                    </div>
+
+                    {miembros.length === 0
+                        ? <p className="text-xs text-fainter py-2">Sin familiares registrados</p>
+                        : (
+                            <div className="space-y-2.5">
+                                {miembros.map((m, i) => (
+                                    <div key={i} className="rounded-xl border border-line-soft bg-surface-2 p-3 space-y-2">
+                                        {isAdmin ? (
+                                            <>
+                                                <div className="flex gap-2 items-center min-w-0">
+                                                    <input value={m.nombre} onChange={e => updateFamiliar(i, 'nombre', e.target.value)}
+                                                        placeholder="Nombre completo" className={`${inputClass} flex-1 min-w-0 bg-surface`} />
+                                                    <button type="button" onClick={() => removeFamiliar(i)} aria-label="Quitar familiar"
+                                                        className="p-2.5 text-fainter hover:text-red-500 transition-colors shrink-0">
+                                                        <Trash2 size={15} />
+                                                    </button>
+                                                </div>
+                                                <div className="grid grid-cols-2 gap-2">
+                                                    <input value={m.telefono} onChange={e => updateFamiliar(i, 'telefono', e.target.value)}
+                                                        placeholder="Tel. (opcional)" type="tel" className={`${inputClass} bg-surface`} />
+                                                    <select value={m.tipo || 'propietario'} onChange={e => updateFamiliar(i, 'tipo', e.target.value)}
+                                                        className={`${inputClass} bg-surface`}>
+                                                        <option value="propietario">Propietario</option>
+                                                        <option value="arrendatario">Arrendatario</option>
+                                                    </select>
+                                                </div>
+                                            </>
+                                        ) : (
+                                            <div className="space-y-1">
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span className="text-sm font-bold text-ink truncate">{m.nombre || '—'}</span>
+                                                    <span className="text-xs px-2 py-0.5 rounded-md bg-surface border border-line-soft text-ink-2 capitalize shrink-0">{m.tipo || 'propietario'}</span>
+                                                </div>
+                                                {m.telefono
+                                                    ? <a href={`tel:${m.telefono}`} className="text-xs text-ember font-semibold">{m.telefono}</a>
+                                                    : <span className="text-xs text-fainter">Sin teléfono</span>}
+                                            </div>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                </div>
+            </div>
+
+            {/* Botones fijos abajo */}
+            <div className="shrink-0 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-line-soft bg-surface space-y-2.5">
+                {errorGuardar && <p role="alert" className="text-xs font-semibold text-red-500">{errorGuardar}</p>}
+                {guardadoOk && (
+                    <p role="status" className="flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                        <CheckCircle2 size={14} /> Cambios guardados
+                    </p>
+                )}
+                {isAdmin ? (
+                    <div className="flex gap-3">
+                        <button type="button" onClick={cerrarFicha}
+                            className="flex-1 py-3 rounded-xl border border-line text-sm font-bold text-ink-2 hover:bg-surface-2 transition-colors">
+                            Cancelar
+                        </button>
+                        <button type="submit" disabled={guardando}
+                            className="flex-1 py-3 rounded-xl bg-gradient-to-r from-brand to-brand-2 text-brand-ink text-sm font-black shadow-[0_12px_24px_-12px_rgba(59,130,246,0.85)] hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50">
+                            {guardando ? 'Guardando...' : 'Guardar'}
+                        </button>
+                    </div>
+                ) : (
+                    <button type="button" onClick={cerrarFicha}
+                        className="w-full py-3 rounded-xl border border-line text-sm font-bold text-ink-2 hover:bg-surface-2 transition-colors">
+                        Cerrar
+                    </button>
+                )}
+            </div>
+        </form>
+    ) : null
+
+    // Con la hoja abierta (pantallas no anchas): Escape la cierra y la página de atrás no se desplaza
+    const hojaVisible = !!sel && !esXl
+    useEffect(() => {
+        if (!hojaVisible) return
+        const previo = document.body.style.overflow
+        document.body.style.overflow = 'hidden'
+        const alTecla = (e: KeyboardEvent) => { if (e.key === 'Escape') cerrarFicha() }
+        document.addEventListener('keydown', alTecla)
+        return () => { document.body.style.overflow = previo; document.removeEventListener('keydown', alTecla) }
+    }, [hojaVisible])
 
     return (
         <div className="min-h-dvh bg-app">
             <Sidebar />
-            <div className="flex flex-col min-h-dvh ml-[var(--rail-w)] pt-[var(--topbar-h)]">
-                <main className="p-3 sm:p-5 lg:p-8 space-y-4 sm:space-y-6 pb-24 lg:pb-8 fade-in">
+            <div className="ml-[var(--rail-w)] pt-[var(--topbar-h)]">
+                <main className="w-full px-3 sm:px-5 lg:px-8 pt-4 sm:pt-6 pb-24 lg:pb-10 space-y-4 sm:space-y-5 fade-in">
 
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div className="flex items-center gap-3 min-w-0">
-                            <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-brand to-brand-2 flex items-center justify-center shrink-0 shadow-[0_10px_20px_-10px_rgba(59,130,246,0.95)]">
-                                <Users size={20} className="text-brand-ink" strokeWidth={2.4} />
-                            </span>
-                            <div className="min-w-0">
-                                <h1 className="text-lg sm:text-xl lg:text-2xl font-black text-ink leading-tight">Propietarios</h1>
-                                <p className="text-xs sm:text-sm text-muted-ink mt-0.5">
-                                    {isAdmin ? 'Gestiona apartamentos y sus propietarios' : 'Consulta la información de los apartamentos'}
-                                </p>
+                    {/* ══ ENCABEZADO + BÚSQUEDA ══ */}
+                    <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+                        <div className="min-w-0">
+                            <p className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.18em] text-ember">
+                                <Building2 size={13} aria-hidden /> Conjunto residencial
+                            </p>
+                            <div className="mt-1.5 flex items-center gap-3 flex-wrap">
+                                <h1 className="text-2xl sm:text-3xl font-black text-ink tracking-tight leading-none">Propietarios</h1>
+                                {perfilCargado && !isAdmin && (
+                                    <span className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-surface border border-line text-[11px] font-bold text-ink-2 uppercase tracking-wide">
+                                        <Eye size={11} /> Solo lectura
+                                    </span>
+                                )}
                             </div>
-                        </div>
-                        {perfilCargado && !isAdmin && (
-                            <span className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-app border border-line text-xs font-bold text-ink-2 uppercase tracking-wide w-fit shrink-0">
-                                <Eye size={11} /> Solo lectura
-                            </span>
-                        )}
-                    </div>
-
-                    {/* Stats globales */}
-                    <div className="grid grid-cols-3 gap-2 sm:gap-3 sm:max-w-lg">
-                        <div className="bg-surface rounded-xl sm:rounded-2xl border border-line px-3 py-2.5 sm:py-3">
-                            <div className="flex items-center gap-1.5 mb-1">
-                                <div className="w-5 h-5 rounded-md bg-gradient-to-br from-brand/25 to-brand-2/10 flex items-center justify-center shrink-0">
-                                    <Building2 size={10} className="text-ember" />
-                                </div>
-                                <p className="text-[8px] sm:text-[9px] font-bold text-muted-ink uppercase tracking-wide leading-none truncate">Ocupados</p>
-                            </div>
-                            <p className="text-sm sm:text-base font-black text-ink leading-none tabular-nums">{totalOcupados}<span className="text-fainter font-bold text-xs">/{totalAptos}</span></p>
-                        </div>
-                        <div className="bg-surface rounded-xl sm:rounded-2xl border border-line px-3 py-2.5 sm:py-3">
-                            <div className="flex items-center gap-1.5 mb-1">
-                                <div className="w-5 h-5 rounded-md bg-fuchsia-50 flex items-center justify-center shrink-0">
-                                    <UserCheck size={10} className="text-fuchsia-500" />
-                                </div>
-                                <p className="text-[8px] sm:text-[9px] font-bold text-muted-ink uppercase tracking-wide leading-none truncate">Arrendatarios</p>
-                            </div>
-                            <p className="text-sm sm:text-base font-black text-ink leading-none tabular-nums">{totalArrendatarios}</p>
-                        </div>
-                        <div className="bg-surface rounded-xl sm:rounded-2xl border border-line px-3 py-2.5 sm:py-3">
-                            <div className="flex items-center gap-1.5 mb-1">
-                                <div className="w-5 h-5 rounded-md bg-app flex items-center justify-center shrink-0">
-                                    <Home size={10} className="text-faint" />
-                                </div>
-                                <p className="text-[8px] sm:text-[9px] font-bold text-muted-ink uppercase tracking-wide leading-none truncate">Vacíos</p>
-                            </div>
-                            <p className="text-sm sm:text-base font-black text-ink leading-none tabular-nums">{totalVacios}</p>
-                        </div>
-                    </div>
-
-                    <div className="bg-surface rounded-2xl sm:rounded-2xl border border-line shadow-[0_22px_44px_-32px_rgba(28,22,48,0.35)] overflow-hidden">
-                        {/* Tabs de torre (segmentadas) + búsqueda */}
-                        <div className="p-3 sm:p-4 border-b border-line-soft flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3">
-                            <div className="flex items-center gap-1 bg-app rounded-xl p-1 overflow-x-auto scrollbar-none shrink-0">
-                                {TORRES.map(t => (
-                                    <button key={t} onClick={() => setTorreActiva(t)}
-                                        className={`px-3.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition-all shrink-0
-                                            ${torreActiva === t ? 'bg-header text-white shadow-sm' : 'text-muted-ink hover:text-ink'}`}>
-                                        Torre {t}
-                                        <span className={`ml-1.5 text-[10px] font-semibold ${torreActiva === t ? 'text-brand' : 'text-faint'}`}>
-                                            {ocupadosPorTorre(t)}/{totalAptosTorre(t)}
-                                        </span>
-                                    </button>
-                                ))}
-                            </div>
-                            <div className="relative flex-1 sm:max-w-xs sm:ml-auto">
-                                <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-faint pointer-events-none" />
-                                <input
-                                    value={busqueda}
-                                    onChange={e => setBusqueda(e.target.value)}
-                                    placeholder="Buscar por nombre o apto…"
-                                    className="w-full pl-8 pr-2.5 py-2 text-xs rounded-lg border border-line bg-surface
-                                        focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/25 placeholder:text-faint text-ink transition-all"
-                                />
-                            </div>
+                            <p className="mt-2 text-sm text-muted-ink">
+                                <span className="font-bold text-ink tabular-nums">{totalOcupados}</span> de {totalAptos} ocupados ·{' '}
+                                <span className="font-bold text-ink tabular-nums">{totalArrendatarios}</span> arrendatarios ·{' '}
+                                <span className="font-bold text-ink tabular-nums">{totalVacios}</span> vacíos
+                            </p>
                         </div>
 
-                        {/* ── VISTA MÓVIL: lista por piso ── */}
-                        <div className="sm:hidden divide-y divide-line-soft">
-                            {filasActivas.map(({ piso, aptos }) => (
-                                <div key={piso}>
-                                    <div className="px-4 py-2 bg-surface-2">
-                                        <span className="text-[11px] font-bold text-muted-ink uppercase tracking-wider">Piso {piso}</span>
+                        <div className="relative w-full lg:w-[26rem]">
+                            <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-faint pointer-events-none" aria-hidden />
+                            <input
+                                value={busqueda}
+                                onChange={e => setBusqueda(e.target.value)}
+                                placeholder="Buscar en todas las torres: nombre o apto…"
+                                aria-label="Buscar propietario o apartamento"
+                                className="w-full pl-10 pr-10 py-3 text-sm rounded-2xl border border-line bg-surface text-ink
+                                    focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/25 placeholder:text-faint transition-all"
+                            />
+                            {buscando && (
+                                <button onClick={() => setBusqueda('')} aria-label="Borrar búsqueda"
+                                    className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-muted-ink hover:bg-surface-3">
+                                    <X size={15} />
+                                </button>
+                            )}
+                        </div>
+                    </header>
+
+                    {/* ══ TORRES (tarjetas con ocupación) ══ */}
+                    <section aria-label="Torres" className="flex gap-2.5 overflow-x-auto snap-x scrollbar-none -mx-3 px-3 sm:mx-0 sm:px-0 lg:grid lg:grid-cols-5 lg:gap-3 lg:overflow-visible">
+                        {TORRES.map(t => {
+                            const total = totalAptosTorre(t)
+                            const oc = ocupadosDe(t).length
+                            const arr = arrendatariosDe(t)
+                            const prop = oc - arr
+                            const activa = torreActiva === t
+                            return (
+                                <button key={t} type="button"
+                                    onClick={() => { setTorreActiva(t); setBusqueda('') }}
+                                    aria-pressed={activa}
+                                    className={`snap-start shrink-0 w-[10.5rem] sm:w-[12rem] lg:w-auto text-left rounded-2xl border p-3.5 sm:p-4 transition-all outline-none
+                                        focus-visible:ring-2 focus-visible:ring-brand
+                                        ${activa ? 'border-brand bg-tint-amber ring-2 ring-brand/25' : 'border-line bg-surface hover:border-tint-amber-line'}`}>
+                                    <span className="flex items-center justify-between">
+                                        <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted-ink">Torre</span>
+                                        <Building2 size={15} className={activa ? 'text-ember' : 'text-faint'} aria-hidden />
+                                    </span>
+                                    <span className="mt-1 block text-3xl font-black text-ink leading-none tabular-nums">{t}</span>
+                                    <span className="mt-2 block text-xs font-semibold text-muted-ink tabular-nums">{oc} de {total} ocupados</span>
+                                    <span className="mt-2.5 flex h-1.5 rounded-full bg-surface-3 overflow-hidden" aria-hidden>
+                                        <span className="h-full bg-brand" style={{ width: `${(prop / total) * 100}%` }} />
+                                        <span className="h-full bg-fuchsia-500" style={{ width: `${(arr / total) * 100}%` }} />
+                                    </span>
+                                </button>
+                            )
+                        })}
+                    </section>
+
+                    {/* ══ CONTENIDO + FICHA ══ */}
+                    <div className="flex items-start gap-4">
+                        <section className="flex-1 min-w-0 rounded-2xl border border-line bg-surface shadow-[0_22px_44px_-34px_rgba(28,22,48,0.45)] overflow-hidden">
+
+                            {buscando ? (
+                                <>
+                                    <div className="px-4 py-3.5 bg-header flex items-center gap-3">
+                                        <span className="w-10 h-10 rounded-xl bg-white/10 text-white flex items-center justify-center shrink-0"><Search size={18} aria-hidden /></span>
+                                        <div className="min-w-0">
+                                            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/50 leading-none">Resultados</p>
+                                            <p className="mt-1.5 text-base font-black text-white leading-none truncate">
+                                                {resultados.length} {resultados.length === 1 ? 'apartamento' : 'apartamentos'} en todas las torres
+                                            </p>
+                                        </div>
                                     </div>
-                                    <div className="divide-y divide-line-soft">
-                                        {aptos.map(numero => {
-                                            const apto = aptoData(torreActiva, numero)
-                                            const ocupado = !!apto?.titular_nombre
-                                            const arrendatario = apto?.titular_tipo === 'arrendatario'
-                                            const clickeable = isAdmin || ocupado
-                                            const coincide = coincideBusqueda(numero, apto)
-                                            return (
-                                                <button key={numero}
-                                                    onClick={() => clickeable && abrirApto(torreActiva, numero)}
-                                                    disabled={!clickeable}
-                                                    className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-all
-                                                        ${clickeable ? 'active:bg-surface-2' : 'opacity-40 cursor-default'}
-                                                        ${!coincide ? 'opacity-25' : ''}
-                                                    `}>
-                                                    <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 text-xs font-black ${colorOcupante(ocupado, arrendatario)}`}>
-                                                        {ocupado ? (apto.titular_nombre?.charAt(0)?.toUpperCase() || '?') : <Home size={16} />}
-                                                    </div>
-                                                    <div className="flex-1 min-w-0">
-                                                        <div className="flex items-center gap-1.5 mb-0.5">
-                                                            <span className="text-[10px] font-bold text-faint shrink-0">T{torreActiva} · {numero}</span>
-                                                            {arrendatario && (
-                                                                <span className="text-[9px] px-1.5 py-0.5 rounded-md bg-fuchsia-50 text-fuchsia-600 dark:text-fuchsia-300 font-bold uppercase tracking-wide shrink-0">
-                                                                    Arrendatario
-                                                                </span>
-                                                            )}
-                                                        </div>
-                                                        {ocupado ? (
-                                                            <>
-                                                                <p className="text-sm font-bold text-ink leading-tight truncate">{apto.titular_nombre}</p>
-                                                                <div className="flex items-center gap-2 mt-0.5">
-                                                                    {apto.titular_telefono && (
-                                                                        <span className="text-xs text-muted-ink">{apto.titular_telefono}</span>
-                                                                    )}
-                                                                    {apto.miembros?.length > 0 && (
-                                                                        <span className="text-[11px] text-faint">
-                                                                            +{apto.miembros.length} familiar{apto.miembros.length > 1 ? 'es' : ''}
-                                                                        </span>
-                                                                    )}
-                                                                </div>
-                                                            </>
-                                                        ) : (
-                                                            <p className="text-sm text-faint">{isAdmin ? 'Vacío — toca para registrar' : 'Sin propietario registrado'}</p>
-                                                        )}
-                                                    </div>
-                                                    {clickeable && <ChevronRight size={16} className="text-fainter shrink-0" />}
+                                    {resultados.length === 0 ? (
+                                        <div className="flex flex-col items-center justify-center py-16 gap-3 px-4 text-center">
+                                            <div className="w-16 h-16 rounded-2xl bg-surface-2 border border-line-soft flex items-center justify-center">
+                                                <Search size={24} strokeWidth={1.5} className="text-faint" />
+                                            </div>
+                                            <div>
+                                                <p className="text-sm font-bold text-muted-ink">Sin resultados</p>
+                                                <p className="text-xs text-faint mt-0.5">Prueba con otro nombre o número de apartamento</p>
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <div className="divide-y divide-line-soft">
+                                            {resultados.map(({ torre, numero, apto }) => (
+                                                <FilaApto key={`${torre}-${numero}`} torre={torre} numero={numero} apto={apto}
+                                                    mostrarTorre vacioTexto={vacioTexto}
+                                                    clickeable={puedeAbrir(apto)}
+                                                    activa={sel?.torre === torre && sel?.numero === numero}
+                                                    onAbrir={() => abrirApto(torre, numero)} />
+                                            ))}
+                                        </div>
+                                    )}
+                                </>
+                            ) : (
+                                <>
+                                    {/* Tejado: torre activa + selector de vista */}
+                                    <div className="px-4 py-3.5 bg-header flex items-center justify-between gap-3">
+                                        <div className="flex items-center gap-3 min-w-0">
+                                            <span className="w-10 h-10 rounded-xl bg-white/10 text-white flex items-center justify-center shrink-0"><Building2 size={18} aria-hidden /></span>
+                                            <div className="min-w-0">
+                                                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/50 leading-none">{ocupadosActiva} de {totalAptosTorre(torreActiva)} ocupados</p>
+                                                <p className="mt-1.5 text-lg font-black text-white leading-none">Torre {torreActiva}</p>
+                                            </div>
+                                        </div>
+                                        <div role="tablist" aria-label="Vista" className="flex items-center gap-0.5 bg-white/10 rounded-xl p-1 shrink-0">
+                                            {([
+                                                { v: 'edificio', label: 'Edificio', Icono: LayoutGrid },
+                                                { v: 'lista', label: 'Lista', Icono: List },
+                                            ] as const).map(({ v, label, Icono }) => (
+                                                <button key={v} role="tab" aria-selected={vista === v} onClick={() => setVista(v)}
+                                                    className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold transition-all
+                                                        ${vista === v ? 'bg-white text-[#161027] shadow-sm' : 'text-white/70 hover:text-white'}`}>
+                                                    <Icono size={13} aria-hidden /> <span className="hidden sm:inline">{label}</span>
                                                 </button>
-                                            )
-                                        })}
+                                            ))}
+                                        </div>
                                     </div>
-                                </div>
-                            ))}
-                            <div className="flex items-center flex-wrap gap-3 px-4 py-3 border-t border-line-soft">
-                                <span className="flex items-center gap-1.5 text-xs text-muted-ink">
-                                    <span className="w-2.5 h-2.5 rounded-full bg-gradient-to-br from-brand to-brand-2 inline-block" /> Propietario
-                                </span>
-                                <span className="flex items-center gap-1.5 text-xs text-muted-ink">
-                                    <span className="w-2.5 h-2.5 rounded-full bg-fuchsia-500 inline-block" /> Arrendatario
-                                </span>
-                                <span className="flex items-center gap-1.5 text-xs text-muted-ink">
-                                    <span className="w-2.5 h-2.5 rounded-full bg-surface-3 inline-block" /> Vacío
-                                </span>
-                            </div>
-                        </div>
 
-                        {/* ── VISTA DESKTOP: grilla ── */}
-                        <div className="hidden sm:block p-4 lg:p-6">
-                            <div className="space-y-3">
-                                {filasActivas.map(({ piso, aptos }) => (
-                                    <div key={piso} className="flex items-center gap-3">
-                                        <div className="w-12 shrink-0 text-center">
-                                            <span className="text-xs font-bold text-fainter">P{piso}</span>
+                                    {vista === 'edificio' ? (
+                                        /* Fachada: el piso más alto arriba, la planta baja abajo */
+                                        <div className="p-3 sm:p-4 space-y-2.5">
+                                            {[...filasActivas].reverse().map(({ piso, aptos }) => (
+                                                <div key={piso} className="flex items-stretch gap-2.5 sm:gap-3">
+                                                    <div className="w-11 shrink-0 flex flex-col items-center justify-center rounded-xl bg-surface-3 text-ink-2">
+                                                        <span className="text-[8px] font-bold uppercase tracking-wider text-muted-ink">Piso</span>
+                                                        <span className="text-lg font-black leading-none tabular-nums">{piso}</span>
+                                                    </div>
+                                                    <div className="grid gap-2 flex-1 min-w-0"
+                                                        style={{ gridTemplateColumns: `repeat(${columnasDeTorre(torreActiva)}, minmax(0, 1fr))` }}>
+                                                        {aptos.map(numero => {
+                                                            const apto = aptoData(torreActiva, numero)
+                                                            return (
+                                                                <VentanaApto key={numero} numero={numero} apto={apto} isAdmin={isAdmin}
+                                                                    clickeable={puedeAbrir(apto)}
+                                                                    activa={sel?.torre === torreActiva && sel?.numero === numero}
+                                                                    onAbrir={() => abrirApto(torreActiva, numero)} />
+                                                            )
+                                                        })}
+                                                    </div>
+                                                </div>
+                                            ))}
                                         </div>
-                                        <div className="grid gap-2 lg:gap-3 flex-1"
-                                            style={{ gridTemplateColumns: `repeat(${columnasDeTorre(torreActiva)}, minmax(0, 1fr))` }}>
-                                            {aptos.map(numero => {
-                                                const apto = aptoData(torreActiva, numero)
-                                                const ocupado = !!apto?.titular_nombre
-                                                const arrendatario = apto?.titular_tipo === 'arrendatario'
-                                                const clickeable = isAdmin || ocupado
-                                                const coincide = coincideBusqueda(numero, apto)
-                                                return (
-                                                    <button key={numero} onClick={() => clickeable && abrirApto(torreActiva, numero)}
-                                                        disabled={!clickeable}
-                                                        className={`
-                                                            relative rounded-2xl border p-3 text-left transition-all
-                                                            ${clickeable ? 'hover:shadow-[0_14px_28px_-18px_rgba(28,22,48,0.4)] hover:border-tint-amber-line hover:-translate-y-0.5 active:scale-[0.98]' : 'cursor-default opacity-50'}
-                                                            ${!coincide ? 'opacity-20' : ''}
-                                                            ${ocupado ? 'bg-surface border-line' : 'bg-surface-2 border-line-soft'}
-                                                        `}>
-                                                        <div className="flex items-center gap-2 mb-2">
-                                                            <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-[10px] font-black ${colorOcupante(ocupado, arrendatario)}`}>
-                                                                {ocupado ? (apto.titular_nombre?.charAt(0)?.toUpperCase() || '?') : <Home size={13} />}
-                                                            </div>
-                                                            <p className="text-[11px] font-bold text-faint truncate">{torreActiva}{numero}</p>
-                                                        </div>
-                                                        {ocupado
-                                                            ? <>
-                                                                <p className="text-xs font-bold text-ink leading-tight truncate">{apto.titular_nombre}</p>
-                                                                {apto.titular_telefono && (
-                                                                    <p className="text-[11px] text-muted-ink leading-tight truncate mt-0.5">{apto.titular_telefono}</p>
-                                                                )}
-                                                                {arrendatario && (
-                                                                    <span className="inline-block mt-1.5 text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-fuchsia-50 text-fuchsia-600 dark:text-fuchsia-300 uppercase tracking-wide">
-                                                                        Arrendatario
-                                                                    </span>
-                                                                )}
-                                                            </>
-                                                            : <p className="text-xs text-fainter">{isAdmin ? 'Vacío' : '—'}</p>
-                                                        }
-                                                    </button>
-                                                )
-                                            })}
+                                    ) : (
+                                        /* Lista por piso */
+                                        <div className="divide-y divide-line-soft">
+                                            {filasActivas.map(({ piso, aptos }) => (
+                                                <div key={piso}>
+                                                    <div className="px-4 py-2 bg-surface-2 border-b border-line-soft">
+                                                        <span className="text-[11px] font-bold text-muted-ink uppercase tracking-wider">Piso {piso}</span>
+                                                    </div>
+                                                    <div className="divide-y divide-line-soft">
+                                                        {aptos.map(numero => {
+                                                            const apto = aptoData(torreActiva, numero)
+                                                            return (
+                                                                <FilaApto key={numero} torre={torreActiva} numero={numero} apto={apto}
+                                                                    vacioTexto={vacioTexto}
+                                                                    clickeable={puedeAbrir(apto)}
+                                                                    activa={sel?.torre === torreActiva && sel?.numero === numero}
+                                                                    onAbrir={() => abrirApto(torreActiva, numero)} />
+                                                            )
+                                                        })}
+                                                    </div>
+                                                </div>
+                                            ))}
                                         </div>
-                                    </div>
-                                ))}
-                            </div>
-                            <div className="flex items-center flex-wrap gap-3 mt-4 pt-3 border-t border-line-soft">
+                                    )}
+                                </>
+                            )}
+
+                            {/* Leyenda */}
+                            <div className="flex items-center flex-wrap gap-x-4 gap-y-2 px-4 py-3 border-t border-line-soft bg-surface-2">
                                 <span className="flex items-center gap-1.5 text-xs text-muted-ink">
-                                    <span className="w-2.5 h-2.5 rounded-full bg-gradient-to-br from-brand to-brand-2 inline-block" /> Propietario
+                                    <span className="w-2.5 h-2.5 rounded-full bg-brand inline-block" /> Propietario
                                 </span>
                                 <span className="flex items-center gap-1.5 text-xs text-muted-ink">
                                     <span className="w-2.5 h-2.5 rounded-full bg-fuchsia-500 inline-block" /> Arrendatario
                                 </span>
                                 <span className="flex items-center gap-1.5 text-xs text-muted-ink">
-                                    <span className="w-2.5 h-2.5 rounded-full bg-surface-3 inline-block" /> Vacío
+                                    <span className="w-2.5 h-2.5 rounded-full bg-surface-3 border border-line inline-block" /> Vacío
                                 </span>
                                 {perfilCargado && !isAdmin && (
                                     <span className="flex items-center gap-1.5 text-xs text-muted-ink ml-auto">
@@ -347,148 +627,41 @@ export default function ResidentesPage() {
                                     </span>
                                 )}
                             </div>
-                        </div>
-                    </div>
+                        </section>
 
+                        {/* Ficha fija a la derecha (pantallas anchas) */}
+                        {esXl && (
+                            <aside aria-label="Ficha del apartamento"
+                                className="w-[26rem] shrink-0 sticky top-4 self-start max-h-[calc(100dvh-2rem)] flex flex-col rounded-2xl border border-line bg-surface shadow-[0_22px_44px_-34px_rgba(28,22,48,0.45)] overflow-hidden">
+                                {ficha ?? (
+                                    <div className="flex flex-col items-center justify-center text-center gap-4 px-8 py-20">
+                                        <div className="w-20 h-20 rounded-2xl bg-surface-2 border border-line-soft flex items-center justify-center">
+                                            <Home size={34} strokeWidth={1.6} className="text-ember" />
+                                        </div>
+                                        <div>
+                                            <p className="font-black text-ink">Selecciona un apartamento</p>
+                                            <p className="text-xs text-muted-ink mt-1">Toca una ventana del edificio o una fila de la lista para ver su ficha</p>
+                                        </div>
+                                    </div>
+                                )}
+                            </aside>
+                        )}
+                    </div>
                 </main>
             </div>
 
-            {/* Modal ficha de apartamento */}
-            <Dialog open={modalAbierto} onOpenChange={setModalAbierto}>
-                <DialogContent closeTone="light" className="sm:max-w-lg rounded-2xl border-line p-0 overflow-hidden max-h-[92dvh] overflow-y-auto w-[calc(100vw-2rem)] sm:w-full">
-                    <DialogHeader className="px-5 pt-5 pb-4 pr-14 border-b border-white/10 bg-header">
-                        <div className="flex items-center gap-3">
-                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-sm font-black
-                                ${titular.nombre
-                                    ? titular.tipo === 'arrendatario' ? 'bg-gradient-to-br from-fuchsia-500 to-fuchsia-600 text-white' : 'bg-gradient-to-br from-brand to-brand-2 text-brand-ink'
-                                    : 'bg-white/10 text-white/40'}`}>
-                                {titular.nombre ? titular.nombre.charAt(0).toUpperCase() : <Home size={16} />}
-                            </div>
-                            <DialogTitle className="text-base font-black text-white">
-                                Torre {torreSelec} · Apto {aptoSelec}
-                            </DialogTitle>
-                        </div>
-                        {!isAdmin && <p className="text-xs text-white/50 flex items-center gap-1 mt-2"><Eye size={11} /> Solo lectura</p>}
-                    </DialogHeader>
-
-                    <div className="px-5 py-5 space-y-5">
-                        {/* TITULAR */}
-                        <div>
-                            <p className="text-xs font-bold text-ink uppercase tracking-wider mb-3 flex items-center gap-2">
-                                <UserCheck size={13} className="text-ember" /> Titular
-                            </p>
-                            <div className="space-y-3">
-                                <div>
-                                    <label className={labelClass}>Nombre completo</label>
-                                    {isAdmin
-                                        ? <input value={titular.nombre} onChange={e => setTitular({ ...titular, nombre: e.target.value })} placeholder="Nombre" required className={inputClass} />
-                                        : <div className={inputReadClass}>{titular.nombre || <span className="text-fainter">Sin registro</span>}</div>}
-                                </div>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    <div>
-                                        <label className={labelClass}>Teléfono</label>
-                                        {isAdmin
-                                            ? <input value={titular.telefono} onChange={e => setTitular({ ...titular, telefono: e.target.value })} placeholder="300..." type="tel" className={inputClass} />
-                                            : <div className={inputReadClass}>
-                                                {titular.telefono ? <a href={`tel:${titular.telefono}`} className="text-ember font-semibold">{titular.telefono}</a> : <span className="text-fainter">—</span>}
-                                            </div>}
-                                    </div>
-                                    <div>
-                                        <label className={labelClass}>Tipo</label>
-                                        {isAdmin
-                                            ? <Select value={titular.tipo} onValueChange={v => setTitular({ ...titular, tipo: v })}>
-                                                <SelectTrigger className="border-line text-sm h-11 rounded-xl"><SelectValue /></SelectTrigger>
-                                                <SelectContent>
-                                                    <SelectItem value="propietario">Propietario</SelectItem>
-                                                    <SelectItem value="arrendatario">Arrendatario</SelectItem>
-                                                </SelectContent>
-                                            </Select>
-                                            : <div className={`${inputReadClass} capitalize`}>{titular.tipo}</div>}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* FAMILIARES */}
-                        <div>
-                            <div className="flex items-center justify-between mb-3">
-                                <p className="text-xs font-bold text-ink uppercase tracking-wider flex items-center gap-2">
-                                    <Users size={13} className="text-ember" /> Familiares ({miembros.length})
-                                </p>
-                                {isAdmin && (
-                                    <button type="button" onClick={addFamiliar}
-                                        className="flex items-center gap-1 text-xs font-bold text-ink-2 hover:text-ember transition-colors py-1 px-2">
-                                        <PlusCircle size={13} /> Añadir
-                                    </button>
-                                )}
-                            </div>
-
-                            {miembros.length === 0
-                                ? <p className="text-xs text-fainter py-2">Sin familiares registrados</p>
-                                : (
-                                    <div className="space-y-2.5">
-                                        {miembros.map((m, i) => (
-                                            <div key={i} className="rounded-xl border border-line-soft bg-surface-2 p-3 space-y-2">
-                                                {isAdmin ? (
-                                                    <>
-                                                        <div className="flex gap-2 items-center min-w-0">
-                                                            <input value={m.nombre} onChange={e => updateFamiliar(i, 'nombre', e.target.value)}
-                                                                placeholder="Nombre completo" className={`${inputClass} flex-1 min-w-0 bg-surface`} />
-                                                            <button type="button" onClick={() => removeFamiliar(i)}
-                                                                className="p-2.5 text-fainter hover:text-red-500 transition-colors shrink-0">
-                                                                <Trash2 size={15} />
-                                                            </button>
-                                                        </div>
-                                                        <div className="grid grid-cols-2 gap-2">
-                                                            <input value={m.telefono} onChange={e => updateFamiliar(i, 'telefono', e.target.value)}
-                                                                placeholder="Tel. (opcional)" type="tel" className={`${inputClass} bg-surface`} />
-                                                            <select value={m.tipo || 'propietario'} onChange={e => updateFamiliar(i, 'tipo', e.target.value)}
-                                                                className={`${inputClass} bg-surface`}>
-                                                                <option value="propietario">Propietario</option>
-                                                                <option value="arrendatario">Arrendatario</option>
-                                                            </select>
-                                                        </div>
-                                                    </>
-                                                ) : (
-                                                    <div className="space-y-1">
-                                                        <div className="flex items-center justify-between gap-2">
-                                                            <span className="text-sm font-bold text-ink truncate">{m.nombre || '—'}</span>
-                                                            <span className="text-xs px-2 py-0.5 rounded-md bg-surface border border-line-soft text-ink-2 capitalize shrink-0">{m.tipo || 'propietario'}</span>
-                                                        </div>
-                                                        {m.telefono
-                                                            ? <a href={`tel:${m.telefono}`} className="text-xs text-ember font-semibold">{m.telefono}</a>
-                                                            : <span className="text-xs text-fainter">Sin teléfono</span>}
-                                                    </div>
-                                                )}
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
-                        </div>
-
-                        {/* Botones */}
-                        {isAdmin ? (
-                            <form onSubmit={handleGuardar}>
-                                <div className="flex gap-3">
-                                    <button type="button" onClick={() => setModalAbierto(false)}
-                                        className="flex-1 py-3 rounded-xl border border-line text-sm font-bold text-ink-2 hover:bg-surface-2 transition-colors">
-                                        Cancelar
-                                    </button>
-                                    <button type="submit" disabled={guardando}
-                                        className="flex-1 py-3 rounded-xl bg-gradient-to-r from-brand to-brand-2 text-brand-ink text-sm font-black shadow-[0_12px_24px_-12px_rgba(59,130,246,0.85)] hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50 disabled:shadow-none">
-                                        {guardando ? 'Guardando...' : 'Guardar'}
-                                    </button>
-                                </div>
-                            </form>
-                        ) : (
-                            <button onClick={() => setModalAbierto(false)}
-                                className="w-full py-3 rounded-xl border border-line text-sm font-bold text-ink-2 hover:bg-surface-2 transition-colors">
-                                Cerrar
-                            </button>
-                        )}
-                    </div>
-                </DialogContent>
-            </Dialog>
+            {/* Ficha como hoja: sube desde abajo en celular, entra por la derecha en tablet */}
+            {hojaVisible && (
+                <>
+                    <div onClick={cerrarFicha} aria-hidden className="fixed inset-0 z-[47] bg-black/50 backdrop-blur-[2px] animate-in fade-in duration-200" />
+                    <aside role="dialog" aria-modal="true" aria-label="Ficha del apartamento"
+                        className="sheet-in fixed z-[48] bg-surface flex flex-col overflow-hidden shadow-2xl
+                            inset-x-0 bottom-0 max-h-[92dvh] rounded-t-3xl
+                            sm:inset-x-auto sm:inset-y-0 sm:right-0 sm:max-h-none sm:w-[26rem] sm:rounded-t-none sm:rounded-l-3xl">
+                        {ficha}
+                    </aside>
+                </>
+            )}
         </div>
     )
 }
