@@ -207,6 +207,20 @@
   .acc-rise { animation: none; }
 }
 
+/* =============================================
+   ACCESOS — panel lateral de detalle
+   Celular: sube desde abajo · Tablet/PC: entra por la derecha
+   ============================================= */
+@keyframes sheet-up   { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes sheet-left { from { transform: translateX(100%); } to { transform: none; } }
+.sheet-in { animation: sheet-up 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (min-width: 640px) {
+  .sheet-in { animation-name: sheet-left; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet-in { animation: none; }
+}
+
 /* Desde 768px el sidebar es un riel fijo; por debajo es un menú lateral que se abre con la hamburguesa. */
 @media (min-width: 768px) {
   :root { --rail-w: 4.5rem; --topbar-h: 0rem; }
