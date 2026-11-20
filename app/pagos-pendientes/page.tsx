@@ -3,7 +3,10 @@
 import { useState, useEffect, useTransition } from 'react'
 import { getPagosPendientes, marcarComoPagado } from './actions'
 import { Sidebar } from '@/components/sidebar'
-import { AlertCircle, CheckCircle2, Car, Bike, Wallet, RefreshCw, TrendingUp } from 'lucide-react'
+import {
+    AlertCircle, CheckCircle2, Car, Bike, Zap, Wallet, RefreshCw, TrendingUp, Search, X,
+    Building2, Clock, ShieldCheck, Hourglass,
+} from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { fmtCol } from '@/lib/utils'
 
@@ -13,17 +16,9 @@ function formatFecha(iso: string) {
 function formatPesos(n: number) {
     return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n)
 }
-// Días transcurridos desde la salida — para ver de un vistazo qué tan
-// atrasado está cada pago (útil acá, a diferencia de "tiempo prolongado"
-// en Accesos: esto sí tiene un significado claro y accionable).
+// Días transcurridos desde la salida — qué tan atrasado está cada pago.
 function diasDesde(iso: string) {
-    return Math.floor((Date.now() - new Date(iso).getTime()) / 86400000)
-}
-function chipAntiguedad(dias: number) {
-    if (dias <= 0) return { label: 'Hoy', cls: 'bg-app text-muted-ink' }
-    if (dias === 1) return { label: 'Ayer', cls: 'bg-app text-muted-ink' }
-    if (dias <= 14) return { label: `Hace ${dias}d`, cls: 'bg-tint-amber text-ember' }
-    return { label: `Hace ${dias}d`, cls: 'bg-rose-50 text-rose-600' }
+    return Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86400000))
 }
 
 type Pendiente = {
@@ -32,20 +27,125 @@ type Pendiente = {
     motivo_pendiente: string | null; numero_recibo: number; vigilante_nombre: string
 }
 
-// Chip de tipo de vehículo — mismos colores que Reportes y Vehículos
-// (naranja = carro, fucsia = moto, violeta = bicicleta).
-function ChipTipo({ tipo }: { tipo: string }) {
-    const t = tipo?.toLowerCase()
-    const color = t === 'carro'
-        ? 'bg-tint-amber text-ember'
-        : t === 'moto'
-            ? 'bg-fuchsia-50 text-fuchsia-700 dark:text-fuchsia-300'
-            : 'bg-violet-50 text-violet-700 dark:text-violet-300'
+// ── Columnas por antigüedad ────────────────────────────────────
+type Cubeta = 'hoy' | 'semana' | 'quincena' | 'critico'
+const CUBETAS: { id: Cubeta; label: string; corto: string; dot: string; barra: string; chip: string; vacio: string }[] = [
+    { id: 'hoy', label: 'Salieron hoy', corto: 'Hoy', dot: 'bg-emerald-500', barra: 'from-emerald-400 to-emerald-500', chip: 'bg-surface-3 text-muted-ink', vacio: 'Ninguno hoy' },
+    { id: 'semana', label: '1 a 7 días', corto: '1–7 d', dot: 'bg-brand', barra: 'from-brand to-brand-2', chip: 'bg-tint-amber text-ember', vacio: 'Nada en esta franja' },
+    { id: 'quincena', label: '8 a 14 días', corto: '8–14 d', dot: 'bg-amber-500', barra: 'from-amber-400 to-amber-500', chip: 'bg-amber-100 text-amber-700 dark:text-amber-300', vacio: 'Nada en esta franja' },
+    { id: 'critico', label: 'Más de 14 días', corto: '+14 d', dot: 'bg-rose-500', barra: 'from-rose-400 to-rose-500', chip: 'bg-red-50 text-red-600 dark:text-red-300', vacio: 'Nada atrasado' },
+]
+function cubetaDe(dias: number): Cubeta {
+    if (dias <= 0) return 'hoy'
+    if (dias <= 7) return 'semana'
+    if (dias <= 14) return 'quincena'
+    return 'critico'
+}
+function textoAntiguedad(dias: number) {
+    if (dias <= 0) return 'Hoy'
+    if (dias === 1) return 'Ayer'
+    return `Hace ${dias} días`
+}
+
+// ── Placa: solo las letras con el ícono del tipo ───────────────
+function PlacaReg({ placa, tipo }: { placa: string; tipo: string }) {
+    const electrica = placa?.toUpperCase() === 'ELECTRICA'
+    const esCarro = tipo?.toLowerCase() === 'carro'
+    const Icono = electrica ? Zap : esCarro ? Car : Bike
+    const etiqueta = electrica ? 'Eléctrica' : esCarro ? 'Carro' : 'Moto'
     return (
-        <span className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-bold capitalize whitespace-nowrap ${color}`}>
-            {t === 'carro' ? <Car size={11} /> : <Bike size={11} />}
-            {tipo}
+        <span className="inline-flex items-center gap-3 min-w-0 max-w-full">
+            <span className={`shrink-0 w-11 h-11 rounded-xl flex items-center justify-center
+                ${esCarro || electrica ? 'bg-tint-amber text-ember' : 'bg-fuchsia-50 text-fuchsia-600 dark:text-fuchsia-300'}`}>
+                <Icono size={21} strokeWidth={2.2} aria-hidden />
+            </span>
+            <span className="min-w-0 text-left">
+                <span className={`block font-black text-ink leading-none truncate tracking-[0.08em] ${electrica ? 'text-base' : 'text-lg'}`}>
+                    {electrica ? 'ELÉCTRICA' : (placa?.toUpperCase() || '—')}
+                </span>
+                <span className="block mt-1.5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted-ink">{etiqueta}</span>
+            </span>
         </span>
+    )
+}
+
+// ── Tarjeta de un pago pendiente ───────────────────────────────
+function TarjetaPago({ r, confirmando, onPedirConfirmar, onCancelar, onPagar }: {
+    r: Pendiente; confirmando: boolean
+    onPedirConfirmar: () => void; onCancelar: () => void; onPagar: () => void
+}) {
+    const dias = diasDesde(r.fecha_salida)
+    const cub = CUBETAS.find(c => c.id === cubetaDe(dias))!
+    const tieneValor = (r.valor_cobrado || 0) > 0
+    return (
+        <article className="rounded-2xl border border-line bg-surface p-3.5 shadow-[0_1px_2px_rgba(28,22,48,0.04)] hover:border-tint-amber-line transition-colors">
+            <div className="flex items-start justify-between gap-3">
+                <PlacaReg placa={r.placa} tipo={r.tipo_vehiculo} />
+                <div className="text-right shrink-0">
+                    <p className={`text-lg font-black leading-none tabular-nums ${tieneValor ? 'text-ink' : 'text-fainter'}`}>
+                        {tieneValor ? formatPesos(r.valor_cobrado) : 'Sin cobro'}
+                    </p>
+                    <span className={`inline-block mt-1.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold ${cub.chip}`}>{textoAntiguedad(dias)}</span>
+                </div>
+            </div>
+
+            <div className="mt-3 space-y-1.5 text-xs">
+                <p className="flex items-center gap-1.5 font-extrabold text-ink-2 min-w-0">
+                    <Building2 size={12} className="text-muted-ink shrink-0" aria-hidden />
+                    <span className="truncate">{r.visita_a || 'Sin destino'}</span>
+                </p>
+                <p className="flex items-center gap-1.5 text-muted-ink font-semibold min-w-0">
+                    <Clock size={12} className="shrink-0" aria-hidden />
+                    <span className="truncate tabular-nums">Salió {formatFecha(r.fecha_salida)} · #{r.numero_recibo}</span>
+                </p>
+                <p className="flex items-center gap-1.5 text-muted-ink font-semibold min-w-0">
+                    <ShieldCheck size={12} className="shrink-0" aria-hidden />
+                    <span className="truncate">{r.vigilante_nombre || '—'}</span>
+                </p>
+            </div>
+
+            {r.motivo_pendiente && (
+                <div className="mt-3 flex items-start gap-2 px-3 py-2.5 rounded-xl bg-tint-amber border border-tint-amber-line">
+                    <AlertCircle size={13} className="text-ember mt-0.5 shrink-0" aria-hidden />
+                    <p className="text-xs text-ember break-words min-w-0">{r.motivo_pendiente}</p>
+                </div>
+            )}
+
+            <div className="mt-3.5">
+                {confirmando ? (
+                    <div className="grid grid-cols-2 gap-2">
+                        <button onClick={onCancelar}
+                            className="py-2.5 rounded-xl border border-line text-sm font-bold text-ink-2 hover:bg-surface-2 active:scale-[0.98] transition-all">
+                            Cancelar
+                        </button>
+                        <button onClick={onPagar}
+                            className="py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700 active:scale-[0.98] transition-all">
+                            Confirmar pago
+                        </button>
+                    </div>
+                ) : (
+                    <button onClick={onPedirConfirmar}
+                        className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 dark:text-emerald-300
+                            text-sm font-bold hover:bg-emerald-100 active:scale-[0.98] transition-all">
+                        <CheckCircle2 size={15} /> Marcar pagado
+                    </button>
+                )}
+            </div>
+        </article>
+    )
+}
+
+// ── Tarjeta de resumen: todas iguales (mismo estilo y altura) ──
+function Tile({ etiqueta, valor, sub, icono: Icono }: { etiqueta: string; valor: string; sub: string; icono: any }) {
+    return (
+        <div className="flex flex-col h-full min-h-[7rem] min-w-0 rounded-2xl border border-line bg-surface p-3.5 sm:p-4 text-ink">
+            <div className="flex items-start justify-between gap-2 h-7">
+                <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted-ink truncate pt-1.5">{etiqueta}</p>
+                <span className="w-7 h-7 rounded-lg bg-surface-3 text-ink-2 flex items-center justify-center shrink-0"><Icono size={14} aria-hidden /></span>
+            </div>
+            <p className="mt-2 text-xl sm:text-2xl font-black tabular-nums leading-none truncate">{valor}</p>
+            <p className="mt-auto pt-2 text-[11px] font-semibold text-muted-ink truncate" title={sub}>{sub}</p>
+        </div>
     )
 }
 
@@ -54,6 +154,8 @@ export default function PagosPendientesPage() {
     const [cargando, setCargando] = useState(true)
     const [confirmId, setConfirmId] = useState<string | null>(null)
     const [isPending, startTransition] = useTransition()
+    const [busqueda, setBusqueda] = useState('')
+    const [cubetaSel, setCubetaSel] = useState<'todos' | Cubeta>('todos') // solo afecta la vista de celular
     const supabase = createClient()
 
     const cargar = () => {
@@ -84,222 +186,149 @@ export default function PagosPendientesPage() {
         } catch (err: any) { alert(err.message) }
     }
 
+    // ── Cifras (sobre todos los pendientes) ──
     const totalPendiente = pendientes.reduce((s, r) => s + (r.valor_cobrado || 0), 0)
     const promedio = pendientes.length > 0 ? Math.round(totalPendiente / pendientes.length) : 0
+    const masAntiguo = pendientes.reduce<Pendiente | null>((m, r) => (!m || r.fecha_salida < m.fecha_salida ? r : m), null)
+    const criticos = pendientes.filter(r => diasDesde(r.fecha_salida) > 14).length
 
-    const mensajeLista = cargando
-        ? 'Cargando…'
-        : pendientes.length === 0
-            ? 'Sin pagos pendientes'
-            : `${pendientes.length} registro${pendientes.length !== 1 ? 's' : ''} pendiente${pendientes.length !== 1 ? 's' : ''}`
+    // ── Filtro por texto y reparto por antigüedad (los más atrasados primero) ──
+    const q = busqueda.trim().toLowerCase()
+    const visibles = pendientes.filter(r => !q
+        || (r.placa || '').toLowerCase().includes(q)
+        || (r.visita_a || '').toLowerCase().includes(q)
+        || String(r.numero_recibo).includes(q))
+        .sort((a, b) => a.fecha_salida.localeCompare(b.fecha_salida))
+    const porCubeta = (id: Cubeta) => visibles.filter(r => cubetaDe(diasDesde(r.fecha_salida)) === id)
+    const totalDe = (lista: Pendiente[]) => lista.reduce((s, r) => s + (r.valor_cobrado || 0), 0)
+    const listaMovil = cubetaSel === 'todos' ? visibles : porCubeta(cubetaSel)
+
+    const tarjeta = (r: Pendiente) => (
+        <TarjetaPago key={r.id} r={r} confirmando={confirmId === r.id}
+            onPedirConfirmar={() => setConfirmId(r.id)} onCancelar={() => setConfirmId(null)} onPagar={() => handleMarcarPagado(r.id)} />
+    )
 
     return (
         <div className="min-h-dvh bg-app">
             <Sidebar />
-            <div className="flex flex-col min-h-dvh ml-[var(--rail-w)] pt-[var(--topbar-h)]">
-                <main className="p-3 sm:p-5 lg:p-8 pb-24 lg:pb-8 space-y-4 sm:space-y-5 fade-in">
+            <div className="ml-[var(--rail-w)] pt-[var(--topbar-h)]">
+                <main className="w-full px-3 sm:px-5 lg:px-8 pt-4 sm:pt-6 pb-24 lg:pb-10 space-y-4 sm:space-y-5 fade-in">
 
-                    {/* ── HEADER ─────────────────────────────────────────── */}
-                    <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-center gap-3 min-w-0">
-                            <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-brand to-brand-2 flex items-center justify-center shrink-0 shadow-[0_10px_20px_-10px_rgba(59,130,246,0.95)]">
-                                <AlertCircle size={20} className="text-brand-ink" strokeWidth={2.4} />
-                            </span>
-                            <div className="min-w-0">
-                                <h1 className="text-xl sm:text-2xl font-black text-ink tracking-tight">Pagos pendientes</h1>
-                                <p className="text-sm text-muted-ink mt-0.5">Visitantes que salieron sin cancelar</p>
-                            </div>
+                    {/* ══ ENCABEZADO ══ */}
+                    <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+                        <div className="min-w-0">
+                            <p className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.18em] text-ember">
+                                <Wallet size={13} aria-hidden /> Cuentas por cobrar
+                            </p>
+                            <h1 className="mt-1.5 text-2xl sm:text-3xl font-black text-ink tracking-tight leading-none">Pagos pendientes</h1>
+                            <p className="mt-2 text-sm text-muted-ink">Visitantes que salieron sin cancelar, ordenados por antigüedad</p>
                         </div>
-                        <button onClick={cargar} disabled={isPending} aria-label="Actualizar"
-                            className="w-10 h-10 flex items-center justify-center rounded-xl border border-line bg-surface text-ink-2 hover:bg-surface-2 active:scale-[0.97] transition-all shadow-sm disabled:opacity-40 shrink-0">
-                            <RefreshCw size={15} className={isPending ? 'animate-spin' : ''} />
-                        </button>
-                    </div>
 
-                    {/* ── STATS ──────────────────────────────────────────── */}
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
-                        <div className="bg-surface rounded-xl sm:rounded-2xl border border-line px-3 py-2.5 sm:py-3 min-w-0">
-                            <div className="flex items-center gap-1.5 mb-1.5">
-                                <div className="w-6 h-6 rounded-md bg-tint-amber flex items-center justify-center shrink-0">
-                                    <AlertCircle size={11} className="text-ember" />
-                                </div>
-                                <p className="text-[9px] sm:text-[10px] font-bold text-muted-ink uppercase tracking-wide leading-none truncate">Pendientes</p>
+                        <div className="flex items-center gap-2.5 w-full lg:w-auto">
+                            <div className="relative flex-1 lg:w-[22rem]">
+                                <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-faint pointer-events-none" aria-hidden />
+                                <input
+                                    value={busqueda}
+                                    onChange={e => setBusqueda(e.target.value)}
+                                    placeholder="Buscar placa, destino o recibo…"
+                                    aria-label="Buscar pago pendiente"
+                                    className="w-full pl-10 pr-10 py-3 text-sm rounded-2xl border border-line bg-surface text-ink
+                                        focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/25 placeholder:text-faint transition-all"
+                                />
+                                {busqueda && (
+                                    <button onClick={() => setBusqueda('')} aria-label="Borrar búsqueda"
+                                        className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-muted-ink hover:bg-surface-3">
+                                        <X size={15} />
+                                    </button>
+                                )}
                             </div>
-                            <p className="text-xl sm:text-2xl font-black text-ink leading-none tabular-nums">{pendientes.length}</p>
+                            <button onClick={cargar} disabled={isPending} aria-label="Actualizar"
+                                className="shrink-0 w-12 h-12 flex items-center justify-center rounded-2xl border border-line bg-surface text-ink-2 hover:bg-surface-2 active:scale-[0.97] transition-all disabled:opacity-50">
+                                <RefreshCw size={16} className={isPending ? 'animate-spin' : ''} />
+                            </button>
                         </div>
-                        <div className="bg-gradient-to-br from-brand to-brand-2 rounded-xl sm:rounded-2xl border border-brand/40 shadow-[0_14px_28px_-18px_rgba(59,130,246,0.9)] px-3 py-2.5 sm:py-3 min-w-0">
-                            <div className="flex items-center gap-1.5 mb-1.5">
-                                <div className="w-6 h-6 rounded-md bg-white/30 flex items-center justify-center shrink-0">
-                                    <Wallet size={11} className="text-brand-ink" />
-                                </div>
-                                <p className="text-[9px] sm:text-[10px] font-bold text-brand-ink/70 uppercase tracking-wide leading-none truncate">Por cobrar</p>
-                            </div>
-                            <p className="text-lg sm:text-2xl font-black text-brand-ink leading-none truncate tabular-nums">{formatPesos(totalPendiente)}</p>
-                        </div>
-                        <div className="hidden sm:block bg-surface rounded-2xl border border-line px-3 py-3 min-w-0">
-                            <div className="flex items-center gap-1.5 mb-1.5">
-                                <div className="w-6 h-6 rounded-md bg-app flex items-center justify-center shrink-0">
-                                    <TrendingUp size={11} className="text-muted-ink" />
-                                </div>
-                                <p className="text-[10px] font-bold text-muted-ink uppercase tracking-wide leading-none truncate">Promedio</p>
-                            </div>
-                            <p className="text-2xl font-black text-ink leading-none tabular-nums">{formatPesos(promedio)}</p>
-                        </div>
-                    </div>
+                    </header>
 
-                    {/* ── ESTADO VACÍO / CARGANDO ────────────────────────── */}
+                    {/* ══ RESUMEN ══ */}
+                    <section aria-label="Resumen" className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+                        <Tile etiqueta="Pendientes" valor={String(pendientes.length)}
+                            sub={pendientes.length === 0 ? 'Todo al día' : criticos > 0 ? `${criticos} con más de 14 días` : 'Ninguno atrasado'} icono={AlertCircle} />
+                        <Tile etiqueta="Por cobrar" valor={formatPesos(totalPendiente)} sub="Suma de todos los pendientes" icono={Wallet} />
+                        <Tile etiqueta="Promedio" valor={formatPesos(promedio)} sub="Por registro pendiente" icono={TrendingUp} />
+                        <Tile etiqueta="Más antiguo" valor={masAntiguo ? `${diasDesde(masAntiguo.fecha_salida)} d` : '—'}
+                            sub={masAntiguo ? `${masAntiguo.placa?.toUpperCase()} · ${textoAntiguedad(diasDesde(masAntiguo.fecha_salida)).toLowerCase()}` : 'Sin pendientes'} icono={Hourglass} />
+                    </section>
+
+                    {/* ══ SIN PENDIENTES / CARGANDO ══ */}
                     {pendientes.length === 0 && (
-                        <div className="bg-surface rounded-2xl border border-line shadow-[0_18px_36px_-28px_rgba(28,22,48,0.3)] py-16 flex flex-col items-center text-center px-4">
+                        <div className="rounded-2xl border border-line bg-surface shadow-[0_22px_44px_-34px_rgba(28,22,48,0.45)] py-16 flex flex-col items-center text-center px-4">
                             <div className="w-16 h-16 rounded-2xl bg-surface-2 border border-line-soft flex items-center justify-center mb-4">
-                                <CheckCircle2 size={30} strokeWidth={1.4} className={cargando ? 'text-[#d3cbe6]' : 'text-emerald-400'} />
+                                <CheckCircle2 size={30} strokeWidth={1.4} className={cargando ? 'text-faint' : 'text-emerald-400'} />
                             </div>
-                            <p className="font-bold text-ink mb-1">{mensajeLista}</p>
-                            {!cargando && <p className="text-sm text-muted-ink">¡Todo al día! No hay pagos pendientes.</p>}
+                            <p className="font-bold text-ink mb-1">{cargando ? 'Cargando…' : 'Sin pagos pendientes'}</p>
+                            {!cargando && <p className="text-sm text-muted-ink">¡Todo al día! No hay pagos por cobrar.</p>}
                         </div>
                     )}
 
-                    {/* ── TABLA (escritorio) ─────────────────────────────── */}
                     {pendientes.length > 0 && (
-                        <div className="hidden sm:block bg-surface rounded-2xl border border-line shadow-[0_18px_36px_-28px_rgba(28,22,48,0.3)] overflow-hidden">
-                            <div className="px-5 py-3.5 border-b border-line-soft">
-                                <p className="text-sm font-bold text-ink">{mensajeLista}</p>
-                            </div>
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-sm min-w-[640px]">
-                                    <thead>
-                                        <tr className="bg-surface-2 border-b border-line-soft">
-                                            {['Recibo', 'Placa', 'Tipo', 'Visita a', 'Salida', 'Valor', 'Motivo', 'Registrado por', 'Acción'].map(h => (
-                                                <th key={h} className={`px-4 py-3 text-left text-xs font-bold text-muted-ink uppercase tracking-wider whitespace-nowrap
-                                                    ${h === 'Visita a' ? 'hidden md:table-cell' : ''}
-                                                    ${h === 'Motivo' ? 'hidden lg:table-cell' : ''}
-                                                    ${h === 'Registrado por' ? 'hidden xl:table-cell' : ''}
-                                                    ${h === 'Acción' ? 'text-right' : ''}`}>{h}</th>
+                        <>
+                            {visibles.length === 0 && (
+                                <div className="rounded-2xl border border-line bg-surface py-14 flex flex-col items-center text-center px-4">
+                                    <div className="w-14 h-14 rounded-2xl bg-surface-2 border border-line-soft flex items-center justify-center mb-3">
+                                        <Search size={24} strokeWidth={1.5} className="text-faint" />
+                                    </div>
+                                    <p className="text-sm font-bold text-muted-ink">Sin resultados</p>
+                                    <p className="text-xs text-faint mt-0.5">Prueba con otra placa, destino o número de recibo</p>
+                                </div>
+                            )}
+
+                            {visibles.length > 0 && (
+                                <>
+                                    {/* ── Celular: pestañas por antigüedad + una sola lista ── */}
+                                    <div className="md:hidden space-y-3">
+                                        <div role="tablist" aria-label="Antigüedad" className="flex gap-2 overflow-x-auto scrollbar-none -mx-3 px-3">
+                                            {([{ id: 'todos' as const, corto: 'Todos', lista: visibles }, ...CUBETAS.map(c => ({ id: c.id, corto: c.corto, lista: porCubeta(c.id) }))]).map(c => (
+                                                <button key={c.id} role="tab" aria-selected={cubetaSel === c.id} onClick={() => setCubetaSel(c.id)}
+                                                    className={`shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap border transition-all
+                                                        ${cubetaSel === c.id ? 'bg-header text-white border-header shadow-sm' : 'bg-surface text-ink-2 border-line'}`}>
+                                                    {c.corto} · {c.lista.length}
+                                                </button>
                                             ))}
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-line-soft">
-                                        {pendientes.map(r => {
-                                            const antiguedad = chipAntiguedad(diasDesde(r.fecha_salida))
+                                        </div>
+                                        {listaMovil.length === 0
+                                            ? <p className="text-center text-sm text-muted-ink py-10">Nada en esta franja</p>
+                                            : <div className="space-y-3">{listaMovil.map(tarjeta)}</div>}
+                                    </div>
+
+                                    {/* ── Tablet y PC: tablero con una columna por antigüedad ── */}
+                                    <div className="hidden md:grid md:grid-cols-2 xl:grid-cols-4 gap-3 items-start">
+                                        {CUBETAS.map(c => {
+                                            const lista = porCubeta(c.id)
                                             return (
-                                                <tr key={r.id} className="hover:bg-surface-2/80 transition-colors">
-                                                    <td className="px-4 py-3 font-mono text-xs text-muted-ink font-bold whitespace-nowrap">#{r.numero_recibo}</td>
-                                                    <td className="px-4 py-3 font-black text-ink tracking-widest text-sm whitespace-nowrap">{r.placa.toUpperCase()}</td>
-                                                    <td className="px-4 py-3"><ChipTipo tipo={r.tipo_vehiculo} /></td>
-                                                    <td className="px-4 py-3 text-xs text-ink-2 max-w-[160px] truncate hidden md:table-cell">{r.visita_a || '—'}</td>
-                                                    <td className="px-4 py-3 text-xs text-ink-2 whitespace-nowrap">
-                                                        <div className="flex items-center gap-1.5">
-                                                            {formatFecha(r.fecha_salida)}
-                                                            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${antiguedad.cls}`}>{antiguedad.label}</span>
+                                                <section key={c.id} aria-label={c.label}
+                                                    className="rounded-2xl border border-line bg-surface-2 overflow-hidden">
+                                                    <div className="bg-surface px-4 pt-3.5 pb-3 border-b border-line-soft">
+                                                        <div className="flex items-center justify-between gap-2">
+                                                            <p className="flex items-center gap-2 text-sm font-black text-ink">
+                                                                <span className={`w-2.5 h-2.5 rounded-full ${c.dot}`} aria-hidden /> {c.label}
+                                                            </p>
+                                                            <span className="text-[11px] font-black text-muted-ink bg-surface-3 px-2 py-0.5 rounded-md tabular-nums">{lista.length}</span>
                                                         </div>
-                                                    </td>
-                                                    <td className="px-4 py-3 font-black text-ember text-sm whitespace-nowrap tabular-nums">
-                                                        {(r.valor_cobrado || 0) > 0 ? formatPesos(r.valor_cobrado) : 'Sin cobro'}
-                                                    </td>
-                                                    <td className="px-4 py-3 text-xs text-ink-2 max-w-[180px] hidden lg:table-cell">
-                                                        {r.motivo_pendiente
-                                                            ? <span className="truncate block" title={r.motivo_pendiente}>{r.motivo_pendiente}</span>
-                                                            : <span className="text-fainter">—</span>}
-                                                    </td>
-                                                    <td className="px-4 py-3 text-xs text-muted-ink hidden xl:table-cell">{r.vigilante_nombre || <span className="text-fainter">—</span>}</td>
-                                                    <td className="px-4 py-3">
-                                                        <div className="flex justify-end">
-                                                            {confirmId === r.id ? (
-                                                                <div className="flex items-center gap-1.5">
-                                                                    <button onClick={() => handleMarcarPagado(r.id)}
-                                                                        className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition-colors">
-                                                                        Confirmar
-                                                                    </button>
-                                                                    <button onClick={() => setConfirmId(null)}
-                                                                        className="px-2.5 py-1.5 rounded-lg border border-line text-xs font-bold text-ink-2 hover:bg-surface-2 transition-colors">
-                                                                        No
-                                                                    </button>
-                                                                </div>
-                                                            ) : (
-                                                                <button onClick={() => setConfirmId(r.id)}
-                                                                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 dark:text-emerald-300 text-xs font-bold hover:bg-emerald-100 transition-colors whitespace-nowrap">
-                                                                    <CheckCircle2 size={12} /> Marcar pagado
-                                                                </button>
-                                                            )}
-                                                        </div>
-                                                    </td>
-                                                </tr>
+                                                        <p className="mt-1.5 text-lg font-black text-ink tabular-nums leading-none">{formatPesos(totalDe(lista))}</p>
+                                                        <span aria-hidden className={`mt-2.5 block h-1 rounded-full bg-gradient-to-r ${c.barra}`} />
+                                                    </div>
+                                                    <div className="p-2.5 space-y-2.5">
+                                                        {lista.length === 0
+                                                            ? <p className="text-center text-xs font-semibold text-faint py-8 border border-dashed border-line rounded-xl">{c.vacio}</p>
+                                                            : lista.map(tarjeta)}
+                                                    </div>
+                                                </section>
                                             )
                                         })}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    )}
-
-                    {/* ── TARJETAS (móvil) ───────────────────────────────── */}
-                    {pendientes.length > 0 && (
-                        <div className="sm:hidden space-y-3">
-                            <p className="text-xs font-bold text-muted-ink px-1">{mensajeLista}</p>
-                            {pendientes.map(r => {
-                                const antiguedad = chipAntiguedad(diasDesde(r.fecha_salida))
-                                return (
-                                    <div key={r.id} className="bg-surface rounded-2xl border border-line p-4">
-                                        <div className="flex items-start justify-between gap-2 mb-3">
-                                            <div className="min-w-0">
-                                                <div className="flex items-center gap-2 flex-wrap">
-                                                    <span className="font-mono text-xs text-muted-ink font-bold">#{r.numero_recibo}</span>
-                                                    <span className="font-black text-ink tracking-widest text-base truncate">{r.placa.toUpperCase()}</span>
-                                                </div>
-                                                <div className="mt-1.5"><ChipTipo tipo={r.tipo_vehiculo} /></div>
-                                            </div>
-                                            <span className="font-black text-ember text-sm shrink-0 tabular-nums">
-                                                {(r.valor_cobrado || 0) > 0 ? formatPesos(r.valor_cobrado) : 'Sin cobro'}
-                                            </span>
-                                        </div>
-
-                                        {r.motivo_pendiente && (
-                                            <div className="flex items-start gap-2 px-3 py-2.5 rounded-xl bg-tint-amber border border-tint-amber-line mb-3">
-                                                <AlertCircle size={13} className="text-ember mt-0.5 shrink-0" />
-                                                <p className="text-xs text-ember break-words min-w-0">{r.motivo_pendiente}</p>
-                                            </div>
-                                        )}
-
-                                        <div className="border-t border-line-soft pt-3 grid grid-cols-2 gap-x-3 gap-y-2.5 text-xs">
-                                            <div className="col-span-2 min-w-0">
-                                                <p className="text-muted-ink font-bold mb-0.5">Visita a</p>
-                                                <p className="text-ink font-semibold truncate">{r.visita_a || '—'}</p>
-                                            </div>
-                                            <div className="min-w-0">
-                                                <p className="text-muted-ink font-bold mb-0.5">Salida</p>
-                                                <p className="text-ink font-semibold flex items-center gap-1.5 flex-wrap">
-                                                    {formatFecha(r.fecha_salida)}
-                                                    <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${antiguedad.cls}`}>{antiguedad.label}</span>
-                                                </p>
-                                            </div>
-                                            <div className="min-w-0">
-                                                <p className="text-muted-ink font-bold mb-0.5">Registrado por</p>
-                                                <p className="text-ink font-semibold truncate">{r.vigilante_nombre || '—'}</p>
-                                            </div>
-                                        </div>
-
-                                        <div className="mt-3 pt-3 border-t border-line-soft">
-                                            {confirmId === r.id ? (
-                                                <div className="flex gap-2">
-                                                    <button onClick={() => setConfirmId(null)}
-                                                        className="flex-1 py-2.5 rounded-xl border border-line text-sm font-bold text-ink-2 active:bg-surface-2">
-                                                        Cancelar
-                                                    </button>
-                                                    <button onClick={() => handleMarcarPagado(r.id)}
-                                                        className="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold active:bg-emerald-700">
-                                                        Confirmar pago
-                                                    </button>
-                                                </div>
-                                            ) : (
-                                                <button onClick={() => setConfirmId(r.id)}
-                                                    className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 dark:text-emerald-300 text-sm font-bold active:bg-emerald-100">
-                                                    <CheckCircle2 size={15} /> Marcar pagado
-                                                </button>
-                                            )}
-                                        </div>
                                     </div>
-                                )
-                            })}
-                        </div>
+                                </>
+                            )}
+                        </>
                     )}
 
                 </main>
