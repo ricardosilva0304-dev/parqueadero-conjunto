@@ -6,8 +6,8 @@ import { createClient } from '@/lib/supabase/client'
 import { getHistorialAccesosQR } from '@/app/acceso-qr/actions'
 import { fmtCol, hoyCol, fmtFechaTextoCol } from '@/lib/utils'
 import {
-  LogIn, LogOut, Building2, Camera, Keyboard, ShieldCheck, Clock,
-  Search, RefreshCw, Inbox, CarFront, Bike, QrCode, CalendarDays, X
+  LogIn, LogOut, Building2, Camera, Keyboard, ShieldCheck,
+  Search, RefreshCw, Inbox, CarFront, Bike, Zap, QrCode, CalendarDays, X, SlidersHorizontal, BarChart3,
 } from 'lucide-react'
 
 /** "06:49 p. m." */
@@ -15,14 +15,14 @@ function fmtHora(iso: string) {
   return fmtCol(iso, { day: undefined, month: undefined, year: undefined, hour: '2-digit', minute: '2-digit', hour12: true })
 }
 
-/** "27 de sept de 2026" */
-function fmtDia(iso: string) {
-  return fmtCol(iso, { day: 'numeric', month: 'short', year: 'numeric', hour: undefined, minute: undefined })
-}
-
 /** YYYY-MM-DD de un ISO en hora Colombia — para agrupar por día */
 function fechaColDeISO(iso: string): string {
   return new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Bogota' })
+}
+
+/** Hora del día (0-23) de un ISO en hora Colombia */
+function horaColDeISO(iso: string): number {
+  return Number(new Date(iso).toLocaleString('en-GB', { timeZone: 'America/Bogota', hour: '2-digit', hour12: false })) % 24
 }
 
 /** Resta `n` días a una fecha YYYY-MM-DD (en hora Colombia) */
@@ -35,11 +35,13 @@ function restarDias(fechaYMD: string, n: number): string {
 type RangoRapido = 'ayer' | 'hoy' | '7dias' | '30dias' | 'personalizado'
 
 const RANGOS: { v: Exclude<RangoRapido, 'personalizado'>; label: string }[] = [
-  { v: 'ayer', label: 'Ayer' },
   { v: 'hoy', label: 'Hoy' },
+  { v: 'ayer', label: 'Ayer' },
   { v: '7dias', label: '7 días' },
   { v: '30dias', label: '30 días' },
 ]
+
+const TORRES = ['5', '6', '7', '8', '1']
 
 /** Traduce el filtro rápido a fechas desde/hasta (YYYY-MM-DD, hora Colombia) */
 function rangoAFechas(rango: RangoRapido, desdeCustom: string, hastaCustom: string): { desde?: string; hasta?: string } {
@@ -69,105 +71,98 @@ type Acceso = {
   titular_o_arrendatario: string | null
 }
 
-// ── Piezas visuales (mismo lenguaje que Reportes) ───────────────
 const POR_PAGINA = 50
+const GRAD_SALIDA = 'from-[#9333ea] to-[#4c1d95]'
 
-function PillAcceso({ entrada, compacto = false }: { entrada: boolean; compacto?: boolean }) {
+// ── Piezas visuales ────────────────────────────────────────────
+function PillAcceso({ entrada }: { entrada: boolean }) {
   const grad = entrada
     ? 'bg-gradient-to-r from-brand to-brand-2 text-brand-ink shadow-[0_6px_14px_-8px_rgba(59,130,246,0.8)]'
-    : 'bg-gradient-to-r from-[#9333ea] to-[#4c1d95] text-white shadow-[0_6px_14px_-8px_rgba(76,29,149,0.6)]'
+    : `bg-gradient-to-r ${GRAD_SALIDA} text-white shadow-[0_6px_14px_-8px_rgba(76,29,149,0.6)]`
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-lg font-extrabold uppercase tracking-wide whitespace-nowrap
-      ${compacto ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-1 text-[11px]'} ${grad}`}>
-      {entrada ? <LogIn size={compacto ? 10 : 12} strokeWidth={2.8} /> : <LogOut size={compacto ? 10 : 12} strokeWidth={2.8} />}
+    <span className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide whitespace-nowrap ${grad}`}>
+      {entrada ? <LogIn size={12} strokeWidth={2.8} /> : <LogOut size={12} strokeWidth={2.8} />}
       {entrada ? 'Entrada' : 'Salida'}
     </span>
   )
 }
 
-function ChipVehiculo({ carro, compacto = false }: { carro: boolean; compacto?: boolean }) {
+/** Placa: solo las letras con el ícono del tipo de vehículo */
+function PlacaAcc({ placa, tipo }: { placa: string | null; tipo: string | null }) {
+  const electrica = placa?.toUpperCase() === 'ELECTRICA'
+  const carro = (tipo || '').toLowerCase() === 'carro'
+  const Icono = electrica ? Zap : carro ? CarFront : Bike
+  const etiqueta = electrica ? 'Eléctrica' : carro ? 'Carro' : 'Moto'
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-lg font-bold whitespace-nowrap
-      ${compacto ? 'px-2 py-0.5 text-[10px]' : 'px-2 py-1 text-xs'}
-      ${carro ? 'bg-tint-amber text-ember' : 'bg-fuchsia-50 text-fuchsia-700 dark:text-fuchsia-300'}`}>
-      {carro ? <CarFront size={compacto ? 10 : 11} /> : <Bike size={compacto ? 10 : 11} />}
-      {carro ? 'Carro' : 'Moto'}
+    <span className="inline-flex items-center gap-3 min-w-0 max-w-full">
+      <span className={`shrink-0 w-11 h-11 rounded-xl flex items-center justify-center
+        ${carro || electrica ? 'bg-tint-amber text-ember' : 'bg-fuchsia-50 text-fuchsia-600 dark:text-fuchsia-300'}`}>
+        <Icono size={21} strokeWidth={2.2} aria-hidden />
+      </span>
+      <span className="min-w-0 text-left">
+        <span className={`block font-black leading-none truncate tracking-[0.08em] ${placa ? 'text-ink' : 'text-fainter'} ${electrica ? 'text-base' : 'text-lg'}`}>
+          {placa ? (electrica ? 'ELÉCTRICA' : placa) : 'Sin placa'}
+        </span>
+        <span className="block mt-1.5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted-ink">{etiqueta}</span>
+      </span>
     </span>
   )
 }
 
-/** Fila de tabla — una sola línea por acceso (escritorio / tablet) */
-function FilaAcceso({ a, mostrarFecha }: { a: Acceso; mostrarFecha: boolean }) {
+/** Un acceso dentro de la línea de tiempo */
+function EventoAcceso({ a }: { a: Acceso }) {
   const entrada = a.tipo_acceso === 'entrada'
-  const carro = (a.tipo_vehiculo || '').toLowerCase() === 'carro'
+  const [hhmm, ampm] = (() => { const t = fmtHora(a.fecha_acceso); const i = t.indexOf(' '); return i < 0 ? [t, ''] : [t.slice(0, i), t.slice(i + 1)] })()
   return (
-    <tr className="hover:bg-surface-2/80 transition-colors">
-      <td className="px-4 py-3"><PillAcceso entrada={entrada} /></td>
-      <td className="px-4 py-3 font-black text-ink tracking-widest text-sm whitespace-nowrap">{a.placa || <span className="text-fainter font-bold tracking-normal">Sin placa</span>}</td>
-      <td className="px-4 py-3"><ChipVehiculo carro={carro} /></td>
-      <td className="px-4 py-3 text-sm font-bold text-ink whitespace-nowrap">
-        T{a.apartamento_torre || '—'} · Apto {a.apartamento_numero || '—'}
-      </td>
-      <td className="px-4 py-3 text-xs font-semibold uppercase text-ink-2 max-w-[200px] hidden lg:table-cell">
-        <span className="block truncate" title={a.titular_o_arrendatario || ''}>{a.titular_o_arrendatario || <span className="text-fainter">—</span>}</span>
-      </td>
-      {mostrarFecha && (
-        <td className="px-4 py-3 text-xs text-ink-2 whitespace-nowrap">{fmtDia(a.fecha_acceso)}</td>
-      )}
-      <td className="px-4 py-3 text-xs text-ink-2 whitespace-nowrap">
-        <span className="inline-flex items-center gap-1.5">
-          <Clock size={11} className="text-muted-ink" />{fmtHora(a.fecha_acceso)}
-        </span>
-      </td>
-      <td className="px-4 py-3 hidden md:table-cell">
-        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-muted-ink whitespace-nowrap">
-          {a.metodo === 'camara' ? <Camera size={12} /> : <Keyboard size={12} />}
-          {a.metodo === 'camara' ? 'QR' : 'Manual'}
-        </span>
-      </td>
-      <td className="px-4 py-3 hidden xl:table-cell">
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-ink whitespace-nowrap">
-          <ShieldCheck size={13} className="text-muted-ink shrink-0" />{a.vigilante_nombre || '—'}
-        </span>
-      </td>
-    </tr>
-  )
-}
+    <li className="grid grid-cols-[3.5rem_1.25rem_minmax(0,1fr)] sm:grid-cols-[4.25rem_1.5rem_minmax(0,1fr)] gap-x-2 sm:gap-x-3">
+      {/* Hora */}
+      <div className="pt-3.5 text-right">
+        <p className="text-sm font-black text-ink tabular-nums leading-none">{hhmm}</p>
+        <p className="mt-1 text-[10px] font-bold uppercase text-muted-ink leading-none">{ampm}</p>
+      </div>
 
-/** Tarjeta compacta (móvil) — dos líneas, sin imagen */
-function TarjetaAccesoMobile({ a }: { a: Acceso }) {
-  const entrada = a.tipo_acceso === 'entrada'
-  const carro = (a.tipo_vehiculo || '').toLowerCase() === 'carro'
-  return (
-    <div className="relative overflow-hidden bg-surface rounded-2xl border border-line pl-4 pr-3.5 py-3">
-      <span aria-hidden className={`absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b ${entrada ? 'from-brand to-brand-2' : 'from-[#9333ea] to-[#4c1d95]'}`} />
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <PillAcceso entrada={entrada} compacto />
-          <span className="font-black text-ink tracking-widest text-sm truncate">{a.placa || 'Sin placa'}</span>
+      {/* Hilo con el punto del evento */}
+      <div className="relative">
+        <span aria-hidden className="absolute left-1/2 -translate-x-1/2 top-0 bottom-0 w-px bg-line" />
+        <span aria-hidden className={`absolute left-1/2 -translate-x-1/2 top-[1.1rem] w-3.5 h-3.5 rounded-full ring-4 ring-[var(--color-surface)] bg-gradient-to-br ${entrada ? 'from-brand to-brand-2' : GRAD_SALIDA}`} />
+      </div>
+
+      {/* Tarjeta del evento */}
+      <div className="pb-3">
+        <div className="rounded-2xl border border-line bg-surface hover:border-tint-amber-line transition-colors p-3.5
+          grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3">
+          <div className="min-w-0"><PlacaAcc placa={a.placa} tipo={a.tipo_vehiculo} /></div>
+          <div className="justify-self-end sm:order-3"><PillAcceso entrada={entrada} /></div>
+          <div className="col-span-2 sm:col-span-1 sm:order-2 min-w-0">
+            <p className="flex items-center gap-1.5 text-sm font-extrabold text-ink">
+              <Building2 size={13} className="text-muted-ink shrink-0" aria-hidden />
+              T{a.apartamento_torre || '—'} · Apto {a.apartamento_numero || '—'}
+            </p>
+            {a.titular_o_arrendatario && (
+              <p className="mt-0.5 text-xs font-semibold uppercase text-ink-2 truncate">{a.titular_o_arrendatario}</p>
+            )}
+            <p className="mt-1.5 flex items-center gap-x-3 gap-y-1 flex-wrap text-[11px] font-semibold text-muted-ink">
+              <span className="inline-flex items-center gap-1">
+                {a.metodo === 'camara' ? <Camera size={11} /> : <Keyboard size={11} />}
+                {a.metodo === 'camara' ? 'Escaneo QR' : 'Manual'}
+              </span>
+              <span className="inline-flex items-center gap-1 uppercase">
+                <ShieldCheck size={11} className="shrink-0" />{a.vigilante_nombre || '—'}
+              </span>
+            </p>
+          </div>
         </div>
-        <ChipVehiculo carro={carro} compacto />
       </div>
-      <div className="flex items-center justify-between gap-2 mt-2">
-        <p className="text-xs font-bold text-ink truncate min-w-0">
-          T{a.apartamento_torre || '—'} · Apto {a.apartamento_numero || '—'}
-          {a.titular_o_arrendatario && <span className="font-semibold uppercase text-muted-ink"> · {a.titular_o_arrendatario}</span>}
-        </p>
-        <p className="flex items-center gap-1 text-[11px] font-semibold text-muted-ink shrink-0 whitespace-nowrap">
-          <Clock size={11} />{fmtHora(a.fecha_acceso)}
-          {a.metodo === 'camara' ? <Camera size={10} className="text-faint" /> : <Keyboard size={10} className="text-faint" />}
-        </p>
-      </div>
-    </div>
+    </li>
   )
 }
 
-/** Separador de día para la lista móvil (rangos de varios días) */
+/** Separador de día dentro de la línea de tiempo */
 function CabeceraDia({ fecha, total, esHoy }: { fecha: string; total: number; esHoy: boolean }) {
   return (
-    <div className="flex items-center gap-2 px-1 pt-1">
-      <CalendarDays size={13} className={esHoy ? 'text-ember' : 'text-muted-ink'} />
-      <span className="text-xs font-black text-ink capitalize">
+    <div className="flex items-center gap-2 pb-3 pt-1">
+      <CalendarDays size={14} className={esHoy ? 'text-ember' : 'text-muted-ink'} aria-hidden />
+      <span className="text-sm font-black text-ink capitalize">
         {fmtFechaTextoCol(fecha, { weekday: 'long', day: 'numeric', month: 'long' })}
       </span>
       {esHoy && (
@@ -178,6 +173,10 @@ function CabeceraDia({ fecha, total, esHoy }: { fecha: string; total: number; es
   )
 }
 
+function EtiquetaGrupo({ children }: { children: React.ReactNode }) {
+  return <p className="px-0.5 mb-2 text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted-ink">{children}</p>
+}
+
 export default function AccesosQRPage() {
   const [accesos, setAccesos] = useState<Acceso[]>([])
   const [cargando, setCargando] = useState(true)
@@ -186,6 +185,7 @@ export default function AccesosQRPage() {
   const [tipoAcceso, setTipoAcceso] = useState<'todos' | 'entrada' | 'salida'>('todos')
   const [placa, setPlaca] = useState('')
   const [visibleN, setVisibleN] = useState(POR_PAGINA)
+  const [filtrosAbiertos, setFiltrosAbiertos] = useState(false) // panel de filtros en celular/tablet
 
   // Periodo — por defecto solo el día de hoy (hora Colombia)
   const [rango, setRango] = useState<RangoRapido>('hoy')
@@ -248,199 +248,270 @@ export default function AccesosQRPage() {
   const totalEntradas = accesos.filter(a => a.tipo_acceso === 'entrada').length
   const totalSalidas = accesos.length - totalEntradas
 
-  // Agrupación por día — solo para la vista móvil cuando el rango abarca varios días
+  // Agrupación por día de lo que se está mostrando
   const grupos: Record<string, Acceso[]> = {}
   for (const a of visibles) (grupos[fechaColDeISO(a.fecha_acceso)] ||= []).push(a)
   const diasVisibles = Object.keys(grupos).sort((x, y) => y.localeCompare(x))
 
+  // Actividad por hora (sobre todos los accesos del periodo)
+  const porHora: Record<number, { e: number; s: number }> = {}
+  for (const a of accesos) {
+    const c = (porHora[horaColDeISO(a.fecha_acceso)] ||= { e: 0, s: 0 })
+    if (a.tipo_acceso === 'entrada') c.e++; else c.s++
+  }
+  const horasConDatos = Object.keys(porHora).map(Number)
+  const horas: number[] = []
+  if (horasConDatos.length) {
+    const ini = Math.min(...horasConDatos), fin = Math.max(...horasConDatos, ini + 5)
+    for (let h = ini; h <= Math.min(23, fin); h++) horas.push(h)
+  }
+  const maxHora = Math.max(1, ...horas.map(h => (porHora[h]?.e || 0) + (porHora[h]?.s || 0)))
+  const etiquetaHora = (h: number) => `${h % 12 === 0 ? 12 : h % 12}${h < 12 ? 'a' : 'p'}`
+
+  const filtrosActivos = (rango !== 'hoy' ? 1 : 0) + (tipoAcceso !== 'todos' ? 1 : 0) + (torre ? 1 : 0)
+  const limpiarFiltros = () => { setRango('hoy'); setTipoAcceso('todos'); setTorre(''); setPlaca('') }
+
+  const chip = (activo: boolean) =>
+    `px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all
+     ${activo ? 'bg-header text-white shadow-sm' : 'bg-surface-2 text-ink-2 hover:bg-surface-3'}`
+
   return (
     <div className="min-h-dvh bg-app">
       <Sidebar />
-      <div className="flex flex-col min-h-dvh ml-[var(--rail-w)] pt-[var(--topbar-h)]">
+      <div className="ml-[var(--rail-w)] pt-[var(--topbar-h)]">
 
-        <main className="p-3 sm:p-5 lg:p-8 pb-24 lg:pb-8 space-y-4 fade-in">
-          {/* Cabecera */}
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-3 min-w-0">
-              <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-brand to-brand-2 flex items-center justify-center shrink-0 shadow-[0_10px_20px_-10px_rgba(59,130,246,0.95)]">
-                <QrCode size={20} className="text-brand-ink" strokeWidth={2.4} />
-              </span>
-              <div className="min-w-0">
-                <h1 className="text-lg sm:text-xl lg:text-2xl font-black text-ink leading-tight">Accesos QR</h1>
-                <p className="text-xs sm:text-sm text-muted-ink mt-0.5 capitalize">Entradas y salidas de propietarios · {textoPeriodo}</p>
-              </div>
+        <main className="w-full px-3 sm:px-5 lg:px-8 pt-4 sm:pt-6 pb-24 lg:pb-10 space-y-4 sm:space-y-5 fade-in">
+
+          {/* ══ ENCABEZADO + BÚSQUEDA ══ */}
+          <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <div className="min-w-0">
+              <p className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.18em] text-ember">
+                <QrCode size={13} aria-hidden /> Control de acceso
+              </p>
+              <h1 className="mt-1.5 text-2xl sm:text-3xl font-black text-ink tracking-tight leading-none">Accesos QR</h1>
+              <p className="mt-2 text-sm text-muted-ink">
+                Entradas y salidas de propietarios · <span className="capitalize">{textoPeriodo}</span>
+              </p>
             </div>
-            <button onClick={cargar} className="p-2.5 rounded-xl border border-line text-muted-ink hover:text-ink hover:bg-white transition-colors shrink-0">
-              <RefreshCw size={16} className={isPending ? 'animate-spin' : ''} />
-            </button>
-          </div>
 
-          {/* Filtros */}
-          <div className="bg-surface rounded-2xl border border-line shadow-[0_18px_36px_-28px_rgba(28,22,48,0.3)] p-3 sm:p-4 space-y-3">
-            {/* Búsqueda por torre / placa */}
-            <div className="flex flex-wrap gap-2 items-center">
-              <div className="relative flex-1 min-w-[140px]">
-                <Building2 size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
+            <div className="flex items-center gap-2.5 w-full lg:w-auto">
+              <div className="relative flex-1 lg:w-[22rem]">
+                <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-faint pointer-events-none" aria-hidden />
                 <input
-                  value={torre} onChange={e => setTorre(e.target.value)}
-                  placeholder="Torre (ej. 5)"
-                  className="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl border border-line focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/25 text-ink placeholder:text-faint transition-all"
+                  value={placa}
+                  onChange={e => setPlaca(e.target.value.toUpperCase())}
+                  placeholder="Buscar por placa…"
+                  aria-label="Buscar por placa"
+                  className="w-full pl-10 pr-10 py-3 text-sm rounded-2xl border border-line bg-surface text-ink uppercase
+                    focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/25 placeholder:normal-case placeholder:text-faint transition-all"
                 />
-              </div>
-              <div className="relative flex-1 min-w-[140px]">
-                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
-                <input
-                  value={placa} onChange={e => setPlaca(e.target.value.toUpperCase())}
-                  placeholder="Placa"
-                  className="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl border border-line focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/25 text-ink placeholder:text-faint uppercase transition-all"
-                />
-              </div>
-              <div className="flex items-center gap-1 bg-app rounded-xl p-1">
-                {(['todos', 'entrada', 'salida'] as const).map(t => (
-                  <button key={t} onClick={() => setTipoAcceso(t)}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold capitalize transition-all
-                      ${tipoAcceso === t
-                        ? t === 'entrada' ? 'bg-gradient-to-r from-brand to-brand-2 text-brand-ink shadow-sm'
-                          : t === 'salida' ? 'bg-gradient-to-r from-[#9333ea] to-[#4c1d95] text-white shadow-sm'
-                            : 'bg-header text-white shadow-sm'
-                        : 'text-muted-ink hover:text-ink'}`}>
-                    {t === 'entrada' && <LogIn size={12} />}
-                    {t === 'salida' && <LogOut size={12} />}
-                    {t}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Filtro por periodo */}
-            <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-app">
-              <span className="text-[11px] font-bold text-faint uppercase tracking-wide shrink-0 mr-0.5">Periodo</span>
-              <div className="flex items-center gap-1 bg-app rounded-xl p-1 flex-wrap">
-                {RANGOS.map(r => (
-                  <button key={r.v} onClick={() => setRango(r.v)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all
-                      ${rango === r.v ? 'bg-header text-white shadow-sm' : 'text-muted-ink hover:text-ink'}`}>
-                    {r.label}
-                  </button>
-                ))}
-                <button onClick={elegirPersonalizado}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all
-                    ${rango === 'personalizado' ? 'bg-header text-white shadow-sm' : 'text-muted-ink hover:text-ink'}`}>
-                  <CalendarDays size={12} />Personalizado
-                </button>
-              </div>
-            </div>
-
-            {rango === 'personalizado' && (
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="flex items-center gap-1.5">
-                  <label className="text-[11px] font-bold text-muted-ink">Desde</label>
-                  <input type="date" value={desdeCustom} onChange={e => setDesdeCustom(e.target.value)}
-                    max={hastaCustom || hoy}
-                    className="px-2.5 py-1.5 text-xs rounded-lg border border-line focus:outline-none focus:border-brand text-ink-2 bg-surface" />
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <label className="text-[11px] font-bold text-muted-ink">Hasta</label>
-                  <input type="date" value={hastaCustom} onChange={e => setHastaCustom(e.target.value)}
-                    min={desdeCustom} max={hoy}
-                    className="px-2.5 py-1.5 text-xs rounded-lg border border-line focus:outline-none focus:border-brand text-ink-2 bg-surface" />
-                </div>
-                {(desdeCustom || hastaCustom) && (
-                  <button onClick={() => { setDesdeCustom(hoy); setHastaCustom(hoy) }}
-                    className="flex items-center gap-1 text-[11px] font-bold text-muted-ink hover:text-red-500 transition-colors">
-                    <X size={11} />Restablecer
+                {placa && (
+                  <button onClick={() => setPlaca('')} aria-label="Borrar búsqueda"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-muted-ink hover:bg-surface-3">
+                    <X size={15} />
                   </button>
                 )}
               </div>
-            )}
-          </div>
+              <button onClick={() => setFiltrosAbiertos(v => !v)} aria-expanded={filtrosAbiertos} aria-label="Filtros"
+                className={`lg:hidden relative shrink-0 w-12 h-12 rounded-2xl border flex items-center justify-center transition-colors
+                  ${filtrosAbiertos || filtrosActivos > 0 ? 'bg-header text-white border-header' : 'bg-surface border-line text-ink-2'}`}>
+                <SlidersHorizontal size={18} />
+                {filtrosActivos > 0 && (
+                  <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-brand text-brand-ink text-[11px] font-black flex items-center justify-center ring-2 ring-[var(--color-app)]">{filtrosActivos}</span>
+                )}
+              </button>
+              <button onClick={cargar} aria-label="Actualizar"
+                className="shrink-0 w-12 h-12 flex items-center justify-center rounded-2xl border border-line bg-surface text-ink-2 hover:bg-surface-2 active:scale-[0.97] transition-all">
+                <RefreshCw size={16} className={isPending ? 'animate-spin' : ''} />
+              </button>
+            </div>
+          </header>
 
-          {/* Aviso de límite de consulta */}
-          {!cargando && accesos.length >= LIMITE_CONSULTA && (
-            <p className="text-xs font-semibold text-ember bg-tint-amber border border-tint-amber-line rounded-xl px-3 py-2">
-              Se muestran los {LIMITE_CONSULTA} accesos más recientes del periodo. Acorta el rango para ver los demás.
-            </p>
-          )}
+          <div className="flex flex-col lg:flex-row lg:items-start gap-4">
 
-          {/* Resumen */}
-          {!cargando && accesos.length > 0 && (
-            <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
-              {[
-                { label: 'Total', value: accesos.length, icon: <QrCode size={11} />, iconBg: 'bg-app', iconText: 'text-muted-ink' },
-                { label: 'Entradas', value: totalEntradas, icon: <LogIn size={11} />, iconBg: 'bg-tint-amber', iconText: 'text-ember' },
-                { label: 'Salidas', value: totalSalidas, icon: <LogOut size={11} />, iconBg: 'bg-violet-50', iconText: 'text-violet-600 dark:text-violet-300' },
-              ].map(({ label, value, icon, iconBg, iconText }) => (
-                <div key={label} className="bg-surface rounded-xl sm:rounded-2xl border border-line px-3 py-2.5 sm:py-3 min-w-0">
-                  <div className="flex items-center gap-1.5 mb-1.5">
-                    <div className={`w-6 h-6 rounded-md ${iconBg} flex items-center justify-center shrink-0`}>
-                      <span className={iconText}>{icon}</span>
-                    </div>
-                    <p className="text-[9px] sm:text-[10px] font-bold text-muted-ink uppercase tracking-wide leading-none truncate">{label}</p>
+            {/* ══ PANEL IZQUIERDO: filtros + resumen + actividad por hora ══ */}
+            <aside aria-label="Filtros y resumen"
+              className="lg:w-[21rem] lg:shrink-0 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto space-y-4">
+
+              <section aria-label="Filtros"
+                className={`${filtrosAbiertos ? 'block' : 'hidden'} lg:block rounded-2xl border border-line bg-surface p-4 space-y-5 shadow-[0_22px_44px_-34px_rgba(28,22,48,0.45)]`}>
+                <div>
+                  <EtiquetaGrupo>Periodo</EtiquetaGrupo>
+                  <div className="flex flex-wrap gap-1.5">
+                    {RANGOS.map(r => (
+                      <button key={r.v} onClick={() => setRango(r.v)} aria-pressed={rango === r.v} className={chip(rango === r.v)}>{r.label}</button>
+                    ))}
+                    <button onClick={elegirPersonalizado} aria-pressed={rango === 'personalizado'}
+                      className={`${chip(rango === 'personalizado')} flex items-center gap-1.5`}>
+                      <CalendarDays size={12} /> Personalizado
+                    </button>
                   </div>
-                  <p className="text-xl sm:text-2xl font-black text-ink leading-none tabular-nums">{value}</p>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Lista */}
-          {cargando ? (
-            <div className="flex items-center justify-center py-16">
-              <div className="w-8 h-8 rounded-full border-2 border-line-soft border-t-brand animate-spin" />
-            </div>
-          ) : accesos.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 gap-3 bg-surface rounded-2xl border border-line">
-              <div className="w-16 h-16 rounded-2xl bg-surface-2 border border-line-soft flex items-center justify-center">
-                <Inbox size={26} strokeWidth={1.5} className="text-[#d3cbe6]" />
-              </div>
-              <p className="text-sm font-bold text-muted-ink">Sin accesos {textoVacio}</p>
-              <p className="text-xs text-faint text-center px-6">{rango === 'hoy'
-                ? 'Cuando se escanee un QR de propietario en "Accesos" aparecerá aquí'
-                : 'Prueba con otro periodo'}</p>
-            </div>
-          ) : (
-            <>
-              {/* Tabla — tablet y escritorio */}
-              <div className="hidden sm:block bg-surface rounded-2xl border border-line shadow-[0_18px_36px_-28px_rgba(28,22,48,0.3)] overflow-hidden">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm min-w-[620px]">
-                    <thead>
-                      <tr className="bg-surface-2 border-b border-line-soft">
-                        {['Acceso', 'Placa', 'Vehículo', 'Apartamento', 'Propietario', ...(variosDias ? ['Fecha'] : []), 'Hora', 'Método', 'Registrado por'].map(h => (
-                          <th key={h} className={`px-4 py-3 text-left text-xs font-bold text-muted-ink uppercase tracking-wider whitespace-nowrap
-                            ${h === 'Propietario' ? 'hidden lg:table-cell' : ''}
-                            ${h === 'Método' ? 'hidden md:table-cell' : ''}
-                            ${h === 'Registrado por' ? 'hidden xl:table-cell' : ''}`}>{h}</th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-line-soft">
-                      {visibles.map(a => <FilaAcceso key={a.id} a={a} mostrarFecha={variosDias} />)}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              {/* Tarjetas compactas — móvil */}
-              <div className="sm:hidden space-y-2">
-                {variosDias
-                  ? diasVisibles.map(dia => (
-                    <div key={dia} className="space-y-2">
-                      <CabeceraDia fecha={dia} total={grupos[dia].length} esHoy={dia === hoy} />
-                      {grupos[dia].map(a => <TarjetaAccesoMobile key={a.id} a={a} />)}
+                  {rango === 'personalizado' && (
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase tracking-wider text-muted-ink mb-1">Desde</label>
+                        <input type="date" value={desdeCustom} onChange={e => setDesdeCustom(e.target.value)} max={hastaCustom || hoy}
+                          className="w-full px-2.5 py-2 text-xs rounded-lg border border-line focus:outline-none focus:border-brand text-ink-2 bg-surface" />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase tracking-wider text-muted-ink mb-1">Hasta</label>
+                        <input type="date" value={hastaCustom} onChange={e => setHastaCustom(e.target.value)} min={desdeCustom} max={hoy}
+                          className="w-full px-2.5 py-2 text-xs rounded-lg border border-line focus:outline-none focus:border-brand text-ink-2 bg-surface" />
+                      </div>
                     </div>
-                  ))
-                  : visibles.map(a => <TarjetaAccesoMobile key={a.id} a={a} />)}
+                  )}
+                </div>
+
+                <div>
+                  <EtiquetaGrupo>Tipo de acceso</EtiquetaGrupo>
+                  <div role="tablist" aria-label="Tipo de acceso" className="grid grid-cols-3 gap-0.5 bg-surface-2 border border-line rounded-xl p-1">
+                    {(['todos', 'entrada', 'salida'] as const).map(t => (
+                      <button key={t} role="tab" aria-selected={tipoAcceso === t} onClick={() => setTipoAcceso(t)}
+                        className={`flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-xs font-bold capitalize transition-all
+                          ${tipoAcceso === t
+                            ? t === 'entrada' ? 'bg-gradient-to-r from-brand to-brand-2 text-brand-ink shadow-sm'
+                              : t === 'salida' ? `bg-gradient-to-r ${GRAD_SALIDA} text-white shadow-sm`
+                                : 'bg-header text-white shadow-sm'
+                            : 'text-muted-ink hover:text-ink'}`}>
+                        {t === 'entrada' && <LogIn size={12} />}
+                        {t === 'salida' && <LogOut size={12} />}
+                        {t === 'todos' ? 'Todos' : t === 'entrada' ? 'Entradas' : 'Salidas'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <EtiquetaGrupo>Torre</EtiquetaGrupo>
+                  <div className="flex flex-wrap gap-1.5">
+                    <button onClick={() => setTorre('')} aria-pressed={torre === ''} className={chip(torre === '')}>Todas</button>
+                    {TORRES.map(t => (
+                      <button key={t} onClick={() => setTorre(t)} aria-pressed={torre === t} className={`${chip(torre === t)} min-w-[2.75rem]`}>T{t}</button>
+                    ))}
+                  </div>
+                </div>
+
+                {(filtrosActivos > 0 || placa) && (
+                  <button onClick={limpiarFiltros}
+                    className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-xl border border-line text-xs font-bold text-ink-2 hover:text-red-500 hover:bg-surface-2 transition-colors">
+                    <X size={13} /> Limpiar filtros
+                  </button>
+                )}
+              </section>
+
+              {/* Resumen */}
+              <section aria-label="Resumen" className="rounded-2xl border border-line bg-surface p-4 shadow-[0_22px_44px_-34px_rgba(28,22,48,0.45)]">
+                <EtiquetaGrupo>Resumen</EtiquetaGrupo>
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="rounded-xl bg-surface-2 py-2.5">
+                    <p className="text-2xl font-black text-ink tabular-nums leading-none">{accesos.length}</p>
+                    <p className="mt-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-ink">Total</p>
+                  </div>
+                  <div className="rounded-xl bg-tint-amber py-2.5">
+                    <p className="text-2xl font-black text-ember tabular-nums leading-none">{totalEntradas}</p>
+                    <p className="mt-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-ink">Entradas</p>
+                  </div>
+                  <div className="rounded-xl bg-violet-50 py-2.5">
+                    <p className="text-2xl font-black text-violet-600 dark:text-violet-300 tabular-nums leading-none">{totalSalidas}</p>
+                    <p className="mt-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-ink">Salidas</p>
+                  </div>
+                </div>
+                <div className="mt-3 flex h-1.5 rounded-full bg-surface-3 overflow-hidden" aria-hidden>
+                  <span className="h-full bg-gradient-to-r from-brand to-brand-2" style={{ width: accesos.length ? `${(totalEntradas / accesos.length) * 100}%` : '0%' }} />
+                  <span className={`h-full bg-gradient-to-r ${GRAD_SALIDA}`} style={{ width: accesos.length ? `${(totalSalidas / accesos.length) * 100}%` : '0%' }} />
+                </div>
+              </section>
+
+              {/* Actividad por hora */}
+              {horas.length > 0 && (
+                <section aria-label="Actividad por hora" className="rounded-2xl border border-line bg-surface p-4 shadow-[0_22px_44px_-34px_rgba(28,22,48,0.45)]">
+                  <EtiquetaGrupo>
+                    <span className="inline-flex items-center gap-1.5"><BarChart3 size={12} className="text-ember" aria-hidden /> Actividad por hora</span>
+                  </EtiquetaGrupo>
+                  <div className="flex items-end gap-1 h-28">
+                    {horas.map((h, i) => {
+                      const c = porHora[h] || { e: 0, s: 0 }
+                      const t = c.e + c.s
+                      return (
+                        <div key={h} className="flex-1 min-w-0 h-full flex flex-col justify-end gap-1.5"
+                          title={`${etiquetaHora(h)}: ${c.e} entradas · ${c.s} salidas`}>
+                          <div className="flex-1 flex flex-col justify-end gap-px">
+                            {c.s > 0 && <span className={`block w-full rounded-t-sm bg-gradient-to-t ${GRAD_SALIDA}`} style={{ height: `${(c.s / maxHora) * 100}%`, minHeight: 3 }} />}
+                            {c.e > 0 && <span className="block w-full rounded-t-sm bg-gradient-to-t from-brand to-brand-2" style={{ height: `${(c.e / maxHora) * 100}%`, minHeight: 3 }} />}
+                            {t === 0 && <span className="block w-full h-[2px] bg-surface-3" />}
+                          </div>
+                          <span className="text-[9px] font-bold text-muted-ink text-center leading-none tabular-nums">
+                            {horas.length <= 12 || i % 2 === 0 ? etiquetaHora(h) : '\u00a0'}
+                          </span>
+                        </div>
+                      )
+                    })}
+                  </div>
+                  <div className="mt-3 flex items-center gap-4 text-[11px] font-semibold text-muted-ink">
+                    <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-brand" /> Entradas</span>
+                    <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-[#9333ea]" /> Salidas</span>
+                  </div>
+                </section>
+              )}
+            </aside>
+
+            {/* ══ LÍNEA DE TIEMPO ══ */}
+            <section aria-label="Accesos" className="flex-1 min-w-0 rounded-2xl border border-line bg-surface shadow-[0_22px_44px_-34px_rgba(28,22,48,0.45)] overflow-hidden">
+              <div className="px-4 py-3.5 bg-header flex items-center justify-between gap-3">
+                <p className="text-sm font-black text-white">
+                  {cargando ? <span className="animate-pulse">Cargando…</span>
+                    : accesos.length === 0 ? 'Sin accesos'
+                      : `${accesos.length.toLocaleString()} acceso${accesos.length !== 1 ? 's' : ''}`}
+                </p>
+                <p className="text-[11px] text-white/50">Más reciente primero</p>
               </div>
 
-              {accesos.length > visibleN && (
-                <button onClick={() => setVisibleN(n => n + POR_PAGINA)}
-                  className="w-full py-3 rounded-xl border border-line bg-surface text-sm font-bold text-ink-2 hover:bg-surface-2 active:scale-[0.99] transition-all">
-                  Mostrar más ({accesos.length - visibleN} restantes)
-                </button>
+              {!cargando && accesos.length >= LIMITE_CONSULTA && (
+                <p className="m-4 mb-0 text-xs font-semibold text-ember bg-tint-amber border border-tint-amber-line rounded-xl px-3 py-2">
+                  Se muestran los {LIMITE_CONSULTA} accesos más recientes del periodo. Acorta el rango para ver los demás.
+                </p>
               )}
-            </>
-          )}
+
+              {cargando ? (
+                <div className="p-4 space-y-3" aria-busy="true">
+                  {[1, 2, 3, 4].map(i => (
+                    <div key={i} className="flex gap-3 animate-pulse">
+                      <div className="w-14 h-10 rounded-lg bg-surface-3" />
+                      <div className="flex-1 h-20 rounded-2xl bg-surface-3" />
+                    </div>
+                  ))}
+                </div>
+              ) : accesos.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-16 gap-3 px-4 text-center">
+                  <div className="w-16 h-16 rounded-2xl bg-surface-2 border border-line-soft flex items-center justify-center">
+                    <Inbox size={26} strokeWidth={1.5} className="text-faint" />
+                  </div>
+                  <p className="text-sm font-bold text-muted-ink">Sin accesos {textoVacio}</p>
+                  <p className="text-xs text-faint max-w-xs">
+                    {rango === 'hoy' && filtrosActivos === 0 && !placa
+                      ? 'Cuando se escanee un QR de propietario en "Accesos" aparecerá aquí'
+                      : 'Prueba con otro periodo o cambia los filtros'}
+                  </p>
+                </div>
+              ) : (
+                <div className="p-3 sm:p-5">
+                  {diasVisibles.map(dia => (
+                    <div key={dia}>
+                      {(variosDias || diasVisibles.length > 1) && <CabeceraDia fecha={dia} total={grupos[dia].length} esHoy={dia === hoy} />}
+                      <ul>{grupos[dia].map(a => <EventoAcceso key={a.id} a={a} />)}</ul>
+                    </div>
+                  ))}
+
+                  {accesos.length > visibleN && (
+                    <button onClick={() => setVisibleN(n => n + POR_PAGINA)}
+                      className="mt-2 w-full py-3 rounded-xl border border-line bg-surface text-sm font-bold text-ink-2 hover:bg-surface-2 active:scale-[0.99] transition-all">
+                      Mostrar más ({accesos.length - visibleN} restantes)
+                    </button>
+                  )}
+                </div>
+              )}
+            </section>
+          </div>
         </main>
       </div>
     </div>
