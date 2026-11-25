@@ -1,15 +1,18 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Bell, BellRing, Send, Trash2, X, Megaphone, CheckCheck } from 'lucide-react'
+import Link from 'next/link'
+import { Bell, BellRing, Send, Trash2, X, Megaphone, CheckCheck, AlertTriangle, Clock, Wallet, Car } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { enviarNotificacion, eliminarNotificacion } from '@/app/notificaciones/actions'
+import { reproducir } from '@/lib/sonidos'
+import type { AlertaSistema } from '@/components/alertas-sistema'
 
 export type Notificacion = {
   id: string
   mensaje: string
   prioridad: 'normal' | 'urgente'
-  destinatario: 'vigilante' | 'todos'
+  destinatario: 'vigilante' | 'todos' | 'admin'
   creado_por: string | null
   creado_por_nombre: string | null
   created_at: string
@@ -61,7 +64,7 @@ export function useNotificaciones(userId: string | null) {
           setItems(prev => (prev.some(p => p.id === n.id) ? prev : [n, ...prev].slice(0, 40)))
           if (n.creado_por !== userId) {
             setNueva(n)
-            if (n.prioridad === 'urgente') navigator.vibrate?.([200, 100, 200])
+            reproducir(n.prioridad === 'urgente' ? 'alerta' : 'aviso')
           }
         })
         .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'notificaciones' }, (payload) => {
@@ -154,10 +157,13 @@ type PanelProps = {
   leidas: Set<string>
   sinLeer: Notificacion[]
   onMarcarTodo: () => void
+  alertas?: AlertaSistema[]
+  alertasNuevas?: AlertaSistema[]
+  onVerAlertas?: () => void
 }
 
 /** Panel de avisos que se abre junto al riel. El admin además puede redactar y enviar. */
-export function PanelAvisos({ abierto, onCerrar, esAdmin, userId, items, leidas, sinLeer, onMarcarTodo }: PanelProps) {
+export function PanelAvisos({ abierto, onCerrar, esAdmin, userId, items, leidas, sinLeer, onMarcarTodo, alertas = [], alertasNuevas = [], onVerAlertas }: PanelProps) {
   const [mensaje, setMensaje] = useState('')
   const [prioridad, setPrioridad] = useState<'normal' | 'urgente'>('normal')
   const [destinatario, setDestinatario] = useState<'vigilante' | 'todos'>('vigilante')
@@ -167,7 +173,7 @@ export function PanelAvisos({ abierto, onCerrar, esAdmin, userId, items, leidas,
   const cerrarRef = useRef<HTMLButtonElement>(null)
 
   // Al cerrar el panel, lo visto cuenta como leído.
-  const alCerrar = () => { onMarcarTodo(); onCerrar() }
+  const alCerrar = () => { onMarcarTodo(); onVerAlertas?.(); onCerrar() }
 
   useEffect(() => { if (abierto) cerrarRef.current?.focus() }, [abierto])
   // Refresca los "hace X min" mientras está abierto
@@ -178,10 +184,10 @@ export function PanelAvisos({ abierto, onCerrar, esAdmin, userId, items, leidas,
   }, [abierto])
   useEffect(() => {
     if (!abierto) return
-    const alEscape = (e: KeyboardEvent) => { if (e.key === 'Escape') { onMarcarTodo(); onCerrar() } }
+    const alEscape = (e: KeyboardEvent) => { if (e.key === 'Escape') { onMarcarTodo(); onVerAlertas?.(); onCerrar() } }
     document.addEventListener('keydown', alEscape)
     return () => document.removeEventListener('keydown', alEscape)
-  }, [abierto, onCerrar, onMarcarTodo])
+  }, [abierto, onCerrar, onMarcarTodo, onVerAlertas])
 
   if (!abierto) return null
 
@@ -210,10 +216,10 @@ export function PanelAvisos({ abierto, onCerrar, esAdmin, userId, items, leidas,
           </span>
           <div className="min-w-0 flex-1">
             <h2 className="font-black text-base leading-tight">Avisos</h2>
-            <p className="text-xs text-muted-ink">{sinLeer.length > 0 ? `${sinLeer.length} sin leer` : 'Todo al día'}</p>
+            <p className="text-xs text-muted-ink">{sinLeer.length + alertasNuevas.length > 0 ? `${sinLeer.length + alertasNuevas.length} sin leer` : 'Todo al día'}</p>
           </div>
-          {sinLeer.length > 0 && (
-            <button onClick={onMarcarTodo} title="Marcar todo como leído" aria-label="Marcar todo como leído"
+          {(sinLeer.length > 0 || alertasNuevas.length > 0) && (
+            <button onClick={() => { onMarcarTodo(); onVerAlertas?.() }} title="Marcar todo como leído" aria-label="Marcar todo como leído"
               className="p-2 rounded-lg text-muted-ink hover:text-ink hover:bg-surface-3 transition-colors">
               <CheckCheck size={18} />
             </button>
@@ -264,7 +270,34 @@ export function PanelAvisos({ abierto, onCerrar, esAdmin, userId, items, leidas,
         )}
 
         <div className="flex-1 min-h-0 overflow-y-auto">
-          {items.length === 0 ? (
+          {alertas.length > 0 && (
+            <div className="border-b border-line-soft">
+              <p className="px-4 pt-3 pb-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted-ink flex items-center gap-1.5">
+                <AlertTriangle size={11} aria-hidden /> Alertas del sistema
+              </p>
+              <ul>
+                {alertas.map(a => {
+                  const Icono = a.tipo === 'pago_atrasado' ? Wallet : a.tipo === 'capacidad' ? Car : Clock
+                  return (
+                    <li key={a.id}>
+                      <Link href={a.href} onClick={alCerrar}
+                        className="px-4 py-3 flex gap-3 items-start hover:bg-surface-2 transition-colors">
+                        <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0
+                          ${a.alta ? 'bg-red-50 text-red-600 dark:text-red-300' : 'bg-amber-50 text-amber-600 dark:text-amber-300'}`}>
+                          <Icono size={16} aria-hidden />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-sm font-bold text-ink leading-snug">{a.titulo}</span>
+                          <span className="block text-xs text-muted-ink mt-0.5">{a.detalle}</span>
+                        </span>
+                      </Link>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          )}
+          {items.length === 0 && alertas.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center px-8 gap-2">
               <Bell size={28} className="text-fainter" />
               <p className="text-sm font-semibold text-ink-2">No hay avisos</p>
@@ -272,7 +305,7 @@ export function PanelAvisos({ abierto, onCerrar, esAdmin, userId, items, leidas,
                 {esAdmin ? 'Los avisos que envíes aparecerán aquí.' : 'Cuando el administrador envíe un aviso, lo verás aquí al instante.'}
               </p>
             </div>
-          ) : (
+          ) : items.length === 0 ? null : (
             <ul className="divide-y divide-line-soft">
               {items.map(n => {
                 const propio = n.creado_por === userId
@@ -288,6 +321,7 @@ export function PanelAvisos({ abierto, onCerrar, esAdmin, userId, items, leidas,
                         <span aria-hidden>·</span>
                         <span className="shrink-0">{hace(n.created_at)}</span>
                         {esAdmin && n.destinatario === 'todos' && <span className="shrink-0">· todos</span>}
+                        {esAdmin && n.destinatario === 'admin' && <span className="shrink-0 px-1.5 py-0.5 rounded bg-tint-amber text-ember text-[10px] font-bold">REPORTE</span>}
                       </div>
                       <p className="text-sm text-ink leading-snug mt-1 whitespace-pre-wrap break-words">{n.mensaje}</p>
                     </div>

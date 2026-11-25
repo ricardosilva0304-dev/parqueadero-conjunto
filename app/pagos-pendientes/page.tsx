@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useTransition } from 'react'
 import { getPagosPendientes, marcarComoPagado } from './actions'
+import { useConfig } from '@/lib/config-store'
 import { Sidebar } from '@/components/sidebar'
 import {
     AlertCircle, CheckCircle2, Car, Bike, Zap, Wallet, RefreshCw, TrendingUp, Search, X,
@@ -70,8 +71,8 @@ function PlacaReg({ placa, tipo }: { placa: string; tipo: string }) {
 }
 
 // ── Tarjeta de un pago pendiente ───────────────────────────────
-function TarjetaPago({ r, confirmando, onPedirConfirmar, onCancelar, onPagar }: {
-    r: Pendiente; confirmando: boolean
+function TarjetaPago({ r, confirmando, puedePagar, onPedirConfirmar, onCancelar, onPagar }: {
+    r: Pendiente; confirmando: boolean; puedePagar: boolean
     onPedirConfirmar: () => void; onCancelar: () => void; onPagar: () => void
 }) {
     const dias = diasDesde(r.fecha_salida)
@@ -111,7 +112,7 @@ function TarjetaPago({ r, confirmando, onPedirConfirmar, onCancelar, onPagar }: 
                 </div>
             )}
 
-            <div className="mt-3.5">
+            {puedePagar && <div className="mt-3.5">
                 {confirmando ? (
                     <div className="grid grid-cols-2 gap-2">
                         <button onClick={onCancelar}
@@ -130,7 +131,7 @@ function TarjetaPago({ r, confirmando, onPedirConfirmar, onCancelar, onPagar }: 
                         <CheckCircle2 size={15} /> Marcar pagado
                     </button>
                 )}
-            </div>
+            </div>}
         </article>
     )
 }
@@ -157,6 +158,16 @@ export default function PagosPendientesPage() {
     const [busqueda, setBusqueda] = useState('')
     const [cubetaSel, setCubetaSel] = useState<'todos' | Cubeta>('todos') // solo afecta la vista de celular
     const supabase = createClient()
+    const permisosCfg = useConfig().permisos
+    const [esAdmin, setEsAdmin] = useState(false)
+    useEffect(() => {
+        supabase.auth.getSession().then(({ data: { session } }) => {
+            if (!session?.user) return
+            supabase.from('perfiles').select('rol').eq('id', session.user.id).single().then(({ data }) => setEsAdmin(data?.rol === 'admin'))
+        })
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
+    const puedePagar = esAdmin || permisosCfg.marcar_pagado
 
     const cargar = () => {
         startTransition(async () => {
@@ -204,7 +215,7 @@ export default function PagosPendientesPage() {
     const listaMovil = cubetaSel === 'todos' ? visibles : porCubeta(cubetaSel)
 
     const tarjeta = (r: Pendiente) => (
-        <TarjetaPago key={r.id} r={r} confirmando={confirmId === r.id}
+        <TarjetaPago key={r.id} r={r} confirmando={confirmId === r.id} puedePagar={puedePagar}
             onPedirConfirmar={() => setConfirmId(r.id)} onCancelar={() => setConfirmId(null)} onPagar={() => handleMarcarPagado(r.id)} />
     )
 

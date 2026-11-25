@@ -1,6 +1,11 @@
 'use client'
 
 import { useState, useEffect, useRef, useCallback } from 'react'
+import { useConfig } from '@/lib/config-store'
+import { calcularCobro as calcularCobroCfg } from '@/lib/config'
+import { usePrefs } from '@/lib/prefs'
+import { vigilanteSugerido } from '@/lib/turnos'
+import { reproducir } from '@/lib/sonidos'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { Sidebar } from '@/components/sidebar'
@@ -137,17 +142,15 @@ function PanelEscaneo({ perfil }: { perfil: any }) {
     const [vigilanteId, setVigilanteId] = useState('')
     const [vigilantes, setVigilantes] = useState<{ id: string; nombre: string }[]>([])
     const [pendienteCobro, setPendienteCobro] = useState<{ snap: any } | null>(null)
-    const [config, setConfig] = useState<{ tarifa_carro: number; tarifa_moto: number } | null>(null)
+    const prefs = usePrefs()
     const [errorAcceso, setErrorAcceso] = useState('')
     const videoRef = useRef<HTMLVideoElement>(null)
     const streamRef = useRef<MediaStream | null>(null)
     const scanIntervalRef = useRef<NodeJS.Timeout | null>(null)
 
     useEffect(() => {
-        getVigilantesQR().then(setVigilantes).catch(() => { })
-        const supabase = createClient()
-        supabase.from('configuracion').select('tarifa_carro, tarifa_moto').single()
-            .then(({ data }) => { if (data) setConfig(data) })
+        getVigilantesQR().then(v => { setVigilantes(v); setVigilanteId(vigilanteSugerido(v as any, prefs.vigilanteDefecto)) }).catch(() => { })
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
 
     const detenerCamara = useCallback(() => {
@@ -195,6 +198,7 @@ function PanelEscaneo({ perfil }: { perfil: any }) {
         setProcesando(true)
         setModo('resultado')
         const res = await validarQR(codigo)
+        reproducir(res.ok ? 'ok' : 'error')
         setResultado(res)
         setProcesando(false)
     }, [])
@@ -246,7 +250,9 @@ function PanelEscaneo({ perfil }: { perfil: any }) {
             })
             setPendienteCobro(null)
             setAccionHecha(tipoAcceso)
+            reproducir('ok')
         } catch (err: any) {
+            reproducir('error')
             setErrorAcceso(err.message || 'Error al registrar acceso')
         }
         setProcesando(false)
@@ -409,7 +415,6 @@ function PanelEscaneo({ perfil }: { perfil: any }) {
             {pendienteCobro && resultado?.ok && (
                 <ModalCobroQR
                     snap={pendienteCobro.snap}
-                    config={config}
                     ultimaEntrada={resultado.ultimoAcceso}
                     onConfirm={(estado, valor, motivo) => ejecutarRegistro('salida', pendienteCobro.snap, estado, valor, motivo)}
                     onClose={() => setPendienteCobro(null)}
@@ -662,9 +667,8 @@ function PanelResultado({ resultado, procesando, accionHecha, placaSelec, onPlac
 }
 
 // ─── Modal cobro visitante ────────────────────────────────────
-function ModalCobroQR({ snap, config, ultimaEntrada, onConfirm, onClose }: {
+function ModalCobroQR({ snap, ultimaEntrada, onConfirm, onClose }: {
     snap: any
-    config: { tarifa_carro: number; tarifa_moto: number } | null
     ultimaEntrada: any
     onConfirm: (estado: 'pagado' | 'pendiente', valor: number, motivo?: string) => void
     onClose: () => void
@@ -673,15 +677,11 @@ function ModalCobroQR({ snap, config, ultimaEntrada, onConfirm, onClose }: {
     const [motivo, setMotivo] = useState('')
     const [loading, setLoading] = useState(false)
 
-    const valor = (() => {
-        if (!ultimaEntrada?.fecha_acceso || !config) return 0
-        const mins = Math.floor((Date.now() - new Date(ultimaEntrada.fecha_acceso).getTime()) / 60000)
-        const horas = mins / 60
-        if (horas <= 2) return 0
-        const bloques = Math.ceil(horas / 12)
-        const tarifa = snap.tipo_vehiculo === 'moto' ? config.tarifa_moto : config.tarifa_carro
-        return bloques * tarifa
-    })()
+    // Reglas de cobro configurables (Configuración → Tarifas)
+    const cfg = useConfig()
+    const valor = ultimaEntrada?.fecha_acceso
+        ? calcularCobroCfg(cfg, ultimaEntrada.fecha_acceso, snap.tipo_vehiculo, snap.placa).total
+        : 0
 
     const handleConfirm = async () => {
         if (!opcion || (opcion === 'pendiente' && !motivo.trim())) return

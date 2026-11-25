@@ -9,6 +9,11 @@ import {
   eliminarRegistroAdmin, getRolUsuario
 } from './actions'
 import { Sidebar } from '@/components/sidebar'
+import { useConfig } from '@/lib/config-store'
+import { calcularCobro as calcularCobroCfg, textoGracia } from '@/lib/config'
+import { usePrefs } from '@/lib/prefs'
+import { vigilanteSugerido, type VigilanteTurno } from '@/lib/turnos'
+import { reproducir } from '@/lib/sonidos'
 import { ReciboPrint } from '@/components/recibo-print'
 import RegistroVisitanteModal from '@/components/registro-visitante-modal'
 import RegistrarPropietarioModal from '@/components/registrar-propietario-modal'
@@ -101,23 +106,25 @@ function PlacaTexto({ placa, tipo, grande = false }: { placa: string; tipo?: str
   )
 }
 
-// Avance dentro del bloque vigente: las 2 h gratis o el bloque de 12 h de cobro.
-function progresoBloque(seg: number, gratis: boolean) {
-  const v = gratis ? seg / 7200 : ((seg - 7200) % 43200) / 43200
+// Avance dentro del bloque vigente: las horas gratis o el bloque de cobro (según la configuración).
+function progresoBloque(seg: number, gratis: boolean, graciaSeg: number, bloqueSeg: number) {
+  const v = gratis ? (graciaSeg > 0 ? seg / graciaSeg : 1) : ((seg - graciaSeg) % bloqueSeg) / bloqueSeg
   return Math.min(Math.max(v, 0), 1)
 }
 
 // Tarjeta oscura con el reloj en vivo del vehículo (detalle).
-function TiempoVivo({ entrada, tipo, calcularCobro }: {
+function TiempoVivo({ entrada, gratis, graciaH, intervaloH }: {
   entrada: string
-  tipo: string
-  calcularCobro: (entrada: string, tipo: string) => { total: number; mins: number }
+  gratis: boolean
+  graciaH: number
+  intervaloH: number
 }) {
   const ahora = useAhora()
   const seg = Math.max(0, Math.floor((ahora - new Date(entrada).getTime()) / 1000))
-  const gratis = calcularCobro(entrada, tipo).total === 0
-  const pct = progresoBloque(seg, gratis)
-  const restanteSeg = Math.max(0, gratis ? 7200 - seg : 43200 - ((seg - 7200) % 43200))
+  const graciaSeg = graciaH * 3600
+  const bloqueSeg = intervaloH * 3600
+  const pct = progresoBloque(seg, gratis, graciaSeg, bloqueSeg)
+  const restanteSeg = Math.max(0, gratis ? graciaSeg - seg : bloqueSeg - ((seg - graciaSeg) % bloqueSeg))
   const restante = duracionTexto(Math.ceil(restanteSeg / 60))
 
   return (
@@ -136,7 +143,7 @@ function TiempoVivo({ entrada, tipo, calcularCobro }: {
         />
       </div>
       <p className="relative mt-2.5 text-xs font-semibold text-white/60">
-        {gratis ? `Gratis · faltan ${restante} para que empiece el cobro` : `Bloque de 12 h en curso · se renueva en ${restante}`}
+        {gratis ? `Gratis · faltan ${restante} para que empiece el cobro` : `Bloque de ${intervaloH} h en curso · se renueva en ${restante}`}
       </p>
     </div>
   )
@@ -271,7 +278,7 @@ function ModalRangoHoy({ actual, onAplicar, onClose }: {
                 onAplicar(esDiaCompleto(r) && desde.slice(0, 10) === hoy ? null : r)
                 onClose()
               }}
-              className="h-12 rounded-xl bg-gradient-to-r from-brand to-brand-3 text-brand-ink text-sm font-extrabold shadow-[0_10px_20px_-12px_rgba(14,165,233,0.85)] hover:brightness-105 disabled:opacity-40 disabled:cursor-not-allowed transition-all">
+              className="h-12 rounded-xl bg-gradient-to-r from-brand to-brand-3 text-brand-ink text-sm font-extrabold shadow-[0_10px_20px_-12px_color-mix(in_srgb,var(--color-brand-3)_85%,transparent)] hover:brightness-105 disabled:opacity-40 disabled:cursor-not-allowed transition-all">
               Aplicar
             </button>
           </div>
@@ -419,12 +426,12 @@ function useAhora() {
 function FilaVehiculo({ v, activa, calcularCobro, onAbrir, onSalida }: {
   v: any
   activa: boolean
-  calcularCobro: (entrada: string, tipo: string) => { total: number; mins: number }
+  calcularCobro: (entrada: string, tipo: string, placa?: string | null) => { total: number; mins: number }
   onAbrir: () => void
   onSalida: () => void
 }) {
   const ahora = useAhora()
-  const { total } = calcularCobro(v.fecha_entrada, v.tipo_vehiculo)
+  const { total } = calcularCobro(v.fecha_entrada, v.tipo_vehiculo, v.placa)
   const seg = Math.max(0, Math.floor((ahora - new Date(v.fecha_entrada).getTime()) / 1000))
   const cobrando = total > 0
 
@@ -498,13 +505,15 @@ function FilaVehiculo({ v, activa, calcularCobro, onAbrir, onSalida }: {
 function ModalSalida({ placa, total, vigilantes, onConfirm, onClose }: {
   placa: string
   total: number
-  vigilantes: { id: string; nombre: string }[]
+  vigilantes: VigilanteTurno[]
   onConfirm: (estado: 'pagado' | 'pendiente', vigilanteId?: string, motivo?: string) => void
   onClose: () => void
 }) {
   const [opcion, setOpcion] = useState<'pagado' | 'pendiente' | null>(null)
+  const prefs = usePrefs()
   const [motivo, setMotivo] = useState('')
-  const [vigilanteId, setVigilanteId] = useState('')
+  // Los tres vigilantes comparten usuario: se sugiere el que está de turno (o el que se fijó en este equipo)
+  const [vigilanteId, setVigilanteId] = useState(() => vigilanteSugerido(vigilantes, prefs.vigilanteDefecto))
   const [loading, setLoading] = useState(false)
 
   const puedeConfirmar = !!opcion && !!vigilanteId && (opcion !== 'pendiente' || motivo.trim().length > 0)
@@ -597,6 +606,17 @@ function ModalSalida({ placa, total, vigilantes, onConfirm, onClose }: {
                 rows={2} autoFocus
                 className="w-full px-3 py-3 text-sm rounded-xl border border-amber-200 focus:outline-none focus:border-amber-400 bg-amber-50 text-gray-900 placeholder:text-amber-300 resize-none transition-colors"
               />
+              {prefs.motivos.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {prefs.motivos.map(m => (
+                    <button key={m} type="button"
+                      onClick={() => setMotivo(motivo.trim() ? (motivo.includes(m) ? motivo : `${motivo.trim()}. ${m}`) : m)}
+                      className="px-2.5 py-1.5 rounded-lg border border-amber-200 bg-white text-[11px] font-bold text-amber-700 hover:bg-amber-100 active:scale-95 transition-all">
+                      {m}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
@@ -604,7 +624,7 @@ function ModalSalida({ placa, total, vigilantes, onConfirm, onClose }: {
             onClick={handleConfirm}
             disabled={!puedeConfirmar || loading}
             className="w-full py-4 rounded-xl bg-gradient-to-r from-brand to-brand-2 text-brand-ink text-sm font-black
-              shadow-[0_12px_24px_-12px_rgba(59,130,246,0.85)] hover:brightness-105
+              shadow-[0_12px_24px_-12px_color-mix(in_srgb,var(--color-brand-2)_85%,transparent)] hover:brightness-105
               active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none
               flex items-center justify-center gap-2"
           >
@@ -788,6 +808,7 @@ function PanelReciboListo({ registro, total, vigilanteEntrada, vigilanteSalida, 
   onFallback: () => void
   onCerrar: () => void
 }) {
+  const cfgRecibo = useConfig()
   const pagado = registro.estado_pago !== 'pendiente'
   return (
     <div className="p-4 sm:p-6 max-w-md mx-auto w-full space-y-4 fade-in">
@@ -848,7 +869,7 @@ function PanelReciboListo({ registro, total, vigilanteEntrada, vigilanteSalida, 
           <div>
             <p className={`text-xs uppercase tracking-wider mb-1 ${pagado ? 'text-emerald-600/70' : 'text-amber-600/70'}`}>Total cobrado</p>
             <p className={`text-3xl font-black ${pagado ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>{formatPesos(total)}</p>
-            {total === 0 && <p className="text-xs text-gray-400 mt-0.5">Menos de 2 horas — sin cobro</p>}
+            {total === 0 && <p className="text-xs text-gray-400 mt-0.5">{cfgRecibo.electricas_gratis && registro.placa?.toUpperCase() === 'ELECTRICA' ? 'Vehículo eléctrico — sin cobro' : `Menos de ${textoGracia(cfgRecibo.horas_gracia)} — sin cobro`}</p>}
           </div>
           <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black
             ${pagado ? 'bg-emerald-500 text-white' : 'bg-amber-500 text-white'}`}>
@@ -868,6 +889,7 @@ function PanelReciboListo({ registro, total, vigilanteEntrada, vigilanteSalida, 
 
       {/* Imprimir */}
       <ThermalPrintButton
+          autoImprimir={cfgRecibo.impresion.auto_imprimir_salida}
         datos={{
           placa: registro.placa || '',
           tipo_vehiculo: registro.tipo_vehiculo || '',
@@ -908,7 +930,7 @@ export default function VisitantesPage() {
   const [eliminando, setEliminando] = useState(false)
   const [errorAccion, setErrorAccion] = useState('')
   const [panelAbierto, setPanelAbierto] = useState(false) // panel lateral de detalle / recibo
-  const [vigilantes, setVigilantes] = useState<{ id: string; nombre: string }[]>([])
+  const [vigilantes, setVigilantes] = useState<VigilanteTurno[]>([])
   const [esAdmin, setEsAdmin] = useState(false)
   const [tick, setTick] = useState(0)
   const [refreshKey, setRefreshKey] = useState(0)
@@ -999,17 +1021,13 @@ export default function VisitantesPage() {
     return () => { supabase.removeChannel(ch) }
   }, [rangoHoy, mesFiltro, refreshKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const calcularCobro = (entrada: string, tipo: string) => {
-    const mins = Math.floor((Date.now() - new Date(entrada).getTime()) / 60000)
-    const horas = mins / 60
-    let total = 0
-    if (config && horas > 2) {
-      const bloques = Math.ceil(horas / 12)
-      const tarifa = tipo?.toLowerCase() === 'moto' ? config.tarifa_moto : config.tarifa_carro
-      total = bloques * tarifa
-    }
-    return { total, mins }
-  }
+  // Reglas de cobro configurables (Configuración → Tarifas): horas gratis, bloque, tope, redondeo…
+  const cfgApp = useConfig()
+  // El admin puede todo; el vigilante solo lo que el admin activó en Configuración → Permisos
+  const puedeEditar = esAdmin || cfgApp.permisos.editar_registros
+  const puedeEliminar = esAdmin || cfgApp.permisos.eliminar_registros
+  const calcularCobro = (entrada: string, tipo: string, placa?: string | null) =>
+    calcularCobroCfg(cfgApp, entrada, tipo, placa)
 
   // Lista filtrada por texto de búsqueda (placa) y tipo de vehículo
   const visitantesFiltrados = visitantes.filter(v => {
@@ -1023,7 +1041,7 @@ export default function VisitantesPage() {
   // Copia un resumen del recibo activo al portapapeles
   const copiarRecibo = async () => {
     if (!seleccionado) return
-    const { total, mins } = calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo)
+    const { total, mins } = calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo, seleccionado.placa)
     const texto = [
       `Recibo #${seleccionado.numero_recibo}`,
       `Placa: ${seleccionado.placa?.toUpperCase()}`,
@@ -1054,7 +1072,7 @@ export default function VisitantesPage() {
   ) => {
     if (!seleccionado) return
     try {
-      const { total } = calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo)
+      const { total } = calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo, seleccionado.placa)
       const registroActualizado = await finalizarSalida(seleccionado.id, total, estadoPago, motivoPendiente, vigilanteId)
       const nombreEntrada = seleccionado.vigilante_entrada_id
         ? vigilantes.find(v => v.id === seleccionado.vigilante_entrada_id)?.nombre : undefined
@@ -1068,7 +1086,9 @@ export default function VisitantesPage() {
       setSeleccionado(null)
       setModalSalida(false)
       setPanelAbierto(true) // muestra el recibo
+      reproducir('ok')
     } catch (e: any) {
+      reproducir('error')
       setErrorAccion(e?.message || 'Error al procesar la salida.')
       setModalSalida(false)
       setPanelAbierto(true) // para que el error se vea en el detalle
@@ -1122,17 +1142,14 @@ export default function VisitantesPage() {
   // Datos derivados del vehículo seleccionado, usados en el detalle
   // (anillo de tiempo, estado por color, desglose de la tarifa)
   const cobroActivo = seleccionado
-    ? calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo)
-    : { total: 0, mins: 0 }
-  const horasActivo = cobroActivo.mins / 60
-  const bloquesActivo = horasActivo > 2 ? Math.ceil(horasActivo / 12) : 0
-  const tarifaActivo = seleccionado && config
-    ? (seleccionado.tipo_vehiculo?.toLowerCase() === 'moto' ? config.tarifa_moto : config.tarifa_carro)
-    : 0
+    ? calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo, seleccionado.placa)
+    : { total: 0, mins: 0, bloques: 0, tarifa: 0, exento: false, conTope: false }
+  const bloquesActivo = (cobroActivo as any).bloques as number
+  const tarifaActivo = (cobroActivo as any).tarifa as number
   const estadoActivo = estadoTiempo(cobroActivo.total)
 
   // Resumen de lo que hay adentro (se recalcula con el tick de 30 s)
-  const cobros = visitantes.map(v => calcularCobro(v.fecha_entrada, v.tipo_vehiculo).total)
+  const cobros = visitantes.map(v => calcularCobro(v.fecha_entrada, v.tipo_vehiculo, v.placa).total)
   const porCobrar = cobros.reduce((t, n) => t + n, 0)
   const cobrandoN = cobros.filter(n => n > 0).length
 
@@ -1191,6 +1208,14 @@ export default function VisitantesPage() {
                 <h1 className="mt-1.5 text-2xl sm:text-3xl font-black text-ink tracking-tight leading-none">Vehículos adentro</h1>
                 <p className="mt-2 text-sm text-muted-ink">
                   {visitantes.length} {visitantes.length === 1 ? 'vehículo' : 'vehículos'} ahora · {totalCarros} {totalCarros === 1 ? 'carro' : 'carros'} · {totalMotos} {totalMotos === 1 ? 'moto' : 'motos'}
+                  {(cfgApp.capacidad.cupos_carros || cfgApp.capacidad.cupos_motos) && (
+                    <span className="text-faint">
+                      {' · '}cupos:{' '}
+                      {cfgApp.capacidad.cupos_carros ? <span className={totalCarros >= cfgApp.capacidad.cupos_carros ? 'font-bold text-red-500' : ''}>carros {totalCarros}/{cfgApp.capacidad.cupos_carros}</span> : null}
+                      {cfgApp.capacidad.cupos_carros && cfgApp.capacidad.cupos_motos ? ' · ' : null}
+                      {cfgApp.capacidad.cupos_motos ? <span className={totalMotos >= cfgApp.capacidad.cupos_motos ? 'font-bold text-red-500' : ''}>motos {totalMotos}/{cfgApp.capacidad.cupos_motos}</span> : null}
+                    </span>
+                  )}
                 </p>
               </div>
 
@@ -1419,7 +1444,7 @@ export default function VisitantesPage() {
                     </div>
 
                     {/* Reloj en vivo */}
-                    <TiempoVivo entrada={seleccionado.fecha_entrada} tipo={seleccionado.tipo_vehiculo} calcularCobro={calcularCobro} />
+                    <TiempoVivo entrada={seleccionado.fecha_entrada} gratis={cobroActivo.total === 0} graciaH={cfgApp.horas_gracia} intervaloH={cfgApp.intervalo_cobro} />
 
                     {/* Datos */}
                     <div className="grid grid-cols-2 gap-2">
@@ -1442,9 +1467,13 @@ export default function VisitantesPage() {
                     <div className="rounded-2xl border border-tint-amber-line bg-tint-amber p-4">
                       <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.1em] text-ink-2">
                         <Clock size={13} className="shrink-0" aria-hidden />
-                        {cobroActivo.total === 0
-                          ? 'Dentro de las 2 horas gratuitas'
-                          : `Bloque${bloquesActivo > 1 ? 's' : ''} de 12h: ${bloquesActivo} × ${formatPesos(tarifaActivo)}`}
+                        {(cobroActivo as any).exento
+                          ? 'Vehículo eléctrico: sin cobro'
+                          : cobroActivo.total === 0
+                            ? `Dentro de ${textoGracia(cfgApp.horas_gracia)} gratuitas`
+                            : (cobroActivo as any).conTope
+                              ? `Tope diario aplicado (${formatPesos(cfgApp.tope_diario || 0)} por día)`
+                              : `Bloque${bloquesActivo > 1 ? 's' : ''} de ${cfgApp.intervalo_cobro}h: ${bloquesActivo} × ${formatPesos(tarifaActivo)}`}
                       </p>
                       <div className="mt-3 flex items-end justify-between gap-3">
                         <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ember pb-1">A cobrar ahora</p>
@@ -1453,17 +1482,21 @@ export default function VisitantesPage() {
                     </div>
 
                     {/* Acciones admin */}
-                    {esAdmin && (
+                    {(puedeEditar || puedeEliminar) && (
                       <div className="flex items-center gap-2">
-                        <button onClick={() => { setErrorAccion(''); setModalEditar(true) }}
-                          className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-line bg-surface text-xs font-bold text-ink-2 hover:bg-surface-2 transition-colors">
-                          <Pencil size={13} /> Editar
-                        </button>
-                        <button onClick={() => { setErrorAccion(''); setModalEliminar(true) }}
-                          className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-red-100 bg-surface text-xs font-bold text-red-500 hover:bg-red-50 transition-colors">
-                          <Trash2 size={13} /> Eliminar
-                        </button>
-                        <span className="ml-auto text-[10px] font-bold uppercase tracking-wider text-faint">Solo admin</span>
+                        {puedeEditar && (
+                          <button onClick={() => { setErrorAccion(''); setModalEditar(true) }}
+                            className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-line bg-surface text-xs font-bold text-ink-2 hover:bg-surface-2 transition-colors">
+                            <Pencil size={13} /> Editar
+                          </button>
+                        )}
+                        {puedeEliminar && (
+                          <button onClick={() => { setErrorAccion(''); setModalEliminar(true) }}
+                            className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-red-100 bg-surface text-xs font-bold text-red-500 hover:bg-red-50 transition-colors">
+                            <Trash2 size={13} /> Eliminar
+                          </button>
+                        )}
+                        {!esAdmin && <span className="ml-auto text-[10px] font-bold uppercase tracking-wider text-faint">Permitido por el admin</span>}
                       </div>
                     )}
                   </div>
@@ -1484,7 +1517,7 @@ export default function VisitantesPage() {
                     onClick={() => setModalSalida(true)}
                     className="flex-1 h-[54px] flex items-center justify-center gap-2.5 rounded-2xl
                       bg-gradient-to-r from-brand to-brand-2 text-brand-ink font-black text-base
-                      shadow-[0_16px_30px_-14px_rgba(59,130,246,0.95)] hover:brightness-105 active:scale-[0.98] transition-all
+                      shadow-[0_16px_30px_-14px_color-mix(in_srgb,var(--color-brand-2)_95%,transparent)] hover:brightness-105 active:scale-[0.98] transition-all
                       focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-2"
                   >
                     <LogOut size={20} /> Registrar salida
@@ -1500,7 +1533,7 @@ export default function VisitantesPage() {
       {modalSalida && seleccionado && (
         <ModalSalida
           placa={seleccionado.placa?.toUpperCase() || '—'}
-          total={calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo).total}
+          total={calcularCobro(seleccionado.fecha_entrada, seleccionado.tipo_vehiculo, seleccionado.placa).total}
           vigilantes={vigilantes}
           onConfirm={handleConfirmarSalida}
           onClose={() => { setModalSalida(false); if (!panelAbierto) setSeleccionado(null) }}

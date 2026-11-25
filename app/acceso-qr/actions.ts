@@ -41,7 +41,7 @@ export async function getVigilantesQR() {
     const { supabase } = await getUser()
     const { data, error } = await supabase
         .from('vigilantes')
-        .select('id, nombre')
+        .select('id, nombre, activo, turno_inicio, turno_fin, dias_turno')
         .eq('activo', true)
         .order('nombre')
     if (error) throw new Error(error.message)

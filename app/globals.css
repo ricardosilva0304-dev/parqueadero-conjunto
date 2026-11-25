@@ -239,3 +239,60 @@
 @media (min-width: 1024px) {
   :root { --rail-w: 6rem; }
 }
+
+/* =============================================
+   PREFERENCIAS DEL DISPOSITIVO (vigilante)
+   Las clases las pone components/prefs-sync.tsx en <html>.
+   ============================================= */
+html.fs-grande { font-size: 112.5%; }
+html.fs-muy-grande { font-size: 125%; }
+html.fs-grande [class*="text-[8px]"] { font-size: 9px; }
+html.fs-grande [class*="text-[9px]"] { font-size: 10.12px; }
+html.fs-grande [class*="text-[9.5px]"] { font-size: 10.69px; }
+html.fs-grande [class*="text-[10px]"] { font-size: 11.25px; }
+html.fs-grande [class*="text-[10.5px]"] { font-size: 11.81px; }
+html.fs-grande [class*="text-[11px]"] { font-size: 12.38px; }
+html.fs-grande [class*="text-[11.5px]"] { font-size: 12.94px; }
+html.fs-grande [class*="text-[15px]"] { font-size: 16.88px; }
+html.fs-grande [class*="text-[17px]"] { font-size: 19.12px; }
+html.fs-muy-grande [class*="text-[8px]"] { font-size: 10px; }
+html.fs-muy-grande [class*="text-[9px]"] { font-size: 11.25px; }
+html.fs-muy-grande [class*="text-[9.5px]"] { font-size: 11.88px; }
+html.fs-muy-grande [class*="text-[10px]"] { font-size: 12.5px; }
+html.fs-muy-grande [class*="text-[10.5px]"] { font-size: 13.12px; }
+html.fs-muy-grande [class*="text-[11px]"] { font-size: 13.75px; }
+html.fs-muy-grande [class*="text-[11.5px]"] { font-size: 14.38px; }
+html.fs-muy-grande [class*="text-[15px]"] { font-size: 18.75px; }
+html.fs-muy-grande [class*="text-[17px]"] { font-size: 21.25px; }
+
+html.alto-contraste {
+  --color-line: #6b6b80;
+  --color-line-soft: #a3a3b5;
+  --color-ink-2: #14141f;
+  --color-muted-ink: #3a3a4c;
+  --color-faint: #4f4f64;
+  --color-fainter: #66667a;
+}
+html.dark.alto-contraste {
+  --color-line: #8c8c8c;
+  --color-line-soft: #5c5c5c;
+  --color-ink-2: #f5f5f5;
+  --color-muted-ink: #e0e0e0;
+  --color-faint: #c8c8c8;
+  --color-fainter: #ababab;
+}
+html.botones-grandes button,
+html.botones-grandes select,
+html.botones-grandes a[role="button"],
+html.botones-grandes input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) { min-height: 2.75rem; }
+html.botones-grandes button[class*="w-7"],
+html.botones-grandes button[class*="w-8"],
+html.botones-grandes button[class*="w-9"] { min-width: 2.75rem; }
+html.sin-animaciones *,
+html.sin-animaciones *::before,
+html.sin-animaciones *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}

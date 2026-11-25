@@ -1,5 +1,8 @@
 'use client'
 import { useState, useEffect, useRef, useCallback } from 'react'
+import { usePrefs } from '@/lib/prefs'
+import { vigilanteSugerido } from '@/lib/turnos'
+import { reproducir } from '@/lib/sonidos'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import {
   QrCode, Camera, X, RefreshCw, LogIn, LogOut, Search,
@@ -62,6 +65,9 @@ export default function RegistrarPropietarioModal({ onSuccess }: { onSuccess?: (
   const [placaSelec, setPlacaSelec] = useState('')
   const [vigilantes, setVigilantes] = useState<{ id: string; nombre: string }[]>([])
   const [vigilanteId, setVigilanteId] = useState('')
+  const prefs = usePrefs()
+  const prefsRef = useRef(prefs)
+  prefsRef.current = prefs
   const [accionHecha, setAccionHecha] = useState<'entrada' | 'salida' | null>(null)
 
   // Búsqueda manual
@@ -82,7 +88,7 @@ export default function RegistrarPropietarioModal({ onSuccess }: { onSuccess?: (
   useEffect(() => {
     if (open) {
       resetearTodo()
-      getVigilantesQR().then(setVigilantes).catch(() => { })
+      getVigilantesQR().then(v => { setVigilantes(v); setVigilanteId(vigilanteSugerido(v as any, prefsRef.current.vigilanteDefecto)) }).catch(() => { })
       getApartamentosConVehiculos().then(({ apartamentos, vehiculos }) => {
         // Solo torres/apartamentos que tienen al menos un vehículo activo registrado
         const conVehiculo = new Set(vehiculos.map((v: any) => `${v.torre}-${v.numero}`))
@@ -146,6 +152,7 @@ export default function RegistrarPropietarioModal({ onSuccess }: { onSuccess?: (
               setProcesando(true)
               const res = await validarQR(barcodes[0].rawValue)
               setProcesando(false)
+              reproducir(res.ok ? 'ok' : 'error')
               procesarResultadoQR(res)
             }
           } catch { }
@@ -214,8 +221,10 @@ export default function RegistrarPropietarioModal({ onSuccess }: { onSuccess?: (
         },
       })
       setAccionHecha(tipoAcceso)
+      reproducir('ok')
       onSuccess?.()
     } catch (err: any) {
+      reproducir('error')
       setErrorGeneral(err.message || 'No se pudo registrar el acceso.')
     }
     setProcesando(false)
@@ -277,7 +286,7 @@ export default function RegistrarPropietarioModal({ onSuccess }: { onSuccess?: (
 
               <button
                 onClick={abrirCamara}
-                className="w-full flex items-center justify-center gap-2.5 px-6 py-3.5 bg-gradient-to-r from-brand to-brand-2 text-brand-ink rounded-2xl text-sm font-black shadow-[0_10px_20px_-10px_rgba(59,130,246,0.85)] hover:brightness-105 transition-all active:scale-[0.97]"
+                className="w-full flex items-center justify-center gap-2.5 px-6 py-3.5 bg-gradient-to-r from-brand to-brand-2 text-brand-ink rounded-2xl text-sm font-black shadow-[0_10px_20px_-10px_color-mix(in_srgb,var(--color-brand-2)_85%,transparent)] hover:brightness-105 transition-all active:scale-[0.97]"
               >
                 <Camera size={18} /> Escanear código QR
               </button>

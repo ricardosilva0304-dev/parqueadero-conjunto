@@ -4,6 +4,10 @@ import "./globals.css"
 import { SWRegister } from "@/components/sw-register"
 import { ThemeSync } from "@/components/theme-sync"
 import { SCRIPT_TEMA_INICIAL } from "@/lib/theme"
+import { SCRIPT_MARCA_INICIAL } from "@/lib/brand"
+import { SCRIPT_PREFS_INICIAL } from "@/lib/prefs"
+import { PrefsSync } from "@/components/prefs-sync"
+import { InactividadGuard } from "@/components/inactividad-guard"
 
 const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin"], display: "swap" })
 
@@ -43,10 +47,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         {/* Aplica el tema antes de pintar para evitar el destello claro → oscuro */}
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA_INICIAL }} />
+        {/* Color de marca y preferencias del dispositivo (tamaño de letra, contraste…) */}
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_MARCA_INICIAL }} />
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_PREFS_INICIAL }} />
       </head>
       <body className="min-h-full bg-app text-ink">
         {children}
         <ThemeSync />
+        <PrefsSync />
+        <InactividadGuard />
         <SWRegister />
       </body>
     </html>

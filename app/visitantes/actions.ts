@@ -1,5 +1,6 @@
 'use server'
 import { createClient } from '@/lib/supabase/server'
+import { requierePermiso } from '@/lib/permisos-server'
 import { revalidatePath } from 'next/cache'
 import { hoyCol, primerDiaMesCol, diaColAUTC } from '@/lib/utils'
 
@@ -38,7 +39,7 @@ export async function getNextReceiptNumber(): Promise<number> {
 export async function getVigilantes() {
   const supabase = await createClient()
   const { data } = await supabase
-    .from('vigilantes').select('id, nombre').eq('activo', true).order('nombre')
+    .from('vigilantes').select('id, nombre, activo, turno_inicio, turno_fin, dias_turno').eq('activo', true).order('nombre')
   return data || []
 }
 
@@ -113,7 +114,7 @@ export async function editarRegistro(
   }
 ): Promise<{ ok: boolean; error?: string }> {
   try {
-    const { supabase, user } = await verificarAdmin()
+    const { supabase, user } = await requierePermiso('editar_registros')
 
     const { data: antes } = await supabase
       .from('registros')
@@ -155,7 +156,7 @@ export async function editarRegistro(
 // Guarda todos los datos del registro en audit_log antes de borrar.
 export async function eliminarRegistroAdmin(id: string): Promise<{ ok: boolean; error?: string }> {
   try {
-    const { supabase, user } = await verificarAdmin()
+    const { supabase, user } = await requierePermiso('eliminar_registros')
 
     const { data: reg } = await supabase
       .from('registros')

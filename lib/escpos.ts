@@ -7,6 +7,8 @@
 //   Font B (condensada): 56 chars/línea — datos (tipo, visita, fechas)
 // ─────────────────────────────────────────────────────────────
 
+import { textoGracia } from './config'
+
 const ESC = 0x1b
 const GS = 0x1d
 const LF = 0x0a
@@ -155,10 +157,22 @@ export interface DatosRecibo {
     nit?: string
     direccion?: string
     email_contacto?: string
+    telefono?: string
+    mensaje_recibo?: string
+    horas_gracia?: number
+    electrica_exenta?: boolean
+}
+
+export interface OpcionesRecibo {
+    /** Ancho del papel: 80 mm (42/56 columnas) o 58 mm (32/42 columnas) */
+    ancho_mm?: 58 | 80
 }
 
 // ─────────────────────────────────────────────────────────────
-export function generarBytesRecibo(d: DatosRecibo): Uint8Array {
+export function generarBytesRecibo(d: DatosRecibo, opciones: OpcionesRecibo = {}): Uint8Array {
+    const estrecho = opciones.ancho_mm === 58
+    const A = estrecho ? 32 : COLS_A   // Font A
+    const B = estrecho ? 42 : COLS_B   // Font B
     const bytes: number[] = []
     const push = (...b: number[][]) => b.forEach(a => bytes.push(...a))
     const txt = (s: string) => strBytes(s)
@@ -184,15 +198,16 @@ export function generarBytesRecibo(d: DatosRecibo): Uint8Array {
     push(txt('NIT ' + nit + '\n'))
     push(txt(dir + '\n'))
     push(txt(email + '\n'))
+    if (d.telefono) push(txt('Tel. ' + d.telefono + '\n'))
 
     // ── TÍTULO + Nº RECIBO en una línea ──────────────────────────
-    push(divider('-', COLS_B))
+    push(divider('-', B))
     push(CMD_LEFT)
     // "RECIBO PARQUEADERO  Visitante  #3" todo en una sola línea compacta
     push(CMD_BOLD_ON)
-    push(rowBytes('PARQUEADERO VISITANTE', '#' + d.numero_recibo, COLS_B))
+    push(rowBytes('PARQUEADERO VISITANTE', '#' + d.numero_recibo, B))
     push(CMD_BOLD_OFF)
-    push(divider('-', COLS_B))
+    push(divider('-', B))
 
     // ── PLACA: DOBLE ancho+alto (2×2) — legible sin ocupar 3 líneas ─
     push(CMD_FONT_A, CMD_CENTER)
@@ -203,20 +218,20 @@ export function generarBytesRecibo(d: DatosRecibo): Uint8Array {
 
     // ── DATOS compactos en Font B ─────────────────────────────────
     push(CMD_FONT_B, CMD_LEFT)
-    push(divider('-', COLS_B))
-    push(rowBytes('Tipo:', d.tipo_vehiculo, COLS_B))
-    push(rowBytes('Visita a:', ubicacion, COLS_B))
+    push(divider('-', B))
+    push(rowBytes('Tipo:', d.tipo_vehiculo, B))
+    push(rowBytes('Visita a:', ubicacion, B))
     // Entrada y salida: fecha completa en una línea (cabe en 56 cols)
-    push(rowBytes('Entrada:', fmtFecha(d.fecha_entrada), COLS_B))
-    push(rowBytes('Salida: ', fmtFecha(d.fecha_salida || ahoraCol), COLS_B))
+    push(rowBytes('Entrada:', fmtFecha(d.fecha_entrada), B))
+    push(rowBytes('Salida: ', fmtFecha(d.fecha_salida || ahoraCol), B))
 
     // Vigilantes en la misma sección, sin divisor extra
-    if (d.vigilanteEntrada) push(rowBytes('Vig.entrada:', d.vigilanteEntrada, COLS_B))
-    if (d.vigilanteSalida) push(rowBytes('Vig.salida: ', d.vigilanteSalida, COLS_B))
+    if (d.vigilanteEntrada) push(rowBytes('Vig.entrada:', d.vigilanteEntrada, B))
+    if (d.vigilanteSalida) push(rowBytes('Vig.salida: ', d.vigilanteSalida, B))
 
     // ── TOTAL ────────────────────────────────────────────────────
     push(CMD_FONT_A)
-    push(divider('=', COLS_A))
+    push(divider('=', A))
     push(CMD_CENTER, CMD_BOLD_ON)
     push(txt('TOTAL A PAGAR\n'))
     push(CMD_BOLD_OFF)
@@ -229,12 +244,12 @@ export function generarBytesRecibo(d: DatosRecibo): Uint8Array {
         push(CMD_DOUBLE_HEIGHT, CMD_BOLD_ON)
         push(txt('SIN COSTO\n'))
         push(CMD_NORMAL, CMD_BOLD_OFF)
-        push(txt('(Primeras 2 horas gratuitas)\n'))
+        push(txt(d.electrica_exenta ? '(Vehiculo electrico sin cobro)\n' : `(Primeras ${textoGracia(d.horas_gracia ?? 2)} gratuitas)\n`))
     }
 
     // ── PAGO PENDIENTE ───────────────────────────────────────────
     if (d.estado_pago === 'pendiente') {
-        push(divider('*', COLS_A))
+        push(divider('*', A))
         push(CMD_CENTER, CMD_BOLD_ON)
         push(txt('*** PAGO PENDIENTE ***\n'))
         push(CMD_BOLD_OFF)
@@ -243,13 +258,13 @@ export function generarBytesRecibo(d: DatosRecibo): Uint8Array {
             push(txt(d.motivo_pendiente + '\n'))
             push(CMD_FONT_A)
         }
-        push(divider('*', COLS_A))
+        push(divider('*', A))
     }
 
     // ── PIE compacto ─────────────────────────────────────────────
     push(CMD_FONT_B, CMD_CENTER)
-    push(divider('-', COLS_B))
-    push(txt('Gracias por su visita! Conserve este recibo.\n'))
+    push(divider('-', B))
+    push(txt((d.mensaje_recibo?.trim() || 'Gracias por su visita! Conserve este recibo.').slice(0, B * 2) + '\n'))
     push(CMD_BOLD_ON)
     push(txt(fmtFecha(ahoraCol) + '\n'))
     push(CMD_BOLD_OFF)

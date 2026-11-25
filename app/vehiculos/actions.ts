@@ -3,16 +3,13 @@
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { randomBytes } from 'crypto'
+import { requierePermiso } from '@/lib/permisos-server'
 
 // ✅ FIX: verificarAdmin ahora devuelve también { user } para poder
 // usarlo en audit_log. Antes sólo devolvía supabase y el user se perdía.
+// Admin, o vigilante con el permiso «Gestionar vehículos y QR» (Configuración → Permisos)
 async function verificarAdmin() {
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) throw new Error('No autenticado')
-    const { data } = await supabase.from('perfiles').select('rol').eq('id', user.id).single()
-    if (data?.rol !== 'admin') throw new Error('Solo el administrador puede modificar vehículos.')
-    return { supabase, user }
+    return requierePermiso('gestionar_vehiculos')
 }
 
 async function auditLog(supabase: any, payload: object) {

@@ -437,7 +437,7 @@ export default function HistorialPage() {
                                 disabled={isPending}
                                 className="shrink-0 h-12 flex items-center justify-center gap-2 px-4 rounded-2xl bg-gradient-to-r from-brand to-brand-2 text-brand-ink
                                     text-sm font-black hover:brightness-105 active:scale-[0.97] transition-all disabled:opacity-50
-                                    shadow-[0_10px_20px_-12px_rgba(59,130,246,0.85)]"
+                                    shadow-[0_10px_20px_-12px_color-mix(in_srgb,var(--color-brand-2)_85%,transparent)]"
                             >
                                 <Search size={15} />
                                 <span className="hidden sm:inline">Buscar</span>

@@ -3,6 +3,10 @@ import { useState, useEffect, useRef } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { getNextReceiptNumber, registrarVisitante, getVigilantes } from '@/app/visitantes/actions'
 import { createClient } from '@/lib/supabase/client'
+import { useConfig } from '@/lib/config-store'
+import { usePrefs, recordarApto } from '@/lib/prefs'
+import { vigilanteSugerido, type VigilanteTurno } from '@/lib/turnos'
+import { reproducir } from '@/lib/sonidos'
 import {
   Plus, Search, User, X, Car, Bike, AlertCircle, CheckCircle2, Zap, PartyPopper,
   Building2, ShieldCheck, UserPlus
@@ -57,20 +61,32 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
   const [placa, setPlaca] = useState('')
   const [errorPlaca, setErrorPlaca] = useState('')
   const [placaValida, setPlacaValida] = useState(false)
-  const [vigilantes, setVigilantes] = useState<{ id: string; nombre: string }[]>([])
+  const [vigilantes, setVigilantes] = useState<VigilanteTurno[]>([])
   const [vigilanteId, setVigilanteId] = useState('')
   const [tipoVehiculo, setTipoVehiculo] = useState<'carro' | 'moto'>('carro')
   const [salonComunal, setSalonComunal] = useState(false)
   const busquedaRef = useRef<HTMLInputElement>(null)
   const supabase = useRef(createClient()).current
+  const cfg = useConfig()
+  const prefs = usePrefs()
+  const [ocupados, setOcupados] = useState<{ carro: number; moto: number }>({ carro: 0, moto: 0 })
 
   useEffect(() => {
     if (open) {
       getNextReceiptNumber().then(setRecibo)
-      getVigilantes().then(setVigilantes)
+      // Los tres vigilantes comparten usuario: se sugiere el que está de turno (o el fijado en este equipo)
+      getVigilantes().then(v => { setVigilantes(v); setVigilanteId(vigilanteSugerido(v, prefs.vigilanteDefecto)) })
+      // Cupos: cuántos vehículos hay adentro ahora
+      supabase.from('registros').select('tipo_vehiculo').eq('estado_registro', 'activo').then(({ data }) => {
+        const d = data ?? []
+        setOcupados({
+          carro: d.filter(r => r.tipo_vehiculo?.toLowerCase() === 'carro').length,
+          moto: d.filter(r => r.tipo_vehiculo?.toLowerCase() === 'moto').length,
+        })
+      })
       setBusqueda(''); setPropietario(null); setErrorBusqueda('')
       setErrorSubmit(''); setPlaca(''); setErrorPlaca(''); setPlacaValida(false)
-      setVigilanteId(''); setTipoVehiculo('carro'); setSalonComunal(false)
+      setVigilanteId(''); setTipoVehiculo(prefs.tipoDefecto); setSalonComunal(false)
       setTimeout(() => busquedaRef.current?.focus(), 100)
     }
   }, [open])
@@ -123,7 +139,14 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
     : placaInfo?.tipo === 'moto' || placaInfo?.tipo === 'electrica' ? 'moto'
       : tipoVehiculo
 
-  const puedeGuardar = (!!propietario || salonComunal) && placaValida && !!vigilanteId
+  // Capacidad (Configuración → Capacidad)
+  const cupo = tipoEfectivo === 'moto' ? cfg.capacidad.cupos_motos : cfg.capacidad.cupos_carros
+  const adentro = tipoEfectivo === 'moto' ? ocupados.moto : ocupados.carro
+  const sinCupo = cupo !== null && adentro >= cupo
+  const bloqueadoPorCupo = sinCupo && cfg.capacidad.bloquear
+  const nombreTipo = tipoEfectivo === 'moto' ? 'motos' : 'carros'
+
+  const puedeGuardar = (!!propietario || salonComunal) && placaValida && !!vigilanteId && !bloqueadoPorCupo
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -142,9 +165,12 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
         numero_recibo: recibo,
         vigilante_entrada_id: vigilanteId,
       })
+      if (propietario) recordarApto(`${propietario.torre}-${propietario.numero}`)
+      reproducir('ok')
       setOpen(false)
       onSuccess?.()
     } catch (err: any) {
+      reproducir('error')
       setErrorSubmit(err?.message || 'Error al registrar. Intenta de nuevo.')
     } finally {
       setLoading(false)
@@ -154,7 +180,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <button className="w-full flex items-center justify-center gap-2 px-3 py-3 rounded-2xl bg-gradient-to-r from-brand to-brand-2 text-brand-ink text-sm font-black shadow-[0_10px_20px_-10px_rgba(59,130,246,0.85)] hover:brightness-105 transition-all active:scale-[0.97]">
+        <button className="w-full flex items-center justify-center gap-2 px-3 py-3 rounded-2xl bg-gradient-to-r from-brand to-brand-2 text-brand-ink text-sm font-black shadow-[0_10px_20px_-10px_color-mix(in_srgb,var(--color-brand-2)_85%,transparent)] hover:brightness-105 transition-all active:scale-[0.97]">
           <Plus size={16} className="shrink-0" /> Visitante
         </button>
       </DialogTrigger>
@@ -243,10 +269,21 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
                   ) : (
                     <button type="button" onClick={() => buscarPropietario()}
                       disabled={buscando || !busqueda.trim()}
-                      className="w-12 h-12 flex items-center justify-center rounded-xl bg-gradient-to-br from-brand to-brand-3 text-brand-ink shadow-[0_8px_16px_-8px_rgba(14,165,233,0.8)] hover:brightness-105 transition-all disabled:opacity-40 shrink-0">
+                      className="w-12 h-12 flex items-center justify-center rounded-xl bg-gradient-to-br from-brand to-brand-3 text-brand-ink shadow-[0_8px_16px_-8px_color-mix(in_srgb,var(--color-brand-3)_80%,transparent)] hover:brightness-105 transition-all disabled:opacity-40 shrink-0">
                       {buscando ? <div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> : <Search size={16} />}
                     </button>
                   )}
+                </div>
+              )}
+              {!salonComunal && !propietario && (prefs.aptosFavoritos.length > 0 || prefs.aptosRecientes.length > 0) && (
+                <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Apartamentos frecuentes">
+                  {[...new Set([...prefs.aptosFavoritos, ...prefs.aptosRecientes])].slice(0, 10).map(clave => (
+                    <button key={clave} type="button"
+                      onClick={() => { setBusqueda(clave); setErrorBusqueda(''); buscarPropietario(clave) }}
+                      className="px-2.5 py-1.5 rounded-lg border border-line bg-surface-2 text-[11px] font-extrabold text-ink-2 hover:bg-tint-amber-2 hover:border-tint-amber-line active:scale-95 transition-all tabular-nums">
+                      {prefs.aptosFavoritos.includes(clave) ? '★ ' : ''}T{clave.split('-')[0]} · {clave.split('-')[1]}
+                    </button>
+                  ))}
                 </div>
               )}
               {!salonComunal && (
@@ -335,7 +372,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
                       className={`
                         flex flex-col items-center justify-center gap-1.5 h-[72px] rounded-xl border font-bold text-xs transition-all
                         ${esEfectivo
-                          ? 'border-transparent bg-gradient-to-br from-brand to-brand-3 text-brand-ink shadow-[0_10px_18px_-10px_rgba(14,165,233,0.85)]'
+                          ? 'border-transparent bg-gradient-to-br from-brand to-brand-3 text-brand-ink shadow-[0_10px_18px_-10px_color-mix(in_srgb,var(--color-brand-3)_85%,transparent)]'
                           : 'border-line-soft bg-surface-3 text-faint hover:border-line'}
                         ${bloqueadoPorPlaca ? 'cursor-default' : 'cursor-pointer'}
                       `}
@@ -350,6 +387,18 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
                 <p className="text-[11px] text-muted-ink mt-1.5 ml-0.5">Detectado por la placa</p>
               )}
             </div>
+
+            {cupo !== null && (sinCupo || adentro / (cupo || 1) >= cfg.alertas.capacidad.porcentaje / 100) && (
+              <div role={sinCupo ? 'alert' : 'status'}
+                className={`flex items-start gap-2.5 px-4 py-3 rounded-xl border ${sinCupo ? 'bg-red-50 border-red-100' : 'bg-amber-50 border-amber-100'}`}>
+                <AlertCircle size={15} className={`shrink-0 mt-0.5 ${sinCupo ? 'text-red-500' : 'text-amber-500'}`} />
+                <p className={`text-xs font-semibold ${sinCupo ? 'text-red-600 dark:text-red-300' : 'text-amber-700 dark:text-amber-300'}`}>
+                  {sinCupo
+                    ? `Cupos de ${nombreTipo} agotados (${adentro} de ${cupo}). ${bloqueadoPorCupo ? 'No se puede registrar otra entrada.' : 'Puedes registrarlo, pero revisa antes de dejarlo entrar.'}`
+                    : `Quedan pocos cupos de ${nombreTipo}: ${adentro} de ${cupo} ocupados.`}
+                </p>
+              </div>
+            )}
 
             {/* Vigilante */}
             <div>
@@ -384,7 +433,7 @@ export default function RegistroVisitanteModal({ onSuccess }: { onSuccess?: () =
 
           <button type="submit" disabled={loading || !puedeGuardar}
             className="w-full h-14 rounded-xl bg-gradient-to-r from-brand to-brand-3 text-brand-ink text-sm font-extrabold
-                       shadow-[0_12px_24px_-12px_rgba(14,165,233,0.85)] hover:brightness-105 active:scale-[0.98] transition-all
+                       shadow-[0_12px_24px_-12px_color-mix(in_srgb,var(--color-brand-3)_85%,transparent)] hover:brightness-105 active:scale-[0.98] transition-all
                        disabled:opacity-40 disabled:cursor-not-allowed
                        flex items-center justify-center gap-2">
             {loading

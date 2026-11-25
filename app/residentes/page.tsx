@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { guardarApartamento } from './actions'
+import { useConfig } from '@/lib/config-store'
 import { Sidebar } from '@/components/sidebar'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import {
@@ -157,7 +158,10 @@ function VentanaApto({ numero, apto, clickeable, activa, isAdmin, onAbrir }: {
 
 export default function ResidentesPage() {
     const [apartamentosBD, setApartamentosBD] = useState<any[]>([])
-    const [isAdmin, setIsAdmin] = useState(false)
+    const [esAdminReal, setIsAdmin] = useState(false)
+    // El admin edita siempre; el vigilante solo si el admin activó «Editar propietarios» (Configuración → Permisos)
+    const permisosCfg = useConfig().permisos
+    const isAdmin = esAdminReal || permisosCfg.editar_propietarios
     const [perfilCargado, setPerfilCargado] = useState(false)
     const [torreActiva, setTorreActiva] = useState('5')
     const [vista, setVista] = useState<'edificio' | 'lista'>('edificio')
@@ -316,7 +320,7 @@ export default function ResidentesPage() {
                         {!isAdmin && titular.telefono && (
                             <a href={`tel:${titular.telefono}`}
                                 className="flex items-center justify-center gap-2 h-12 rounded-xl bg-gradient-to-r from-brand to-brand-2 text-brand-ink text-sm font-black
-                                    shadow-[0_12px_24px_-12px_rgba(59,130,246,0.85)] hover:brightness-105 active:scale-[0.98] transition-all">
+                                    shadow-[0_12px_24px_-12px_color-mix(in_srgb,var(--color-brand-2)_85%,transparent)] hover:brightness-105 active:scale-[0.98] transition-all">
                                 <Phone size={16} /> Llamar al titular
                             </a>
                         )}
@@ -396,7 +400,7 @@ export default function ResidentesPage() {
                             Cancelar
                         </button>
                         <button type="submit" disabled={guardando}
-                            className="flex-1 py-3 rounded-xl bg-gradient-to-r from-brand to-brand-2 text-brand-ink text-sm font-black shadow-[0_12px_24px_-12px_rgba(59,130,246,0.85)] hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50">
+                            className="flex-1 py-3 rounded-xl bg-gradient-to-r from-brand to-brand-2 text-brand-ink text-sm font-black shadow-[0_12px_24px_-12px_color-mix(in_srgb,var(--color-brand-2)_85%,transparent)] hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50">
                             {guardando ? 'Guardando...' : 'Guardar'}
                         </button>
                     </div>

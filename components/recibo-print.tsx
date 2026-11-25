@@ -7,6 +7,8 @@
 // ─────────────────────────────────────────────────────────────
 import React from 'react'
 import { fmtCol } from '@/lib/utils'
+import { useConfig } from '@/lib/config-store'
+import { textoGracia } from '@/lib/config'
 
 function fmt(iso: string) {
   return fmtCol(iso, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true })
@@ -33,9 +35,14 @@ export type InfoCondominio = {
   nit?: string | null
   direccion?: string | null
   email_contacto?: string | null
+  telefono?: string | null
+  mensaje_recibo?: string | null
+  logo_data?: string | null
 }
 
-const FALLBACK: Required<InfoCondominio> = {
+type InfoBasica = Pick<Required<InfoCondominio>, 'nombre_condominio' | 'nombre_linea2' | 'nit' | 'direccion' | 'email_contacto'>
+
+const FALLBACK: InfoBasica = {
   nombre_condominio: 'Agrupación Residencial',
   nombre_linea2: 'El Parque de las Flores',
   nit: '832.011.421-3',
@@ -52,24 +59,32 @@ export const ReciboPrint = React.forwardRef(({
   vigilanteSalida?: string | null
   infoCondominio?: InfoCondominio
 }, ref: any) => {
+  const cfg = useConfig()
   if (!data) return null
   const ahora = new Date().toISOString()
   const esPendiente = data.estado_pago === 'pendiente'
 
-  const info: Required<InfoCondominio> = {
-    nombre_condominio: infoCondominio?.nombre_condominio || FALLBACK.nombre_condominio,
-    nombre_linea2: infoCondominio?.nombre_linea2 || FALLBACK.nombre_linea2,
-    nit: infoCondominio?.nit || FALLBACK.nit,
-    direccion: infoCondominio?.direccion || FALLBACK.direccion,
-    email_contacto: infoCondominio?.email_contacto || FALLBACK.email_contacto,
+  // Primero lo que llegue por props, luego la configuración del admin y por último los valores de siempre
+  const info: InfoBasica = {
+    nombre_condominio: infoCondominio?.nombre_condominio || cfg.nombre_condominio || FALLBACK.nombre_condominio,
+    nombre_linea2: infoCondominio?.nombre_linea2 || cfg.nombre_linea2 || FALLBACK.nombre_linea2,
+    nit: infoCondominio?.nit || cfg.nit || FALLBACK.nit,
+    direccion: infoCondominio?.direccion || cfg.direccion || FALLBACK.direccion,
+    email_contacto: infoCondominio?.email_contacto || cfg.email_contacto || FALLBACK.email_contacto,
   }
+  const telefono = infoCondominio?.telefono || cfg.telefono
+  const mensaje = infoCondominio?.mensaje_recibo || cfg.mensaje_recibo
+  const logo = infoCondominio?.logo_data || cfg.logo_data || '/logo-parque.png'
+  const exenta = cfg.electricas_gratis && data.placa?.toUpperCase() === 'ELECTRICA'
+  const anchoPagina = cfg.impresion.ancho_mm === 58 ? '58mm' : '80mm'
+  const anchoRecibo = cfg.impresion.ancho_mm === 58 ? '50mm' : '72mm'
 
   return (
     <>
       <style>{`
         /* ── PANTALLA ──────────────────────────────────────────── */
         .recibo-wrap {
-          width: 72mm;
+          width: ${anchoRecibo};
           margin: 0 auto;
           padding: 4mm 3mm;
           font-family: 'Courier New', Courier, monospace;
@@ -83,13 +98,13 @@ export const ReciboPrint = React.forwardRef(({
         /* ── IMPRESIÓN (fallback navegador) ────────────────────── */
         @media print {
           @page {
-            size: 80mm auto;
+            size: ${anchoPagina} auto;
             margin: 0;
           }
           html, body {
             margin: 0 !important;
             padding: 0 !important;
-            width: 80mm !important;
+            width: ${anchoPagina} !important;
             background: #fff !important;
           }
           * {
@@ -97,8 +112,8 @@ export const ReciboPrint = React.forwardRef(({
             print-color-adjust: exact !important;
           }
           .recibo-wrap {
-            width: 72mm !important;
-            max-width: 72mm !important;
+            width: ${anchoRecibo} !important;
+            max-width: ${anchoRecibo} !important;
             margin: 0 auto !important;
             padding: 3mm 3mm 8mm !important;
             font-size: 9.5pt !important;
@@ -206,7 +221,7 @@ export const ReciboPrint = React.forwardRef(({
 
       <div ref={ref} className="print-only recibo-wrap">
 
-        <LogoRecibo src="/logo-parque.png" />
+        <LogoRecibo src={logo} />
 
         {/* ENCABEZADO */}
         <div className="recibo-center">
@@ -221,6 +236,7 @@ export const ReciboPrint = React.forwardRef(({
           {info.nit && <div style={{ fontSize: '8pt', marginTop: '2px' }}>NIT {info.nit}</div>}
           {info.direccion && <div style={{ fontSize: '8pt' }}>{info.direccion}</div>}
           {info.email_contacto && <div style={{ fontSize: '8pt' }}>{info.email_contacto}</div>}
+          {telefono && <div style={{ fontSize: '8pt' }}>Tel. {telefono}</div>}
         </div>
 
         <hr className="recibo-hr-dashed" />
@@ -299,7 +315,7 @@ export const ReciboPrint = React.forwardRef(({
             <div className="recibo-total-label">Total a pagar</div>
             <div className="recibo-total-value" style={{ fontSize: '20pt' }}>Sin costo</div>
             <div style={{ fontSize: '8pt', textAlign: 'center', color: '#555', marginTop: '2px' }}>
-              Primeras 2 horas gratuitas
+              {exenta ? 'Vehículo eléctrico sin cobro' : `Primeras ${textoGracia(cfg.horas_gracia)} gratuitas`}
             </div>
           </>
         )}
@@ -322,8 +338,10 @@ export const ReciboPrint = React.forwardRef(({
 
         {/* PIE */}
         <div className="recibo-center" style={{ fontSize: '8pt', color: '#444', lineHeight: '1.6' }}>
-          <div>¡Gracias por su visita!</div>
-          <div>Conserve este recibo para cualquier reclamo.</div>
+          {mensaje ? <div>{mensaje}</div> : (<>
+            <div>¡Gracias por su visita!</div>
+            <div>Conserve este recibo para cualquier reclamo.</div>
+          </>)}
           <div style={{ marginTop: '4px', color: '#000', fontWeight: 700 }}>{fmt(ahora)}</div>
         </div>
 

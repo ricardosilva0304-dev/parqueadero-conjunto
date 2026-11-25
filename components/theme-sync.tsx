@@ -8,6 +8,8 @@ import {
   HORARIO_POR_DEFECTO, EVENTO_TEMA,
   type HorarioTema, type ModoTema,
 } from '@/lib/theme'
+import { publicarConfig } from '@/lib/config-store'
+import { aplicarMarca } from '@/lib/brand'
 
 /**
  * Mantiene el tema (clase `dark` en <html>) sincronizado, en tiempo real y sin recargar:
@@ -15,6 +17,7 @@ import {
  *  - Modo claro / oscuro: el tema queda fijo, sin importar la hora.
  *  - Si el admin cambia las horas, todos los usuarios conectados lo reciben al instante
  *    (Supabase Realtime sobre la tabla `configuracion`).
+ * También reparte la configuración al resto de la app (lib/config-store.ts) y aplica el color de marca.
  * No pinta nada; el valor inicial lo pone el script de <head> (ver layout.tsx).
  */
 export function ThemeSync() {
@@ -39,8 +42,11 @@ export function ThemeSync() {
       timer = setTimeout(programar, msHastaProximoCambio(horario) + 500)
     }
 
-    const recibirHorario = (fila: { tema_oscuro_desde?: string | null; tema_claro_desde?: string | null; tema_modo?: string | null } | null) => {
+    const recibirHorario = (fila: { tema_oscuro_desde?: string | null; tema_claro_desde?: string | null; tema_modo?: string | null; color_marca?: string | null } | null) => {
       if (!fila) return
+      // La configuración completa queda disponible para toda la app (useConfig) y el color de marca se aplica
+      publicarConfig(fila)
+      aplicarMarca(fila.color_marca || 'cian')
       modo = normalizarModo(fila.tema_modo)
       guardarModo(modo)
       horario = {
@@ -68,8 +74,9 @@ export function ThemeSync() {
     // Tiempo real: el admin cambia las horas → todos se actualizan sin recargar.
     const canal = supabase
       .channel('tema_horario')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'configuracion' },
-        (payload) => recibirHorario(payload.new as any))
+      // Se vuelve a consultar la fila completa: en el evento en tiempo real los campos grandes
+      // que no cambiaron (p. ej. el logo) no vienen incluidos.
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'configuracion' }, () => { consultar() })
       .subscribe()
 
     // Red de seguridad: si el equipo estuvo en reposo o la pestaña en segundo plano.

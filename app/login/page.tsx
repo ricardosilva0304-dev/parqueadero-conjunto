@@ -5,7 +5,7 @@
 // El Client Component usa useActionState para mostrar los errores que
 // devuelve el server action login() (credenciales incorrectas, rate limit...).
 
-import { useActionState, useState } from 'react'
+import { useActionState, useEffect, useState } from 'react'
 import { login } from './actions'
 import { AlertCircle, IdCard, Lock, Eye, EyeOff, LogIn } from 'lucide-react'
 
@@ -54,6 +54,10 @@ const CLASE_INPUT = `
 `
 
 function LoginForm() {
+  // Aviso cuando la sesión se cerró por inactividad (lo pone components/inactividad-guard.tsx)
+  const [porInactividad, setPorInactividad] = useState(false)
+  useEffect(() => { setPorInactividad(new URLSearchParams(window.location.search).get('motivo') === 'inactividad') }, [])
+
   const [state, action, pending] = useActionState<ActionState, FormData>(loginAction, null)
   const [verClave, setVerClave] = useState(false)
 
@@ -104,6 +108,13 @@ function LoginForm() {
         </div>
       </div>
 
+      {porInactividad && !state?.error && (
+        <div role="status" className="flex items-start gap-3 px-3.5 py-3 bg-white/[0.05] border border-white/10 rounded-2xl">
+          <AlertCircle size={18} className="text-[#a5f3fc] shrink-0 mt-0.5" />
+          <p className="text-sm text-[#d4d4d4]">Tu sesión se cerró por inactividad. Ingresa de nuevo.</p>
+        </div>
+      )}
+
       {/* Mensaje de error visible para el usuario */}
       {state?.error && (
         <div role="alert" className="flex items-start gap-3 px-3.5 py-3 bg-rose-500/10 border border-rose-400/25 rounded-2xl">
@@ -117,7 +128,7 @@ function LoginForm() {
         disabled={pending}
         className="w-full h-12 mt-2 rounded-2xl text-[15px] font-bold text-brand-ink
           bg-gradient-to-r from-brand to-brand-2
-          shadow-[0_12px_28px_-12px_rgba(59,130,246,0.85)]
+          shadow-[0_12px_28px_-12px_color-mix(in_srgb,var(--color-brand-2)_85%,transparent)]
           hover:brightness-105 active:scale-[0.98]
           focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand
           transition-all duration-150 disabled:opacity-70 disabled:cursor-not-allowed

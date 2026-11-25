@@ -2,10 +2,11 @@
 // ─────────────────────────────────────────────────────────────
 // components/thermal-print-button.tsx
 // ─────────────────────────────────────────────────────────────
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Printer, Loader2, AlertTriangle, CheckCircle2 } from 'lucide-react'
 import { generarBytesRecibo, type DatosRecibo } from '@/lib/escpos'
 import { imprimirRecibo, obtenerImpresoras } from '@/lib/qztray'
+import { useConfig } from '@/lib/config-store'
 
 interface Props {
     datos: DatosRecibo
@@ -14,13 +15,17 @@ interface Props {
     /** Fallback: función que ejecuta window.print() */
     onFallback?: () => void
     className?: string
+    /** Imprime solo al aparecer (Configuración → Impresión → imprimir al registrar la salida) */
+    autoImprimir?: boolean
 }
 
 type Estado = 'idle' | 'imprimiendo' | 'ok' | 'error' | 'fallback'
 
 export default function ThermalPrintButton({
-    datos, impresora: impresoraFija, onFallback, className = ''
+    datos, impresora: impresoraProp, onFallback, className = '', autoImprimir = false
 }: Props) {
+    const cfg = useConfig()
+    const impresoraFija = impresoraProp || cfg.impresion.impresora || undefined
     const [estado, setEstado] = useState<Estado>('idle')
     const [mensaje, setMensaje] = useState('')
     const [impresoraDetectada, setImpresoraDetectada] = useState<string | null>(null)
@@ -30,7 +35,20 @@ export default function ThermalPrintButton({
         setMensaje('')
 
         try {
-            const bytes = generarBytesRecibo(datos)
+            // Datos del conjunto desde la configuración (lo que venga en `datos` tiene prioridad)
+            const base: Partial<DatosRecibo> = {
+                nombre_condominio: cfg.nombre_condominio ?? undefined,
+                nombre_linea2: cfg.nombre_linea2 ?? undefined,
+                nit: cfg.nit ?? undefined,
+                direccion: cfg.direccion ?? undefined,
+                email_contacto: cfg.email_contacto ?? undefined,
+                telefono: cfg.telefono ?? undefined,
+                mensaje_recibo: cfg.mensaje_recibo ?? undefined,
+                horas_gracia: cfg.horas_gracia,
+                electrica_exenta: cfg.electricas_gratis && datos.placa?.toUpperCase() === 'ELECTRICA',
+            }
+            const conocidos = Object.fromEntries(Object.entries(datos).filter(([, v]) => v !== null && v !== undefined)) as DatosRecibo
+            const bytes = generarBytesRecibo({ ...base, ...conocidos } as DatosRecibo, { ancho_mm: cfg.impresion.ancho_mm })
 
             // Si no hay impresora fija configurada, obtener la lista
             // para mostrar cuál se usó en el mensaje de éxito.
@@ -53,7 +71,7 @@ export default function ThermalPrintButton({
                 nombreFinal = impresoraFija ?? impresoraDetectada ?? undefined
             }
 
-            await imprimirRecibo(bytes, nombreFinal)
+            for (let i = 0; i < cfg.impresion.copias; i++) await imprimirRecibo(bytes, nombreFinal)
             setEstado('ok')
             setMensaje(nombreFinal ? `Enviado a: ${nombreFinal}` : '')
             setTimeout(() => { setEstado('idle'); setMensaje('') }, 3500)
@@ -91,6 +109,13 @@ export default function ThermalPrintButton({
             setTimeout(() => { setEstado('idle'); setMensaje('') }, 5000)
         }
     }
+
+    // Impresión automática (una sola vez al aparecer el botón)
+    const yaAuto = useRef(false)
+    useEffect(() => {
+        if (autoImprimir && !yaAuto.current) { yaAuto.current = true; handleImprimir() }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [autoImprimir])
 
     const base = `flex items-center justify-center gap-2 rounded-xl font-semibold
     text-sm transition-all active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed`

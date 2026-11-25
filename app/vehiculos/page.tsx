@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { guardarVehiculo, eliminarVehiculo, getVehiculos, getApartamentosTitulares, getHistorialVehiculo, type VehiculoPayload } from './actions'
 import { fmtHoraCol, fmtFechaTextoCol, hoyCol } from '@/lib/utils'
+import { useConfig } from '@/lib/config-store'
 import { Sidebar } from '@/components/sidebar'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import {
@@ -349,7 +350,10 @@ function FilaVehiculo({ v, titular, isAdmin, activa, onAbrir, onHistorial, onEdi
 }
 
 export default function VehiculosPage() {
-    const [isAdmin, setIsAdmin] = useState(false)
+    const [esAdminReal, setIsAdmin] = useState(false)
+    // El admin gestiona siempre; el vigilante solo si el admin activó «Gestionar vehículos y QR»
+    const permisosCfg = useConfig().permisos
+    const isAdmin = esAdminReal || permisosCfg.gestionar_vehiculos
     const [perfilListo, setPerfilListo] = useState(false)
     const [vehiculos, setVehiculos] = useState<Vehiculo[]>([])
     const [titulares, setTitulares] = useState<Titular[]>([])
@@ -579,7 +583,7 @@ export default function VehiculosPage() {
                             </button>
                             {isAdmin && (
                                 <button onClick={abrirNuevo}
-                                    className="shrink-0 h-12 flex items-center justify-center gap-2 px-4 rounded-2xl bg-gradient-to-r from-brand to-brand-2 text-brand-ink text-sm font-black hover:brightness-105 active:scale-[0.97] transition-all shadow-[0_10px_20px_-12px_rgba(59,130,246,0.85)]">
+                                    className="shrink-0 h-12 flex items-center justify-center gap-2 px-4 rounded-2xl bg-gradient-to-r from-brand to-brand-2 text-brand-ink text-sm font-black hover:brightness-105 active:scale-[0.97] transition-all shadow-[0_10px_20px_-12px_color-mix(in_srgb,var(--color-brand-2)_85%,transparent)]">
                                     <Plus size={17} />
                                     <span className="hidden sm:inline">Registrar vehículo</span>
                                 </button>
@@ -706,7 +710,7 @@ export default function VehiculosPage() {
                                     </button>
                                     {isAdmin && (
                                         <button onClick={abrirNuevo}
-                                            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-brand to-brand-2 text-brand-ink text-sm font-black hover:brightness-105 active:scale-[0.97] transition-all shadow-[0_10px_20px_-12px_rgba(59,130,246,0.85)]">
+                                            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-brand to-brand-2 text-brand-ink text-sm font-black hover:brightness-105 active:scale-[0.97] transition-all shadow-[0_10px_20px_-12px_color-mix(in_srgb,var(--color-brand-2)_85%,transparent)]">
                                             <Plus size={16} /> Registrar vehículo
                                         </button>
                                     )}
@@ -779,7 +783,7 @@ export default function VehiculosPage() {
                                     {selTitular?.titular_telefono && (
                                         <a href={`tel:${selTitular.titular_telefono}`}
                                             className="col-span-2 flex items-center justify-center gap-2 h-12 rounded-xl bg-gradient-to-r from-brand to-brand-2 text-brand-ink text-sm font-black
-                                                shadow-[0_12px_24px_-12px_rgba(59,130,246,0.85)] hover:brightness-105 active:scale-[0.98] transition-all">
+                                                shadow-[0_12px_24px_-12px_color-mix(in_srgb,var(--color-brand-2)_85%,transparent)] hover:brightness-105 active:scale-[0.98] transition-all">
                                             <Phone size={16} /> Llamar · {selTitular.titular_telefono}
                                         </a>
                                     )}
@@ -883,7 +887,7 @@ export default function VehiculosPage() {
                             <button type="button" onClick={() => setModalOpen(false)}
                                 className="flex-1 py-3 rounded-xl border border-line text-sm font-bold text-ink-2 hover:bg-surface-2 transition-colors">Cancelar</button>
                             <button type="submit" disabled={guardando}
-                                className="flex-1 py-3 rounded-xl bg-gradient-to-r from-brand to-brand-2 text-brand-ink text-sm font-black shadow-[0_12px_24px_-12px_rgba(59,130,246,0.85)] hover:brightness-105 active:scale-[0.97] transition-all disabled:opacity-50 disabled:shadow-none">
+                                className="flex-1 py-3 rounded-xl bg-gradient-to-r from-brand to-brand-2 text-brand-ink text-sm font-black shadow-[0_12px_24px_-12px_color-mix(in_srgb,var(--color-brand-2)_85%,transparent)] hover:brightness-105 active:scale-[0.97] transition-all disabled:opacity-50 disabled:shadow-none">
                                 {guardando ? 'Guardando…' : editando ? 'Guardar cambios' : 'Registrar'}
                             </button>
                         </div>

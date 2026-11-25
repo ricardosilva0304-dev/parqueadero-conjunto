@@ -77,7 +77,7 @@ const GRAD_SALIDA = 'from-[#9333ea] to-[#4c1d95]'
 // ── Piezas visuales ────────────────────────────────────────────
 function PillAcceso({ entrada }: { entrada: boolean }) {
   const grad = entrada
-    ? 'bg-gradient-to-r from-brand to-brand-2 text-brand-ink shadow-[0_6px_14px_-8px_rgba(59,130,246,0.8)]'
+    ? 'bg-gradient-to-r from-brand to-brand-2 text-brand-ink shadow-[0_6px_14px_-8px_color-mix(in_srgb,var(--color-brand-2)_80%,transparent)]'
     : `bg-gradient-to-r ${GRAD_SALIDA} text-white shadow-[0_6px_14px_-8px_rgba(76,29,149,0.6)]`
   return (
     <span className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide whitespace-nowrap ${grad}`}>

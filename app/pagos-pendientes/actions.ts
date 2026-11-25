@@ -1,6 +1,7 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
+import { requierePermiso } from '@/lib/permisos-server'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 
@@ -47,7 +48,7 @@ export async function getPagosPendientes() {
 }
 
 export async function marcarComoPagado(id: string) {
-    const { supabase, user } = await getAuthUser()
+    const { supabase, user } = await requierePermiso('marcar_pagado')
 
     // Obtener datos del registro antes de actualizar para incluirlos en el log
     const { data: registro } = await supabase

@@ -1,16 +1,13 @@
 'use server'
 import { createClient } from '@/lib/supabase/server'
+import { requierePermiso } from '@/lib/permisos-server'
 import { revalidatePath } from 'next/cache'
 
 // ✅ FIX: verificarAdmin ahora devuelve { supabase, user } en lugar de
 // solo supabase, para poder registrar quién hizo cada cambio en audit_log.
+// Admin, o vigilante con el permiso «Editar propietarios» (Configuración → Permisos)
 async function verificarAdmin() {
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) throw new Error('No autenticado')
-    const { data: perfil } = await supabase.from('perfiles').select('rol').eq('id', user.id).single()
-    if (perfil?.rol !== 'admin') throw new Error('Solo el administrador puede modificar propietarios.')
-    return { supabase, user }
+    return requierePermiso('editar_propietarios')
 }
 
 export async function guardarApartamento(payload: any) {

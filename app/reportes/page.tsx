@@ -3,6 +3,7 @@
 import { useState, useTransition, useEffect } from 'react'
 import { getReporteData, getVigilantes, eliminarRegistro, type FiltrosReporte } from './actions'
 import { hoyCol, fmtCol, fmtFechaTextoCol } from '@/lib/utils'
+import { useConfig } from '@/lib/config-store'
 import { Sidebar } from '@/components/sidebar'
 import {
     TrendingUp, Search, Download, Clock, CheckCircle2, Car, Bike, Zap, X, Trash2, AlertTriangle,
@@ -304,7 +305,9 @@ export default function ReportesPage() {
     const [resumen, setResumen] = useState<any>(null)
     const [buscado, setBuscado] = useState(false)
     const [vigilantes, setVigilantes] = useState<any[]>([])
-    const [esAdmin, setEsAdmin] = useState(false)
+    const [esAdminReal, setEsAdmin] = useState(false)
+    // Eliminar registros: admin, o vigilante con ese permiso (Configuración → Permisos)
+    const esAdmin = esAdminReal || useConfig().permisos.eliminar_registros
     const [truncado, setTruncado] = useState(false)
     const [total, setTotal] = useState(0)
     const [atajoActivo, setAtatjoActivo] = useState('Hoy')
@@ -546,7 +549,7 @@ export default function ReportesPage() {
                                 </div>
                                 <button onClick={handleBuscar} disabled={isPending}
                                     className="shrink-0 h-11 flex items-center gap-2 px-4 rounded-xl bg-gradient-to-r from-brand to-brand-2 text-brand-ink text-sm font-black
-                                        hover:brightness-105 active:scale-[0.97] transition-all disabled:opacity-60 shadow-[0_10px_20px_-12px_rgba(59,130,246,0.85)]">
+                                        hover:brightness-105 active:scale-[0.97] transition-all disabled:opacity-60 shadow-[0_10px_20px_-12px_color-mix(in_srgb,var(--color-brand-2)_85%,transparent)]">
                                     <Search size={14} /> <span className="hidden sm:inline">{isPending ? 'Buscando…' : 'Buscar'}</span>
                                 </button>
                             </div>

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { logout } from '@/app/login/actions'
 import { createClient } from '@/lib/supabase/client'
 import {
@@ -10,6 +10,9 @@ import {
   ParkingSquare, AlertCircle, History, QrCode,
 } from 'lucide-react'
 import { useNotificaciones, PanelAvisos, AvisoEmergente } from '@/components/notificaciones'
+import { useAlertasSistema } from '@/components/alertas-sistema'
+import { useConfig, useConfigCargada } from '@/lib/config-store'
+import { PERMISO_DE_RUTA } from '@/lib/config'
 
 // `corto` es el texto que cabe bajo el ícono en el riel angosto; `label` se usa
 // como nombre completo (tooltip y lectores de pantalla).
@@ -215,7 +218,15 @@ export function Sidebar() {
     })
   }, [])
 
+  const router = useRouter()
+  const cfg = useConfig()
+  const configLista = useConfigCargada()
+  const esAdmin = perfil?.rol === 'admin'
+
   const avisos = useNotificaciones(perfil?.id ?? null)
+  const alertas = useAlertasSistema(!!perfil)
+  const totalSinLeer = avisos.sinLeer.length + alertas.nuevas.length
+  const hayUrgente = avisos.hayUrgente || alertas.hayAlta
 
   // El panel de avisos se cierra al cambiar de página
   useEffect(() => { setAvisosAbiertos(false) }, [pathname])
@@ -234,8 +245,21 @@ export function Sidebar() {
     }
   }, [menuAbierto])
 
-  // Configuración la ven todos los roles (los vigilantes solo tienen las opciones de tema)
-  const nav = [...NAV, ...NAV_ADMIN]
+  // Configuración la ven todos los roles. Al vigilante solo se le muestran las secciones
+  // que el admin dejó activas en Configuración → Permisos.
+  const permitido = (href: string) => {
+    if (!perfil || esAdmin) return true
+    const clave = PERMISO_DE_RUTA[href]
+    return !clave || cfg.permisos[clave]
+  }
+  const nav = [...NAV, ...NAV_ADMIN].filter(it => permitido(it.href))
+
+  // Si entra por la dirección a una sección que no tiene permitida, vuelve al inicio
+  useEffect(() => {
+    if (!perfil || esAdmin || !configLista) return
+    if (!permitido(pathname)) router.replace('/visitantes')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [perfil, esAdmin, configLista, pathname, cfg.permisos])
 
   return (
     <>
@@ -246,15 +270,15 @@ export function Sidebar() {
       >
         <button
           onClick={() => setMenuAbierto(true)}
-          aria-label={avisos.sinLeer.length > 0 ? `Abrir menú, ${avisos.sinLeer.length} avisos sin leer` : 'Abrir menú'}
+          aria-label={totalSinLeer > 0 ? `Abrir menú, ${totalSinLeer} avisos sin leer` : 'Abrir menú'}
           aria-expanded={menuAbierto}
           className="relative w-10 h-10 rounded-xl flex items-center justify-center text-white hover:bg-white/10 transition-colors"
         >
           <Menu size={22} aria-hidden />
-          {avisos.sinLeer.length > 0 && (
+          {totalSinLeer > 0 && (
             <span
               aria-hidden
-              className={`absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full ring-2 ring-black ${avisos.hayUrgente ? 'bg-red-500' : 'bg-brand'}`}
+              className={`absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full ring-2 ring-black ${hayUrgente ? 'bg-red-500' : 'bg-brand'}`}
             />
           )}
         </button>
@@ -281,8 +305,8 @@ export function Sidebar() {
           nav={nav}
           perfil={perfil}
           cargando={cargando}
-          sinLeer={avisos.sinLeer.length}
-          hayUrgente={avisos.hayUrgente}
+          sinLeer={totalSinLeer}
+          hayUrgente={hayUrgente}
           avisosAbiertos={avisosAbiertos}
           onAvisos={() => { setMenuAbierto(false); setAvisosAbiertos(a => !a) }}
           onCerrarMenu={() => setMenuAbierto(false)}
@@ -298,6 +322,9 @@ export function Sidebar() {
         leidas={avisos.leidas}
         sinLeer={avisos.sinLeer}
         onMarcarTodo={avisos.marcarTodoLeido}
+        alertas={alertas.alertas}
+        alertasNuevas={alertas.nuevas}
+        onVerAlertas={alertas.marcarVistas}
       />
 
       <AvisoEmergente

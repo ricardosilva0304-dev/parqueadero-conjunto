@@ -1,6 +1,7 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
+import { requierePermiso } from '@/lib/permisos-server'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { REPORTE_MAX_REGISTROS } from '@/lib/constants'
@@ -103,14 +104,12 @@ export async function getReporteData(filtros: FiltrosReporte): Promise<{
 }
 
 export async function eliminarRegistro(id: string): Promise<{ ok: boolean; error?: string }> {
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return { ok: false, error: 'No autenticado' }
-
-    const { data: perfil } = await supabase
-        .from('perfiles').select('rol').eq('id', user.id).single()
-    if (perfil?.rol !== 'admin')
-        return { ok: false, error: 'Solo la administradora puede eliminar registros.' }
+    let supabase, user
+    try {
+        ({ supabase, user } = await requierePermiso('eliminar_registros'))
+    } catch (e: any) {
+        return { ok: false, error: e?.message || 'No tienes permiso para eliminar registros.' }
+    }
 
     const { data: reg, error: readErr } = await supabase
         .from('registros')
