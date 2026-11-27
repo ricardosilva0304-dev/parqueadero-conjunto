@@ -307,7 +307,9 @@ export default function ReportesPage() {
     const [vigilantes, setVigilantes] = useState<any[]>([])
     const [esAdminReal, setEsAdmin] = useState(false)
     // Eliminar registros: admin, o vigilante con ese permiso (Configuración → Permisos)
-    const esAdmin = esAdminReal || useConfig().permisos.eliminar_registros
+    const config = useConfig()  // el hook SIEMPRE se llama (nunca dentro de un ||)
+    const esAdmin = esAdminReal || config.permisos.eliminar_registros
+    const [montado, setMontado] = useState(false) // evita desajuste de hidratación con fechas
     const [truncado, setTruncado] = useState(false)
     const [total, setTotal] = useState(0)
     const [atajoActivo, setAtatjoActivo] = useState('Hoy')
@@ -338,6 +340,7 @@ export default function ReportesPage() {
     }
 
     useEffect(() => {
+        setMontado(true)
         getVigilantes().then(setVigilantes)
         cargarDatos(filtros)
     }, [])
@@ -483,7 +486,7 @@ export default function ReportesPage() {
                                 <TrendingUp size={13} aria-hidden /> Informe de ingresos
                             </p>
                             <h1 className="mt-1.5 text-2xl sm:text-3xl font-black text-ink tracking-tight leading-none">Reportes</h1>
-                            <p className="mt-2 text-sm text-muted-ink capitalize">{subtituloRango}</p>
+                            <p className="mt-2 text-sm text-muted-ink capitalize" suppressHydrationWarning>{montado ? subtituloRango : '\u00A0'}</p>
                         </div>
                         {registros.length > 0 && (
                             <button onClick={handleCSV}

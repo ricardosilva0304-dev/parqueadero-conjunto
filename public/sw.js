@@ -20,8 +20,9 @@ self.addEventListener('activate', (event) => {
     event.waitUntil(self.clients.claim())
 })
 
-self.addEventListener('fetch', (event) => {
-    // Dejamos pasar todo tal cual a la red. Este manejador solo necesita
-    // existir para cumplir el criterio de instalabilidad de Chrome.
-    event.respondWith(fetch(event.request))
+self.addEventListener('fetch', () => {
+    // Manejador vacío: cumple el criterio de instalabilidad de Chrome y NO
+    // intercepta la petición (el navegador la maneja normal). Antes se usaba
+    // event.respondWith(fetch(...)), que convertía cualquier fallo de red o de
+    // Server Action en "Failed to fetch" / "network error response".
 })
